@@ -514,7 +514,9 @@ function lehrerOptionen(fach,sel){
     +(rest.length?`<optgroup label="Kollegium – weitere">${rest.map(k=>o(k.name,lab(k))).join('')}</optgroup>`:'')
     +`<option value="__neu">+ Andere Lehrkraft eintragen …</option>`;
 }
-const themenOf=a=>(a.items&&a.items.length?a.items:String(a.thema||'').split(/\s*[,;]\s*/)).map(s=>s.trim()).filter(Boolean);
+const themenOf=a=>{const m=(a.items||[]).map(s=>s.trim()).filter(Boolean), an=(a.analyse?.items||[]).filter(x=>!m.some(y=>y.toLowerCase()===x.toLowerCase()));
+  const r=[...m,...an];return r.length?r:String(a.thema||'').split(/\s*[,;]\s*/).map(s=>s.trim()).filter(Boolean)};
+const typenOf=a=>[...new Set([...(a.aufgabentypen||[]),...(a.analyse?.aufgabentypen||[])])];
 function editArbeit(id,kind,fach){
   const a=id?A(id):{kind,fach:fach||'',datum:'',thema:'',lehrer:'',items:[]};
   const dlg=$('#dlg'); dlgOpen=null;
@@ -527,7 +529,8 @@ function editArbeit(id,kind,fach){
       <input id="eFneu" placeholder="Fach" style="margin-top:6px" hidden></div>
     <div><label>Datum</label><input id="eD" type="date" value="${esc(a.datum||'')}"></div></div>
     <label>Thema</label><input id="eT" value="${esc(a.thema||'')}" placeholder="z. B. Unit 2 – Welcome to Wales">
-    <label>Inhalte der Arbeit (je Zeile ein Punkt)</label><textarea id="eI" placeholder="z. B.&#10;Conditional sentences type 1&#10;Conditional sentences type 2&#10;Textarbeit: City vs. country">${esc((a.items||[]).join('\n'))}</textarea>
+    ${a.analyse?.items?.length?`<label>Inhalte laut Stoffsammlung <span class="hint">(von Claude, ${fmtDate(a.analyse.am)})</span></label><div class="hint">${a.analyse.items.map(esc).join(' · ')}</div>`:''}
+    <label>Eigene Ergänzungen zu den Inhalten (je Zeile ein Punkt – bleiben immer erhalten)</label><textarea id="eI" placeholder="z. B.&#10;Conditional sentences type 1&#10;Conditional sentences type 2&#10;Textarbeit: City vs. country">${esc((a.items||[]).join('\n'))}</textarea>
     <label>Lehrkraft</label><select id="eL">${lehrerOptionen(a.fach,startL)}</select>
     <div id="eLneu" class="grid2" style="margin-top:6px" hidden><select id="eLa"><option>Frau</option><option>Herr</option></select><input id="eLn" placeholder="Nachname, Vorname"></div>
     <button class="btn" id="eOk">${id?'Speichern':'Anlegen'}</button>
@@ -597,7 +600,23 @@ function openArbeit(id){
       h+=`<div class="box">📁 Archiviert auf dem Lenovo${a.ordner?':<br><code>'+esc(a.ordner)+'</code>':''}</div>`;
       if(a.note||a.punkte||a.notiz) h+=`<div class="box">${a.note?'Note '+esc(a.note):''}${a.punkte?' · '+esc(a.punkte):''}${a.notiz?'<br>'+esc(a.notiz):''}</div>`;
     }else{
-      /* Alle Übungseinheiten in einer Karte */
+      const auf=(D.auftraege||[]).filter(x=>x.arbeit===id&&x.status!=='erledigt');
+      /* Ergebnis der geschriebenen Klausur (von Claude aus der Stoffsammlung erkannt) */
+      if(a.auswertung?.feedback) h+=`<div class="box fb">${esc(a.auswertung.feedback)}</div>`;
+      if(a.note&&!a.noteBestaetigt) h+=`<div class="box">Erkannt: <b>Note ${esc(a.note)}</b>${a.punkte?' · '+esc(a.punkte):''}. Stimmt das?<div class="row" style="margin-top:8px"><button class="btn sm" id="nOk">Ja, stimmt</button><button class="btn sec sm" id="nFix">Korrigieren</button></div></div>`;
+      if(auf.some(x=>x.art==='stoff'||x.art==='auswertung'||x.art==='inhalte')) h+=`<div class="box">⏳ Claude sieht sich die Stoffsammlung an …</div>`;
+      if(a.klausurAm) h+=`<div class="hint" style="margin:0 2px 8px">Wird am ${fmtDate(plusTage(a.klausurAm,7))} automatisch auf dem Lenovo archiviert.</div>`;
+      /* 1. Stoffsammlung */
+      const stoff=files.filter(f=>['material','checkliste','arbeit'].includes(f.typ)), chk=files.filter(f=>f.typ==='checkliste');
+      const stRow=f=>f.typ==='arbeit'?row({...f,name:'Klausur – '+f.name}):row(f);
+      h+=card('mat','📄 Stoffsammlung',upBtn('material').replace('class="ups"','class="ups top"')
+        +(chk.length?`<button class="chk on" id="chkView">${ICO.check}<span>Checkliste</span></button>`
+          :`<button class="chk" data-up="checkliste" data-q="file">${ICO.check}<span>Checkliste</span></button>`)
+        +`<div class="tb">${stoff.filter(f=>f.typ!=='checkliste').map(stRow).join('')||'<div class="none">Noch nichts hochgeladen. Auch die zurückgegebene Klausur kommt hierher.</div>'}</div>`);
+      /* 2. Vorbereitung */
+      h+=card('todo','☐ Vorbereitung',(a.todos||[]).map(t=>`<div class="todo ${t.done?'done':''}"><input type="checkbox" data-td="${t.id}" ${t.done?'checked':''}><span>${esc(t.text)}</span><button data-tdx="${t.id}">✕</button></div>`).join('')
+        +`<div class="addrow"><input id="tdNew" placeholder="z. B. Vokabeln S. 38 lernen"><button id="tdAdd">+</button></div>`);
+      /* 3. Übungen */
       let ub='';
       for(const e of einh){
         const fe=files.filter(f=>f.einheit===e.id&&sichtbar(f));
@@ -606,42 +625,9 @@ function openArbeit(id){
       }
       const lose=files.filter(f=>['uebung','audio','loesung'].includes(f.typ)&&!einh.some(e=>e.id===f.einheit)&&sichtbar(f));
       if(lose.length) ub+=card('lose','Weitere',block('Tests',lose.filter(f=>f.typ==='uebung'))+block('Hörtexte',lose.filter(f=>f.typ==='audio'))+block('Lösungen',lose.filter(f=>f.typ==='loesung')));
-      const th=themenOf(a), at=a.aufgabentypen||[];
-      let kopf=`<div class="box inh"><b>Inhalte der Arbeit</b>${th.length?`<ul>${th.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<div class="hint">Noch keine eingetragen.</div>'}
-        <b>Aufgabentypen</b> ${at.length?esc(at.join(' · ')):'<span class="hint">–</span>'}
-        ${files.some(f=>f.typ==='checkliste')?'<div class="hint" style="margin-top:4px">✅ Checkliste der Lehrkraft vorhanden – Claude richtet sich vor allem danach.</div>':''}
-        <div class="row" style="margin-top:8px"><button class="btn sec sm" id="inhEd">✎ Ändern</button><button class="btn sec sm" id="inhVor">🔍 Aus Materialien vorschlagen</button></div></div>`;
-      if(a.vorschlag) kopf+=`<div class="box vor"><b>Vorschlag von Claude</b> <span class="hint">(${fmtDate(a.vorschlag.am)})</span>
-        <ul>${(a.vorschlag.items||[]).map(t=>`<li>${esc(t)}</li>`).join('')}</ul><b>Aufgabentypen:</b> ${esc((a.vorschlag.aufgabentypen||[]).join(' · '))}
-        ${a.vorschlag.hinweis?`<div class="hint" style="margin-top:4px">${esc(a.vorschlag.hinweis)}</div>`:''}
-        <div class="row" style="margin-top:8px"><button class="btn sm" id="vorOk">Übernehmen</button><button class="btn sec sm" id="vorX">Verwerfen</button></div></div>`;
-      ub=kopf+ub;
-      const auf=(D.auftraege||[]).filter(x=>x.arbeit===id&&x.status!=='erledigt');
-      ub+=auf.filter(x=>x.art!=='auswertung').map(x=>`<div class="box">⏳ ${x.art==='inhalte'?'Claude liest die Materialien und schlägt Inhalte vor':x.art==='probearbeit'?'Claude erstellt die Probearbeit':`Claude erstellt eine neue Übung – Schwerpunkt: <b>${esc(x.schwerpunkt)}</b>${x.aufgabentypen?.length?' · '+esc(x.aufgabentypen.join(', ')):''}`}${x.hinweis?' · '+esc(x.hinweis):''} <span class="hint">(angefragt ${fmtDate(x.am)} von ${esc(x.von)})</span>${isParent||x.von===me?` <button class="lnk" data-aufx="${x.id}">zurückziehen</button>`:''}</div>`).join('');
-      const pq=probeQuellen(a);
-      if(pq.length&&!einh.some(e=>e.art==='probearbeit'))
-        ub+=`<button class="btn sec" id="eProbe">📝 Probearbeit aus ${esc([...new Set(pq.map(q=>q.kind))].join(' / '))}s Arbeit erstellen lassen</button><div class="hint" style="margin:-4px 0 8px">Claude setzt die Arbeit ohne die Antworten neu – mit Lösung.</div>`;
-      ub+=`<button class="btn" id="eNeu">✨ Neue Übungseinheit von Claude erstellen lassen</button>`;
-      h+=card('uebungen','✏️ Übungen'+(einh.length?` (${einh.length})`:''),ub||'<div class="none">Noch keine Übungen.</div>');
-      /* Vorbereitung */
-      h+=card('todo','☐ Vorbereitung',(a.todos||[]).map(t=>`<div class="todo ${t.done?'done':''}"><input type="checkbox" data-td="${t.id}" ${t.done?'checked':''}><span>${esc(t.text)}</span><button data-tdx="${t.id}">✕</button></div>`).join('')
-        +`<div class="addrow"><input id="tdNew" placeholder="z. B. Vokabeln S. 38 lernen"><button id="tdAdd">+</button></div>`);
-      /* Geschriebene Arbeit + Ergebnis */
-      const ka=files.filter(f=>f.typ==='arbeit'), aw=a.auswertung, laeuft=(D.auftraege||[]).some(x=>x.arbeit===id&&x.art==='auswertung'&&x.status!=='erledigt');
-      let kb=upBtn('arbeit').replace('class="ups"','class="ups top"');
-      if(aw) kb+=`<div class="box fb">${esc(aw.feedback||'')}</div>`;
-      if(a.note&&!a.noteBestaetigt) kb+=`<div class="box">Erkannt: <b>Note ${esc(a.note)}</b>${a.punkte?' · '+esc(a.punkte):''}. Stimmt das?<div class="row" style="margin-top:8px"><button class="btn sm" id="nOk">Ja, stimmt</button><button class="btn sec sm" id="nFix">Korrigieren</button></div></div>`;
-      if(laeuft) kb+=`<div class="box">⏳ Claude wertet die Klausur aus …</div>`;
-      kb+=ka.map(row).join('')||'<div class="none">Fotos oder Scan der zurückgegebenen Klausur hinzufügen – Claude liest Note und Punkte und gibt eine kurze Rückmeldung.</div>';
-      if(a.klausurAm) kb+=`<div class="hint" style="margin-top:6px">Wird am ${fmtDate((()=>{const d=new Date(a.klausurAm+'T00:00');d.setDate(d.getDate()+7);return ymd(d)})())} automatisch auf dem Lenovo archiviert.</div>`;
-      h+=card('arbeit','📝 Geschriebene Klausur'+(a.note?` <span class="note sm">${esc(a.note)}</span>`:''),kb);
-      /* Stoffsammlung zuletzt */
-      const mat=files.filter(f=>f.typ==='material'), chk=files.filter(f=>f.typ==='checkliste');
-      h+=card('mat','📄 Stoffsammlung',upBtn('material').replace('class="ups"','class="ups top"')
-        +(chk.length?`<button class="chk on" id="chkView">${ICO.check}<span>Checkliste</span></button>`
-          :`<button class="chk" data-up="checkliste" data-q="file">${ICO.check}<span>Checkliste</span></button>`)
-        +`<div class="tb">${mat.map(row).join('')||'<div class="none">Noch nichts hochgeladen.</div>'}</div>`);
-      if(l?.stil) h+=card('stil','👩‍🏫 Stil von '+esc(lehrerAnzeige(l.name)),`<div class="stil">${esc(l.stil)}</div>`);
+      ub+=auf.filter(x=>x.art==='uebung'||x.art==='probearbeit').map(x=>`<div class="box">⏳ ${x.art==='probearbeit'?'Claude erstellt die Probearbeit':`Claude erstellt eine neue Übung – Schwerpunkt: <b>${esc(x.schwerpunkt)}</b>`} <span class="hint">(${fmtDate(x.am)}, ${esc(x.von)})</span>${isParent||x.von===me?` <button class="lnk" data-aufx="${x.id}">zurückziehen</button>`:''}</div>`).join('');
+      ub+=`<button class="btn" id="eNeu">✨ Neue Übungseinheit</button>`;
+      h+=card('uebungen','✏️ Übungen'+(einh.length?` (${einh.length})`:''),ub);
     }
     dlg.innerHTML=h;
     const upd=(msg,fn)=>change(msg,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x)fn(x)});
@@ -694,10 +680,11 @@ function auftragDialog(id){
     <p class="hint" style="margin-top:6px">${esc(a.fach)}: ${esc(a.thema||'')} – im Stil ${a.lehrer?'von '+esc(lehrerAnzeige(a.lehrer)):'der bisherigen Arbeiten'}.</p>
     <label>Inhalte dieser Übung <span class="hint">(an- und abwählen)</span></label>
     <div class="radios">${th.map(t=>`<label class="rad"><input type="checkbox" class="it" value="${esc(t)}" checked><span>${esc(t)}</span></label>`).join('')}</div>
-    ${th.length?'':'<p class="hint">Tipp: Unter ✎ „Inhalte der Arbeit“ eintragen oder vorschlagen lassen, dann lassen sie sich hier einzeln an- und abwählen.</p>'}
+    ${th.length?'':'<p class="hint">Noch keine Inhalte – Claude füllt sie aus der Stoffsammlung, sobald dort etwas hochgeladen ist.</p>'}
+    ${probeQuellen(a).length&&!(a.einheiten||[]).some(e=>e.art==='probearbeit')?`<label class="rad" style="margin-top:8px"><input type="checkbox" id="aufProbe"><span>📝 Als Probearbeit aus ${esc([...new Set(probeQuellen(a).map(q=>q.kind))].join(' / '))}s Arbeit (ohne ihre Antworten)</span></label>`:''}
     ${(a.dateien||[]).some(f=>f.typ==='checkliste')?'<p class="hint">✅ Die Checkliste der Lehrkraft bestimmt die Auswahl der Aufgaben am stärksten.</p>':''}
     <label>Aufgabentypen</label>
-    <div class="chips">${AUFGABENTYPEN.map(t=>`<label class="ck"><input type="checkbox" value="${esc(t)}" ${(a.aufgabentypen||[]).includes(t)?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div>
+    <div class="chips">${AUFGABENTYPEN.map(t=>`<label class="ck"><input type="checkbox" value="${esc(t)}" ${typenOf(a).includes(t)?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div>
     <p class="hint" style="margin:2px 0 0">Nichts angehakt = Aufbau wie in den bisherigen Arbeiten.</p>
     <label>Hinweis an Claude (optional)</label><input id="aufH" placeholder="z. B. mehr Verneinungen, kürzerer Lesetext">
     <button class="btn" id="aufOk">✨ Auftrag an Claude senden</button>
@@ -705,6 +692,8 @@ function auftragDialog(id){
   dlg.showModal();
   $('#x').onclick=()=>openArbeit(id);
   $('#aufOk').onclick=async()=>{
+    if($('#aufProbe')?.checked){const auf={id:uid(),art:'probearbeit',arbeit:id,kind:a.kind,fach:a.fach,quellen:probeQuellen(a),von:me,am:today(),status:'offen'};
+      await change('Auftrag an Claude: Probearbeit für '+a.fach,d=>{d.auftraege??=[];d.auftraege.push(auf)});setStatus('Auftrag an Claude gesendet');openCards.add('uebungen');return openArbeit(id)}
     const items=[...dlg.querySelectorAll('input.it:checked')].map(x=>x.value);
     if(th.length&&!items.length){setStatus('⚠︎ Bitte mindestens einen Inhalt anhaken');return}
     const sp=!th.length||items.length===th.length?'Alle':items.join(' · ');
@@ -778,9 +767,9 @@ async function uploadFiles(files){
     }catch(e){setStatus('⚠︎ '+e.message)}
   }
   setStatus(files.length>1?files.length+' Dateien hochgeladen':'Hochgeladen');
-  if(typ==='arbeit'&&!(D.auftraege||[]).some(x=>x.arbeit===id&&x.art==='auswertung'&&x.status!=='erledigt')){
-    const auf={id:uid(),art:'auswertung',arbeit:id,kind:a.kind,fach:a.fach,von:me,am:today(),status:'offen'};
-    change('Auftrag an Claude: Klausur auswerten ('+a.kind+', '+a.fach+')',d=>{d.auftraege??=[];d.auftraege.push(auf);const x=d.arbeiten.find(z=>z.id===id);if(x){x.klausurAm??=today();if(x.status==='geplant')x.status='geschrieben'}});
+  if(['material','checkliste','arbeit'].includes(typ)&&!(D.auftraege||[]).some(x=>x.arbeit===id&&x.art==='stoff'&&x.status!=='erledigt')){
+    const auf={id:uid(),art:'stoff',arbeit:id,kind:a.kind,fach:a.fach,von:me,am:today(),status:'offen'};
+    change('Auftrag an Claude: Stoffsammlung analysieren ('+a.kind+', '+a.fach+')',d=>{d.auftraege??=[];d.auftraege.push(auf)});
   }
 }
 ['#fPhoto','#fCam','#fFile'].forEach(s=>$(s).onchange=e=>{const fs=[...e.target.files];e.target.value='';uploadFiles(fs)});
