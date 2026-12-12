@@ -6,16 +6,15 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Klausuren">
-<meta name="theme-color" content="#0f766e" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#042f2e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0f766e" id="tc">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Klausuren</title>
 <style>
-:root{color-scheme:light dark;--bg:#f4f4f2;--card:#fff;--fg:#1f2937;--hdr:#0f766e;--mute:#6b7280;--line:#e5e7eb;--acc:#0f766e;--ok:#16a34a;--warn:#dc2626;--btn2:#e5e7eb;--tab:#115e59;--tabfg:#ccfbf1;--soon:#fff7ed;--soonc:#ea580c}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1115;--card:#1b1f27;--fg:#e5e7eb;--hdr:#042f2e;--mute:#9ca3af;--line:#2d333d;--acc:#14b8a6;--btn2:#2d333d;--tab:#134e4a;--tabfg:#99f6e4;--soon:#2b1d12}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0f1115;--card:#1b1f27;--fg:#e5e7eb;--hdr:#042f2e;--mute:#9ca3af;--line:#2d333d;--acc:#14b8a6;--btn2:#2d333d;--tab:#134e4a;--tabfg:#99f6e4;--soon:#2b1d12}
+:root{color-scheme:light dark;--dg:#115e59;--bg:#f4f4f2;--card:#fff;--fg:#1f2937;--hdr:#0f766e;--mute:#6b7280;--line:#e5e7eb;--acc:#0f766e;--ok:#16a34a;--warn:#dc2626;--btn2:#e5e7eb;--tab:#115e59;--tabfg:#ccfbf1;--soon:#fff7ed;--soonc:#ea580c}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--dg:#5eead4;--bg:#0f1115;--card:#1b1f27;--fg:#e5e7eb;--hdr:#042f2e;--mute:#9ca3af;--line:#2d333d;--acc:#14b8a6;--btn2:#2d333d;--tab:#134e4a;--tabfg:#99f6e4;--soon:#2b1d12}}
+:root[data-theme=dark]{color-scheme:dark;--dg:#5eead4;--bg:#0f1115;--card:#1b1f27;--fg:#e5e7eb;--hdr:#042f2e;--mute:#9ca3af;--line:#2d333d;--acc:#14b8a6;--btn2:#2d333d;--tab:#134e4a;--tabfg:#99f6e4;--soon:#2b1d12}
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -45,7 +44,10 @@ h2 button{border:0;background:none;color:var(--acc);font-weight:700;font-size:13
 .item .t b{font-weight:600;word-break:break-word}
 .item.soon{background:var(--soon);border-left:5px solid var(--soonc)}
 .meta{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:12.5px;color:var(--mute);margin-top:2px}
-.meta .hot{color:var(--soonc);font-weight:700}
+.meta .hot{color:var(--dg);font-weight:700}
+.fach b,.term b,.term .dt,.term.soon .dt{color:var(--dg)}
+.zbar{position:fixed;left:0;right:0;bottom:0;height:env(safe-area-inset-bottom);background:var(--hdr);z-index:6}
+.zrow{display:flex;align-items:center;gap:6px;padding:8px 12px;border-top:1px solid var(--line)}.zrow .fn{flex:1;font-weight:600}
 .meta .ok{color:var(--ok);font-weight:600}
 .cd{flex:none;text-align:center;min-width:52px;border-radius:10px;padding:4px 6px;background:var(--btn2);font-size:12px;color:var(--mute);line-height:1.1}
 .cd b{display:block;font-size:20px;color:var(--fg)}
@@ -149,6 +151,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <body>
 <header><nav id="tabs"></nav><nav id="sub" class="sub" hidden></nav></header>
 <main id="main"><div class="empty">Lade …</div></main>
+<div class="zbar"></div>
 <dialog id="dlg"></dialog>
 <dialog id="imgView"><button onclick="this.parentNode.close()">✕</button><img alt=""></dialog>
 <input type="file" id="fPhoto" accept="image/*" multiple hidden>
@@ -198,6 +201,7 @@ const plusTage=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);ret
 const schuljahr=ds=>{ds=ds||today();const y=+ds.slice(0,4);return ds>=plusTage(SOMMERFERIEN[y]||y+'-07-10',7)?y:y-1};
 const zusammenfassenAb=sj=>{const s=SOMMERFERIEN[sj+1]||(sj+1)+'-07-15';const d=new Date(s+'T00:00');d.setDate(d.getDate()+13);return ymd(d)};
 function klasseIm(kind,sj){const k=D.kinder[kind]||{};if(!k.klasse)return null;return Math.min(12,+k.klasse+(sj-(k.schuljahr||sj)))}
+function halbjahrBeginn(){const t=today(),sj=schuljahr(t),feb=(sj+1)+'-02-01';return t>=feb?feb:plusTage(SOMMERFERIEN[sj]||sj+'-07-10',7)}
 const klasseJetzt=kind=>klasseIm(kind,schuljahr());
 function klasseVon(a){return a.klasse?+a.klasse:klasseIm(a.kind,schuljahr(a.datum||a.am))}
 const STD_FAECHER=['Deutsch','Englisch','Mathematik','Französisch','Biologie','Physik','Geschichte','Geographie'];
@@ -218,7 +222,10 @@ const color=f=>FARBEN[f]||'#64748b';
 
 function applyTheme(t){
   if(t==='light'||t==='dark') document.documentElement.dataset.theme=t; else delete document.documentElement.dataset.theme;
+  const dunkel=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  document.getElementById('tc')?.setAttribute('content',dunkel?'#042f2e':'#0f766e');
 }
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>applyTheme(localStorage.getItem(THEME_KEY)||'auto'));
 applyTheme(localStorage.getItem(THEME_KEY)||'auto');
 let toastT=null;
 function setStatus(t){
@@ -412,7 +419,7 @@ function faecherHtml(k){
   for(const f of fs){
     const key=k+'|'+f, open=offen.has(key);
     const all=arb.filter(a=>a.fach===f).sort((a,b)=>(b.datum||'').localeCompare(a.datum||''));
-    const nx=naechste(f), noten=all.filter(a=>a.note).map(a=>a.note), lk=letzteLehrkraft(k,f);
+    const nx=naechste(f), hjb=halbjahrBeginn(), noten=all.filter(a=>a.note&&(a.datum||a.am)>=hjb).map(a=>a.note), lk=letzteLehrkraft(k,f);
     h+=`<div class="sec"><div class="fach" data-f="${esc(key)}"><span class="dot" style="background:${color(f)}"></span><div class="t"><b>${esc(f)}</b>
       <div class="meta">${lk?`<span>${esc(lehrerAnzeige(lk))}</span>`:''}${nx?`<span class="hot">nächste: ${fmtDate(nx)}</span>`:''}${noten.length?`<span>Noten: ${noten.map(esc).join(', ')}</span>`:''}</div></div></div>
       ${open?`<div class="fbody">${(()=>{const akt=[],alt={};
@@ -421,9 +428,18 @@ function faecherHtml(k){
             return `<div class="grp"><div class="fach sub" data-f="${esc(gk)}"><div class="t"><b>${kl<100?kl+'. Klasse':'Schuljahr '+kl}</b>${alt[kl].some(a=>a.note)?`<div class="meta"><span>Noten: ${alt[kl].filter(a=>a.note).map(a=>esc(a.note)).join(', ')}</span></div>`:''}</div></div>${o?alt[kl].map(a=>arbeitItem(a,false)).join(''):''}</div>`}).join('')})()}
         <div class="add"><button class="btn sm" data-new="${esc(f)}">+ Arbeit in ${esc(f)}</button></div></div>`:''}</div>`;
   }
+  const zs=D.kinder[k]?.zeugnisse||[], zo=offen.has(k+'|zeugnisse');
+  h+=`<div class="sec"><div class="fach" data-f="${esc(k)}|zeugnisse"><span class="fi">${ICO.file}</span><div class="t"><b>Zeugnisse</b></div></div>
+    ${zo?`<div class="fbody">${zs.slice().reverse().map(z=>`<div class="zrow"><span class="fn">${esc(z.name)}</span>${z.status==='fertig'?`<button class="ib" data-zv="${z.id}" title="Anschauen">${ICO.eye}</button><button class="ib" data-zp="${z.id}" title="Drucken">${ICO.print}</button>`:z.status==='fehler'?'<span class="hint">⚠︎ konnte nicht aufbereitet werden</span>':'<span class="hint">⏳ wird als PDF aufbereitet …</span>'}</div>`).join('')||'<div class="none" style="padding:8px 12px">Noch keine Zeugnisse.</div>'}
+      <div style="padding:0 12px 12px"><div class="ups"><button class="up" data-zup="cam">${ICO.cam}<span>Foto</span></button><button class="up" data-zup="file">${ICO.file}<span>Datei</span></button></div>
+      <div class="hint" style="margin-top:6px">Mehrere Fotos auf einmal = Seiten eines Zeugnisses. Es wird automatisch gerade gerückt, randlos zugeschnitten und als PDF gespeichert.</div></div></div>`:''}</div>`;
   return h;
 }
 function wireMain(k){
+  const zf=id=>{const z=(D.kinder[k]?.zeugnisse||[]).find(x=>x.id===id);return z&&{...z,name:z.name+'.pdf'}};
+  $('#main').querySelectorAll('[data-zv]').forEach(b=>b.onclick=()=>viewFile(zf(b.dataset.zv)));
+  $('#main').querySelectorAll('[data-zp]').forEach(b=>b.onclick=()=>printFile(zf(b.dataset.zp)));
+  $('#main').querySelectorAll('[data-zup]').forEach(b=>b.onclick=()=>{upTarget={zeugnis:k};const fi=b.dataset.zup==='cam'?$('#fCam'):$('#fFile');fi.accept=b.dataset.zup==='cam'?'image/*':'image/*,application/pdf,.pdf';fi.click()});
   $('#bNew')&&($('#bNew').onclick=()=>editArbeit(null,k));
   $('#main').querySelectorAll('[data-a]').forEach(e=>e.onclick=()=>openArbeit(e.dataset.a));
   $('#main').querySelectorAll('[data-f]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const x=e.dataset.f;offen.has(x)?offen.delete(x):offen.add(x);render()});
@@ -665,7 +681,29 @@ function inhalteDialog(id){
   $('#iOk').onclick=async()=>{const items=$('#iI').value.split('\n').map(s=>s.trim()).filter(Boolean),typen=[...dlg.querySelectorAll('.ck input:checked')].map(x=>x.value);
     await change('Inhalte '+a.fach,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x){x.items=items;x.aufgabentypen=typen}});openArbeit(id)};
 }
+async function uploadZeugnis(kind,files){
+  const zid=uid(), t=today(), m=+t.slice(5,7), sj=schuljahr(plusTage(t,-14)), kl=klasseIm(kind,sj);
+  const art=m>=11||m<=4?'halbjahr':'jahr', name=(art==='halbjahr'?'Halbjahreszeugnis':'Jahreszeugnis')+(kl?' '+kl+'. Klasse':' '+sj+'/'+String(sj+1).slice(2));
+  const seiten=[]; let i=0;
+  for(const file of files){
+    i++; setStatus(`Lade hoch … ${i}/${files.length}`);
+    try{
+      let bytes,ext='.jpg';
+      if((file.type||'').startsWith('image/')&&!/gif|svg/.test(file.type)) bytes=await shrink(file,3200);
+      else{bytes=new Uint8Array(await file.arrayBuffer());ext=((file.name||'').match(/\.[^.]+$/)||['.pdf'])[0].toLowerCase()}
+      const pfad=`dateien/${slug(kind)}/zeugnisse/${zid}-s${i}${ext}`;
+      await putFile(pfad,bytes,'Zeugnis-Seite '+i); seiten.push(pfad);
+    }catch(e){setStatus('⚠︎ '+e.message)}
+  }
+  if(!seiten.length) return;
+  const z={id:zid,name,art,klasse:kl||undefined,schuljahr:sj,von:me,am:t};
+  if(seiten.length===1&&seiten[0].endsWith('.pdf')) Object.assign(z,{status:'fertig',pfad:seiten[0],mime:'application/pdf'});
+  else Object.assign(z,{status:'roh',seiten});
+  await change((z.status==='roh'?'Zeugnis verarbeiten: ':'+ ')+kind+' '+name,d=>{d.kinder[kind].zeugnisse??=[];d.kinder[kind].zeugnisse.push(z)});
+  setStatus(z.status==='roh'?'Hochgeladen – wird als PDF aufbereitet':'Zeugnis gespeichert');
+}
 async function uploadFiles(files){
+  if(upTarget?.zeugnis&&files.length) return uploadZeugnis(upTarget.zeugnis,files);
   if(!upTarget||!files.length) return;
   const {id,typ,einheit}=upTarget, a=A(id); if(!a) return;
   const prog=t=>{if(t)setStatus(t)};
