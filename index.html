@@ -274,14 +274,14 @@ async function load(){
 }
 let SP=null;
 const VAPID_PUB='BFtUy52pRGTzd6NH9ktjFoiRf5WRm04U2a0JhxSRtD60mmX_b8xNLA248xKVsJ_g601wXSjV2d0tTUOHAzKS6do';
-const b64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');const r=atob(s+'==='.slice((s.length+3)%4));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+const vapidKey=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');const r=atob(s+'==='.slice((s.length+3)%4));return Uint8Array.from(r,c=>c.charCodeAt(0))};
 async function pushStatus(){try{const r=await navigator.serviceWorker?.getRegistration();const sub=await r?.pushManager?.getSubscription();return sub&&(D.push?.[me]||[]).some(x=>x.endpoint===sub.endpoint)?sub:null}catch{return null}}
 async function pushUmschalten(){
   if(!('serviceWorker' in navigator)||!('PushManager' in window)){setStatus('⚠︎ Mitteilungen gehen nur in der installierten App');return}
   const reg=await navigator.serviceWorker.ready, alt=await pushStatus();
   if(alt){await alt.unsubscribe().catch(()=>{});await change('Mitteilungen aus ('+me+')',d=>{d.push??={};d.push[me]=(d.push[me]||[]).filter(x=>x.endpoint!==alt.endpoint)});setStatus('Mitteilungen ausgeschaltet');return renderSettings()}
   if(await Notification.requestPermission()!=='granted'){setStatus('⚠︎ Mitteilungen wurden nicht erlaubt');return}
-  try{const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});const j=sub.toJSON();
+  try{const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidKey(VAPID_PUB)});const j=sub.toJSON();
     await change('Mitteilungen an ('+me+')',d=>{d.push??={};d.push[me]=(d.push[me]||[]).filter(x=>x.endpoint!==j.endpoint);d.push[me].push({endpoint:j.endpoint,keys:j.keys,am:today(),geraet:navigator.userAgent.slice(0,80)})});
     setStatus('Mitteilungen eingeschaltet');renderSettings()}catch(e){setStatus('⚠︎ '+e.message)}
 }
