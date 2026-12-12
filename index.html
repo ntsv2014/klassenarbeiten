@@ -500,6 +500,7 @@ function renderSettings(errText){
     h+=`<datalist id="lehrerList2">${D.lehrer.map(l=>`<option value="${esc(l.name)}">`).join('')}</datalist>
       <div class="setup"><h3>Termine aus IServ</h3><p class="hint" style="margin:0">Die Verbindung zum IServ-Konto richten wir bei der Einrichtung ein. Bis dahin Termine mit „+ Neue Arbeit“ eintragen.</p></div>
       <div class="setup"><h3>Dieses Gerät</h3><p style="margin:0 0 6px">Angemeldet als <b>${esc(me)}</b>${isAdmin?' (Administrator)':isParent?' (Eltern)':''}</p>
+      <button class="btn sec" id="sLink">🔗 Auf einem anderen Gerät anmelden</button><div id="sLinkOut"></div>
       <button class="btn sec" id="sTheme">${{auto:'🌗 Design: Automatisch',light:'☀️ Design: Hell',dark:'🌙 Design: Dunkel'}[localStorage.getItem(THEME_KEY)||'auto']}</button>
       <button class="btn sec" id="sReload">↻ Neu laden</button>
       <button class="btn sec" id="sOut">Abmelden</button><div class="err">${esc(errText||'')}</div></div>`;
@@ -511,6 +512,13 @@ function renderSettings(errText){
   $('#sPaste')&&($('#sPaste').onclick=async()=>{try{tryInv(await navigator.clipboard.readText())}catch{$('#sInvErr').textContent='Kein Zugriff auf die Zwischenablage – bitte den Link unten hineinkopieren.'}});
   $('#sInv')&&($('#sInv').oninput=()=>tryInv($('#sInv').value.trim()));
   $('#sOut')&&($('#sOut').onclick=()=>{if(!confirm('Wirklich abmelden?'))return;localStorage.removeItem(LS);cfg=null;D=null;me=null;renderSettings()});
+  $('#sLink')&&($('#sLink').onclick=()=>{
+    const link=location.origin+location.pathname+'#invite='+btoa(unescape(encodeURIComponent(JSON.stringify({n:me,t:cfg.token}))));
+    $('#sLinkOut').innerHTML=`<p class="hint" style="margin:8px 0 4px">Diesen Link auf dem anderen Gerät öffnen (z. B. per Mail an dich selbst). Er enthält deinen persönlichen Schlüssel – nur an dich selbst schicken.</p>
+      <input readonly value="${esc(link)}" style="font-size:12px"><div class="row"><button class="btn sm" id="sLinkShare">Teilen</button><button class="btn sec sm" id="sLinkCopy">Kopieren</button></div>`;
+    $('#sLinkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(link);setStatus('Link kopiert')}catch{prompt('Bitte kopieren:',link)}};
+    $('#sLinkShare').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Klassenarbeiten – Anmeldung',url:link});else{await navigator.clipboard.writeText(link);setStatus('Link kopiert')}}catch{}};
+  });
   $('#sTheme')&&($('#sTheme').onclick=()=>{const n={auto:'light',light:'dark',dark:'auto'}[localStorage.getItem(THEME_KEY)||'auto'];localStorage.setItem(THEME_KEY,n);applyTheme(n);render()});
   $('#sReload')&&($('#sReload').onclick=async()=>{await load();render();setStatus('Aktualisiert')});
   $('#main').querySelectorAll('[data-fk]').forEach(inp=>inp.onchange=()=>{const k=inp.dataset.fk,i=+inp.dataset.fi,ff=inp.dataset.ff,v=inp.value.trim();
