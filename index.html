@@ -106,6 +106,11 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .lk{cursor:pointer}
 .qrbox{text-align:center;margin:8px 0}.qrbox input{width:100%;margin:6px 0;padding:8px;border:1px solid var(--line);border-radius:8px}
 .lnk{border:0;background:none;color:var(--acc);text-decoration:underline;font-size:13px;padding:0}
+.inh ul,.vor ul{margin:4px 0 8px;padding-left:20px}.inh li,.vor li{margin:2px 0}
+.vor{border:2px solid var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.ck{display:flex;align-items:center;gap:6px;margin:0;padding:7px 10px;border:1px solid var(--line);border-radius:18px;font-size:14px;color:var(--fg)}
+.ck input{width:18px;height:18px;margin:0}
 .todo{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:15px}
 .todo input[type=checkbox]{width:20px;height:20px;margin:0;flex:none}
 .todo span{flex:1}.todo.done span{text-decoration:line-through;color:var(--mute)}
@@ -153,6 +158,7 @@ const TYPEN=[
   ['loesung','Lösungen','🔑'],
   ['arbeit','Geschriebene Klassenarbeit','📝']];
 const FARBEN={Deutsch:'#dc2626',Englisch:'#2563eb',Mathematik:'#16a34a',Französisch:'#9333ea',Latein:'#a16207',Spanisch:'#ea580c',Biologie:'#65a30d',Physik:'#0891b2',Chemie:'#db2777',Geschichte:'#92400e',Geographie:'#0d9488',PGW:'#4f46e5',Religion:'#7c3aed',Philosophie:'#7c3aed',Informatik:'#475569'};
+const AUFGABENTYPEN=['Hörverständnis','Leseverständnis','Grammatik','Vokabeln','Text verfassen'];
 const STD_FAECHER=['Deutsch','Englisch','Mathematik','Französisch','Biologie','Physik','Geschichte','Geographie'];
 
 const $=s=>document.querySelector(s);
@@ -462,8 +468,17 @@ function openArbeit(id){
       }
       const lose=files.filter(f=>['uebung','audio','loesung'].includes(f.typ)&&!einh.some(e=>e.id===f.einheit)&&sichtbar(f));
       if(lose.length) ub+=`<div class="unit"><div class="uh">Weitere</div>${block('Tests',lose.filter(f=>f.typ==='uebung'))}${block('Hörtexte',lose.filter(f=>f.typ==='audio'))}${block('Lösungen',lose.filter(f=>f.typ==='loesung'))}</div>`;
+      const th=themenOf(a), at=a.aufgabentypen||[];
+      let kopf=`<div class="box inh"><b>Inhalte der Arbeit</b>${th.length?`<ul>${th.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<div class="hint">Noch keine eingetragen.</div>'}
+        <b>Aufgabentypen</b> ${at.length?esc(at.join(' · ')):'<span class="hint">–</span>'}
+        <div class="row" style="margin-top:8px"><button class="btn sec sm" id="inhEd">✎ Ändern</button><button class="btn sec sm" id="inhVor">🔍 Aus Materialien vorschlagen</button></div></div>`;
+      if(a.vorschlag) kopf+=`<div class="box vor"><b>Vorschlag von Claude</b> <span class="hint">(${fmtDate(a.vorschlag.am)})</span>
+        <ul>${(a.vorschlag.items||[]).map(t=>`<li>${esc(t)}</li>`).join('')}</ul><b>Aufgabentypen:</b> ${esc((a.vorschlag.aufgabentypen||[]).join(' · '))}
+        ${a.vorschlag.hinweis?`<div class="hint" style="margin-top:4px">${esc(a.vorschlag.hinweis)}</div>`:''}
+        <div class="row" style="margin-top:8px"><button class="btn sm" id="vorOk">Übernehmen</button><button class="btn sec sm" id="vorX">Verwerfen</button></div></div>`;
+      ub=kopf+ub;
       const auf=(D.auftraege||[]).filter(x=>x.arbeit===id&&x.status!=='erledigt');
-      ub+=auf.map(x=>`<div class="box">⏳ Claude erstellt eine neue Übung – Schwerpunkt: <b>${esc(x.schwerpunkt)}</b>${x.hinweis?' · '+esc(x.hinweis):''} <span class="hint">(angefragt ${fmtDate(x.am)} von ${esc(x.von)})</span>${isParent||x.von===me?` <button class="lnk" data-aufx="${x.id}">zurückziehen</button>`:''}</div>`).join('');
+      ub+=auf.map(x=>`<div class="box">⏳ ${x.art==='inhalte'?'Claude liest die Materialien und schlägt Inhalte vor':`Claude erstellt eine neue Übung – Schwerpunkt: <b>${esc(x.schwerpunkt)}</b>${x.aufgabentypen?.length?' · '+esc(x.aufgabentypen.join(', ')):''}`}${x.hinweis?' · '+esc(x.hinweis):''} <span class="hint">(angefragt ${fmtDate(x.am)} von ${esc(x.von)})</span>${isParent||x.von===me?` <button class="lnk" data-aufx="${x.id}">zurückziehen</button>`:''}</div>`).join('');
       ub+=`<button class="btn" id="eNeu">✨ Neue Übungseinheit von Claude erstellen lassen</button>`;
       h+=card('uebungen','✏️ Übungen'+(einh.length?` (${einh.length})`:''),ub||'<div class="none">Noch keine Übungen.</div>');
       /* Vorbereitung */
@@ -495,6 +510,14 @@ function openArbeit(id){
     dlg.querySelectorAll('[data-frei]').forEach(b=>b.onclick=()=>{const f=fileOf(b.dataset.frei);if(!f)return;const v=!f.frei;
       upd((v?'🔓 ':'🔒 ')+f.name,x=>{const y=x.dateien.find(q=>q.id===f.id);if(y){y.frei=v;y.freiVon=me;y.freiAm=today()}});setStatus(v?'Für '+a.kind+' freigeschaltet':'Für '+a.kind+' gesperrt')});
     $('#eNeu')&&($('#eNeu').onclick=()=>auftragDialog(id));
+    $('#inhEd')&&($('#inhEd').onclick=()=>inhalteDialog(id));
+    $('#inhVor')&&($('#inhVor').onclick=()=>{
+      if(!files.some(f=>f.typ==='material'||f.typ==='arbeit')){setStatus('⚠︎ Erst Materialien hochladen');return}
+      if((D.auftraege||[]).some(x=>x.arbeit===id&&x.art==='inhalte'&&x.status!=='erledigt')){setStatus('Läuft schon');return}
+      const auf={id:uid(),art:'inhalte',arbeit:id,kind:a.kind,fach:a.fach,von:me,am:today(),status:'offen'};
+      change('Auftrag an Claude: Inhalte für '+a.fach+' vorschlagen',d=>{d.auftraege??=[];d.auftraege.push(auf)});setStatus('Claude liest die Materialien …')});
+    $('#vorOk')&&($('#vorOk').onclick=()=>upd('Vorschlag übernommen',x=>{x.items=[...(x.vorschlag.items||[])];x.aufgabentypen=[...(x.vorschlag.aufgabentypen||[])];delete x.vorschlag}));
+    $('#vorX')&&($('#vorX').onclick=()=>upd('Vorschlag verworfen',x=>{delete x.vorschlag}));
     dlg.querySelectorAll('[data-aufx]').forEach(b=>b.onclick=()=>{if(confirm('Auftrag zurückziehen?'))change('Auftrag zurückgezogen',d=>{d.auftraege=(d.auftraege||[]).filter(x=>x.id!==b.dataset.aufx)})});
     dlg.querySelectorAll('[data-td]').forEach(b=>b.onchange=()=>upd('☐ '+a.fach,x=>{const t=x.todos.find(y=>y.id===b.dataset.td);if(t)t.done=b.checked}));
     dlg.querySelectorAll('[data-tdx]').forEach(b=>b.onclick=()=>upd('− Aufgabe',x=>{x.todos=x.todos.filter(y=>y.id!==b.dataset.tdx)}));
@@ -520,6 +543,9 @@ function auftragDialog(id){
     <label>Schwerpunkt</label>
     <div class="radios">${['Alle',...th].map((t,i)=>`<label class="rad"><input type="radio" name="sp" value="${esc(t)}" ${i===0?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div>
     ${th.length?'':'<p class="hint">Tipp: Unter ✎ „Inhalte der Arbeit“ eintragen, dann kann hier ein Schwerpunkt gewählt werden.</p>'}
+    <label>Aufgabentypen</label>
+    <div class="chips">${AUFGABENTYPEN.map(t=>`<label class="ck"><input type="checkbox" value="${esc(t)}" ${(a.aufgabentypen||[]).includes(t)?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div>
+    <p class="hint" style="margin:2px 0 0">Nichts angehakt = Aufbau wie in den bisherigen Arbeiten.</p>
     <label>Hinweis an Claude (optional)</label><input id="aufH" placeholder="z. B. mehr Verneinungen, kürzerer Lesetext">
     <button class="btn" id="aufOk">✨ Auftrag an Claude senden</button>
     <p class="hint">Claude prüft regelmäßig auf neue Aufträge und legt die Übung (Test, Hörtext, Lösungen) hier ab.</p>`;
@@ -527,10 +553,23 @@ function auftragDialog(id){
   $('#x').onclick=()=>openArbeit(id);
   $('#aufOk').onclick=async()=>{
     const sp=dlg.querySelector('input[name=sp]:checked')?.value||'Alle';
-    const auf={id:uid(),arbeit:id,kind:a.kind,fach:a.fach,schwerpunkt:sp,hinweis:$('#aufH').value.trim(),von:me,am:today(),status:'offen'};
+    const typen=[...dlg.querySelectorAll('.ck input:checked')].map(x=>x.value);
+    const auf={id:uid(),art:'uebung',arbeit:id,kind:a.kind,fach:a.fach,schwerpunkt:sp,aufgabentypen:typen,hinweis:$('#aufH').value.trim(),von:me,am:today(),status:'offen'};
     await change('Auftrag an Claude: '+a.fach+' – '+sp,d=>{d.auftraege??=[];d.auftraege.push(auf)});
     setStatus('Auftrag an Claude gesendet'); openCards.add('uebungen'); openArbeit(id);
   };
+}
+function inhalteDialog(id){
+  const a=A(id), dlg=$('#dlg'); dlgOpen=null;
+  dlg.innerHTML=`<div class="dhead"><h3>Inhalte der Arbeit</h3><button id="x">✕</button></div>
+    <label>Inhalte (je Zeile ein Punkt, etwa 5)</label><textarea id="iI" style="min-height:130px">${esc(themenOf(a).join('\n'))}</textarea>
+    <label>Aufgabentypen</label>
+    <div class="chips">${AUFGABENTYPEN.map(t=>`<label class="ck"><input type="checkbox" value="${esc(t)}" ${(a.aufgabentypen||[]).includes(t)?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div>
+    <button class="btn" id="iOk">Speichern</button>`;
+  dlg.showModal();
+  $('#x').onclick=()=>openArbeit(id);
+  $('#iOk').onclick=async()=>{const items=$('#iI').value.split('\n').map(s=>s.trim()).filter(Boolean),typen=[...dlg.querySelectorAll('.ck input:checked')].map(x=>x.value);
+    await change('Inhalte '+a.fach,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x){x.items=items;x.aufgabentypen=typen}});openArbeit(id)};
 }
 function chooseUpload(id,typ){
   upTarget={id,typ,einheit:null};
