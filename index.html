@@ -360,17 +360,25 @@ function lehrerAnzeige(name){
 }
 function render(){
   if(!D) return;
-  if(!view||!KINDER.includes(view)) view=KINDER.includes(me)?me:KINDER[0];
+  $('#sub').hidden=true;
+  if(isParent){
+    /* Eltern: Kinder + Zahnrad wie bisher */
+    if(!view||!(KINDER.includes(view)||view==='set')) view=KINDER[0];
+    $('#tabs').innerHTML=KINDER.map(k=>`<button class="${view===k?'on':''}" data-v="${k}">${k}</button>`).join('')
+      +`<button class="ico ${view==='set'?'on':''}" data-v="set" aria-label="Einstellungen">⚙︎</button>`;
+    $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{view=b.dataset.v;localStorage.setItem(VIEW_KEY,view);render();scrollTo(0,0)});
+    if(view==='set') return renderSettings();
+    $('#main').innerHTML=aktuellHtml(view)+faecherHtml(view); return wireMain(view);
+  }
+  /* Kinder: Aktuell / Fächer / Zahnrad */
+  view=KINDER.includes(me)?me:KINDER[0];
   if(!['aktuell','faecher','set'].includes(sub)) sub='aktuell';
-  $('#tabs').innerHTML=KINDER.map(k=>`<button class="${view===k?'on':''}" data-v="${k}">${k}</button>`).join('');
-  $('#sub').innerHTML=[['aktuell','Aktuell'],['faecher','Fächer'],['set','⚙︎']].map(([v,t])=>`<button class="${sub===v?'on':''} ${v==='set'?'ico':''}" data-s="${v}" ${v==='set'?'aria-label="Einstellungen"':''}>${t}</button>`).join('');
-  $('#sub').hidden=false;
-  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>zuKind(b.dataset.v));
-  $('#sub').querySelectorAll('button').forEach(b=>b.onclick=()=>{sub=b.dataset.s;localStorage.setItem('ka.sub',sub);render();scrollTo(0,0)});
+  $('#tabs').innerHTML=[['aktuell','Aktuell'],['faecher','Fächer'],['set','⚙︎']].map(([v,t])=>`<button class="${sub===v?'on':''} ${v==='set'?'ico':''}" data-s="${v}" ${v==='set'?'aria-label="Einstellungen"':''}>${t}</button>`).join('');
+  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{sub=b.dataset.s;localStorage.setItem('ka.sub',sub);render();scrollTo(0,0)});
   if(sub==='set') return renderSettings();
-  sub==='faecher'?renderFaecher(view):renderAktuell(view);
+  $('#main').innerHTML=sub==='faecher'?faecherHtml(view):aktuellHtml(view); wireMain(view);
 }
-function zuKind(k){if(!k||k===view)return;view=k;localStorage.setItem(VIEW_KEY,view);render();scrollTo(0,0)}
+function zuKind(k){if(!isParent||view==='set'||!k||k===view)return;view=k;localStorage.setItem(VIEW_KEY,view);render();scrollTo(0,0)}
 /* Wischen wechselt zwischen den Kindern */
 (()=>{let x0=null,y0=null;
   addEventListener('touchstart',e=>{if($('#dlg').open||e.touches.length>1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
@@ -385,22 +393,21 @@ function arbeitItem(a,showFach=true){
     <b>${showFach?esc(a.fach)+': ':''}${esc(a.thema||'Klausur')}</b>
     <div class="meta"><span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(lehrerAnzeige(a.lehrer))}</span>`:''}${a.note?'':`<span class="chip ${c}">${esc(z)}</span>`}</div></div></div>`;
 }
-function renderAktuell(k){
+function aktuellHtml(k){
   const bis=plusTage(today(),10);
   const list=D.arbeiten.filter(a=>a.kind===k&&a.datum&&a.datum>=today()&&a.datum<=bis).sort((a,b)=>(a.datum+(a.zeit||'')).localeCompare(b.datum+(b.zeit||'')));
-  $('#main').innerHTML=`<h2><span class="sp">Nächste Klausuren</span></h2>
+  return `<h2><span class="sp">Nächste Klausuren</span>${isParent?'<button id="bNew">+ Neue Arbeit</button>':''}</h2>
     <div class="sec">${list.length?list.map(a=>{const d=daysTo(a.datum);return `<div class="term ${d<=3?'soon':''}" data-a="${a.id}"><span class="dt">${fmtDate(a.datum)}</span><b>${esc(a.fach)}</b></div>`}).join('')
       :'<div class="empty">Keine Klausur in den nächsten 10 Tagen.</div>'}</div>`;
-  $('#main').querySelectorAll('[data-a]').forEach(e=>e.onclick=()=>openArbeit(e.dataset.a));
 }
-function renderFaecher(k){
+function faecherHtml(k){
   const heute=today(), arb=D.arbeiten.filter(a=>a.kind===k);
   const naechste=f=>arb.filter(a=>a.fach===f&&a.datum&&a.datum>=heute).map(a=>a.datum).sort()[0]||'';
   const letzte=f=>arb.filter(a=>a.fach===f).map(a=>a.datum||'').sort().pop()||'';
   /* Reihenfolge: nach der nächsten Arbeit, danach nach der zuletzt geschriebenen */
   const fs=[...new Set(arb.map(a=>a.fach))].sort((a,b)=>{const na=naechste(a),nb=naechste(b);
     if(na&&nb)return na.localeCompare(nb);if(na||nb)return na?-1:1;return letzte(b).localeCompare(letzte(a))||a.localeCompare(b)});
-  let h=`<h2><span class="sp">Fächer</span><button id="bNew">+ Neue Arbeit</button></h2>`;
+  let h=`<h2><span class="sp">Fächer</span>${isParent?'':'<button id="bNew">+ Neue Arbeit</button>'}</h2>`;
   if(!fs.length) h+=`<div class="sec"><div class="empty">Noch keine Arbeiten.</div></div>`;
   for(const f of fs){
     const key=k+'|'+f, open=offen.has(key);
@@ -414,8 +421,10 @@ function renderFaecher(k){
             return `<div class="grp"><div class="fach sub" data-f="${esc(gk)}"><div class="t"><b>${kl<100?kl+'. Klasse':'Schuljahr '+kl}</b>${alt[kl].some(a=>a.note)?`<div class="meta"><span>Noten: ${alt[kl].filter(a=>a.note).map(a=>esc(a.note)).join(', ')}</span></div>`:''}</div></div>${o?alt[kl].map(a=>arbeitItem(a,false)).join(''):''}</div>`}).join('')})()}
         <div class="add"><button class="btn sm" data-new="${esc(f)}">+ Arbeit in ${esc(f)}</button></div></div>`:''}</div>`;
   }
-  $('#main').innerHTML=h;
-  $('#bNew').onclick=()=>editArbeit(null,k);
+  return h;
+}
+function wireMain(k){
+  $('#bNew')&&($('#bNew').onclick=()=>editArbeit(null,k));
   $('#main').querySelectorAll('[data-a]').forEach(e=>e.onclick=()=>openArbeit(e.dataset.a));
   $('#main').querySelectorAll('[data-f]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const x=e.dataset.f;offen.has(x)?offen.delete(x):offen.add(x);render()});
   $('#main').querySelectorAll('[data-new]').forEach(e=>e.onclick=()=>editArbeit(null,k,e.dataset.new));
