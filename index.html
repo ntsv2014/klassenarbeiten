@@ -45,7 +45,11 @@ h2 button{border:0;background:none;color:var(--acc);font-weight:700;font-size:13
 .item.soon{background:var(--soon);border-left:5px solid var(--soonc)}
 .meta{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:12.5px;color:var(--mute);margin-top:2px}
 .meta .hot{color:var(--dg);font-weight:700}
-.fach b,.term b,.term .dt,.term.soon .dt{color:var(--dg)}
+.fach b,.term b,.term .dt,.term.soon .dt,.fach .nx{color:var(--dg)}
+.fach.row1{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:13px 14px}
+.fach.row1 b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fach.row1 .nt{color:var(--mute);font-weight:600;font-size:13px}
+.fach.row1 .lk{color:var(--mute);font-size:14px;text-align:center;white-space:nowrap}.fach.row1 .nx{text-align:right;font-weight:700;font-size:14.5px;white-space:nowrap}
+html,body{overflow-x:hidden}@media (max-width:700px){html,body{touch-action:pan-y}}
 .zbar{position:fixed;left:0;right:0;bottom:0;height:env(safe-area-inset-bottom);background:var(--hdr);z-index:6}
 .zrow{display:flex;align-items:center;gap:6px;padding:8px 12px;border-top:1px solid var(--line)}.zrow .fn{flex:1;font-weight:600}
 .meta .ok{color:var(--ok);font-weight:600}
@@ -373,7 +377,7 @@ function render(){
     if(!view||!(KINDER.includes(view)||view==='set')) view=KINDER[0];
     $('#tabs').innerHTML=KINDER.map(k=>`<button class="${view===k?'on':''}" data-v="${k}">${k}</button>`).join('')
       +`<button class="ico ${view==='set'?'on':''}" data-v="set" aria-label="Einstellungen">⚙︎</button>`;
-    $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{view=b.dataset.v;localStorage.setItem(VIEW_KEY,view);render();scrollTo(0,0)});
+    $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=b.dataset.v;if(KINDER.includes(t)&&KINDER.includes(view)&&t!==view)return zuKind(t);view=t;localStorage.setItem(VIEW_KEY,view);render();scrollTo(0,0)});
     if(view==='set') return renderSettings();
     $('#main').innerHTML=aktuellHtml(view)+faecherHtml(view); return wireMain(view);
   }
@@ -381,16 +385,38 @@ function render(){
   view=KINDER.includes(me)?me:KINDER[0];
   if(!['aktuell','faecher','set'].includes(sub)) sub='aktuell';
   $('#tabs').innerHTML=[['aktuell','Aktuell'],['faecher','Fächer'],['set','⚙︎']].map(([v,t])=>`<button class="${sub===v?'on':''} ${v==='set'?'ico':''}" data-s="${v}" ${v==='set'?'aria-label="Einstellungen"':''}>${t}</button>`).join('');
-  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{sub=b.dataset.s;localStorage.setItem('ka.sub',sub);render();scrollTo(0,0)});
+  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=b.dataset.s,f=['aktuell','faecher'];if(f.includes(t)&&f.includes(sub)&&t!==sub)return wischGo(f.indexOf(t)>f.indexOf(sub)?-1:1);sub=t;localStorage.setItem('ka.sub',sub);render();scrollTo(0,0)});
   if(sub==='set') return renderSettings();
   $('#main').innerHTML=sub==='faecher'?faecherHtml(view):aktuellHtml(view); wireMain(view);
 }
-function zuKind(k){if(!isParent||view==='set'||!k||k===view)return;view=k;localStorage.setItem(VIEW_KEY,view);render();scrollTo(0,0)}
-/* Wischen wechselt zwischen den Kindern */
-(()=>{let x0=null,y0=null;
-  addEventListener('touchstart',e=>{if($('#dlg').open||e.touches.length>1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
-  addEventListener('touchend',e=>{if(x0===null||!D||!me)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
-    if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*0.6)return;const i=KINDER.indexOf(view)+(dx<0?1:-1);if(KINDER[i])zuKind(KINDER[i])},{passive:true});
+/* Wischen: Ansicht folgt dem Finger und blendet über (wie in der NTSV-App) */
+const wischFolge=()=>isParent?(view==='set'?[]:KINDER):['aktuell','faecher'];
+const wischAktiv=()=>isParent?view:sub;
+let wBusy=false;
+function wischGo(dir){
+  const f=wischFolge(), i=f.indexOf(wischAktiv()), t=f[i-dir], el=$('#main');
+  const zurueck=()=>{el.style.transition='transform .2s ease, opacity .2s ease';el.style.transform='';el.style.opacity=''};
+  if(!t||wBusy) return zurueck();
+  const setze=()=>{if(isParent){view=t;localStorage.setItem(VIEW_KEY,view)}else{sub=t;localStorage.setItem('ka.sub',sub)}render();scrollTo(0,0)};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){setze();return zurueck()}
+  wBusy=true;
+  el.style.transition='transform .13s ease-in, opacity .13s ease-in'; el.style.transform=`translateX(${dir*40}%)`; el.style.opacity='0';
+  setTimeout(()=>{setze();el.style.transition='none';el.style.transform=`translateX(${-dir*25}%)`;el.style.opacity='0';void el.offsetWidth;
+    el.style.transition='transform .22s cubic-bezier(.2,.8,.2,1), opacity .22s ease-out';el.style.transform='';el.style.opacity='';
+    setTimeout(()=>{el.style.transition='';wBusy=false},240)},130);
+}
+function zuKind(k){if(!isParent||view==='set'||!k||k===view)return;const f=KINDER;wischGo(f.indexOf(k)>f.indexOf(view)?-1:1)}
+(()=>{let x0=null,y0=0,t0=0,drag=false;const el=()=>$('#main');
+  const ok=()=>D&&me&&!$('#dlg').open&&!wBusy&&wischFolge().length>1;
+  addEventListener('touchstart',e=>{drag=false;if(!ok()||e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
+  addEventListener('touchmove',e=>{if(x0===null)return;const dx=e.touches[0].clientX-x0,dy=e.touches[0].clientY-y0;
+    if(!drag){if(Math.abs(dx)>12&&Math.abs(dx)>1.5*Math.abs(dy))drag=true;else if(Math.abs(dy)>12){x0=null;return}else return}
+    el().style.transition='none';el().style.transform=`translateX(${dx*0.4}px)`;el().style.opacity=String(Math.max(0.5,1-Math.abs(dx)/120));
+    if(Math.abs(dx)>45){x0=null;drag=false;wischGo(dx<0?-1:1)}},{passive:true});
+  const ende=e=>{if(x0===null)return;const dx=e.changedTouches?.[0]?e.changedTouches[0].clientX-x0:0;x0=null;const fast=Date.now()-t0<300&&Math.abs(dx)>20;
+    if(!drag||(Math.abs(dx)<35&&!fast)){if(drag){el().style.transition='transform .22s ease, opacity .22s ease';el().style.transform='';el().style.opacity=''}drag=false;return}
+    drag=false;wischGo(dx<0?-1:1)};
+  addEventListener('touchend',ende,{passive:true});addEventListener('touchcancel',ende,{passive:true});
 })();
 function arbeitItem(a,showFach=true){
   const [z,c]=zustand(a), d=daysTo(a.datum), soon=a.status==='geplant'&&d!==null&&d>=0&&d<=7;
@@ -420,8 +446,7 @@ function faecherHtml(k){
     const key=k+'|'+f, open=offen.has(key);
     const all=arb.filter(a=>a.fach===f).sort((a,b)=>(b.datum||'').localeCompare(a.datum||''));
     const nx=naechste(f), hjb=halbjahrBeginn(), noten=all.filter(a=>a.note&&(a.datum||a.am)>=hjb).map(a=>a.note), lk=letzteLehrkraft(k,f);
-    h+=`<div class="sec"><div class="fach" data-f="${esc(key)}"><span class="dot" style="background:${color(f)}"></span><div class="t"><b>${esc(f)}</b>
-      <div class="meta">${lk?`<span>${esc(lehrerAnzeige(lk))}</span>`:''}${nx?`<span class="hot">nächste: ${fmtDate(nx)}</span>`:''}${noten.length?`<span>Noten: ${noten.map(esc).join(', ')}</span>`:''}</div></div></div>
+    h+=`<div class="sec"><div class="fach row1" data-f="${esc(key)}"><b>${esc(f)}${noten.length?` <small class="nt">${noten.map(esc).join(', ')}</small>`:''}</b><span class="lk">${lk?esc(lehrerAnzeige(lk)):''}</span><span class="nx">${nx?fmtDate(nx):''}</span></div>
       ${open?`<div class="fbody">${(()=>{const akt=[],alt={};
           for(const a of all){const sj=schuljahr(a.datum||a.am);if(heute>=zusammenfassenAb(sj)){const kl=klasseVon(a)||sj;(alt[kl]??=[]).push(a)}else akt.push(a)}
           return akt.map(a=>arbeitItem(a,false)).join('')+Object.keys(alt).sort((x,y)=>y-x).map(kl=>{const gk=key+'|'+kl,o=offen.has(gk);
@@ -429,7 +454,7 @@ function faecherHtml(k){
         <div class="add"><button class="btn sm" data-new="${esc(f)}">+ Arbeit in ${esc(f)}</button></div></div>`:''}</div>`;
   }
   const zs=D.kinder[k]?.zeugnisse||[], zo=offen.has(k+'|zeugnisse');
-  h+=`<div class="sec"><div class="fach" data-f="${esc(k)}|zeugnisse"><span class="fi">${ICO.file}</span><div class="t"><b>Zeugnisse</b></div></div>
+  h+=`<div class="sec"><div class="fach row1" data-f="${esc(k)}|zeugnisse"><b>Zeugnisse</b><span class="lk"></span><span class="nx"></span></div>
     ${zo?`<div class="fbody">${zs.slice().reverse().map(z=>`<div class="zrow"><span class="fn">${esc(z.name)}</span>${z.status==='fertig'?`<button class="ib" data-zv="${z.id}" title="Anschauen">${ICO.eye}</button><button class="ib" data-zp="${z.id}" title="Drucken">${ICO.print}</button>`:z.status==='fehler'?'<span class="hint">⚠︎ konnte nicht aufbereitet werden</span>':'<span class="hint">⏳ wird als PDF aufbereitet …</span>'}</div>`).join('')||'<div class="none" style="padding:8px 12px">Noch keine Zeugnisse.</div>'}
       <div style="padding:0 12px 12px"><div class="ups"><button class="up" data-zup="cam">${ICO.cam}<span>Foto</span></button><button class="up" data-zup="file">${ICO.file}<span>Datei</span></button></div>
       <div class="hint" style="margin-top:6px">Mehrere Fotos auf einmal = Seiten eines Zeugnisses. Es wird automatisch gerade gerückt, randlos zugeschnitten und als PDF gespeichert.</div></div></div>`:''}</div>`;
