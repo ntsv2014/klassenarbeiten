@@ -116,7 +116,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
    - Anmeldung mit denselben Schlüsseln wie Einkaufsliste und To-do
    - Dateien liegen nur während der Vorbereitung auf GitHub. Nach der Arbeit:
      „Archivieren“ → Claude legt sie auf dem Lenovo ab
-     (C:\Users\i-mue\Claude\<Kind>\Klassenarbeiten\<Fach>\<Datum Thema>) und löscht sie hier.
+     (C:\Users\i-mue\Claude\Klassenarbeiten <Kind>\<Fach>\<JJ-MM>) und löscht sie hier.
    ===================================================================== */
 const OWNER='ntsv2014', REPO='klassenarbeiten-daten', FILE='daten.json';
 const KINDER=['Jette','Johannes'], ELTERN=['Ingo','Barbara'];
@@ -386,7 +386,7 @@ function openArbeit(id){
         <label>Notiz (was lief gut, was nicht?)</label><textarea id="aNo">${esc(a.notiz||'')}</textarea>
         <button class="btn sec" id="aSave">Ergebnis speichern</button>
         ${isParent?`<button class="btn" id="aArch">📁 Archivieren (auf den Lenovo, hier löschen)</button>`:''}</div>`:''}
-      ${a.status==='archivieren'?`<div class="box">⏳ Wartet auf Archivierung: Claude legt die Dateien unter <code>C:\\Users\\i-mue\\Claude\\${esc(a.kind)}\\Klassenarbeiten\\${esc(a.fach)}</code> ab und löscht sie danach hier.${isParent?'<button class="btn sec" id="aUnArch">Archivierung zurücknehmen</button>':''}</div>`:''}`;
+      ${a.status==='archivieren'?`<div class="box">⏳ Wartet auf Archivierung: Claude legt die Dateien unter <code>C:\\Users\\i-mue\\Claude\\Klassenarbeiten ${esc(a.kind)}\\${esc(a.fach)}\\${esc((a.datum||'').slice(2,7))}</code> ab und löscht sie danach hier.${isParent?'<button class="btn sec" id="aUnArch">Archivierung zurücknehmen</button>':''}</div>`:''}`;
     $('#x').onclick=()=>dlg.close();
     $('#ed').onclick=()=>editArbeit(id);
     dlg.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>chooseUpload(id,b.dataset.up));
