@@ -510,9 +510,9 @@ function faecherHtml(k){
   }
   const zs=D.kinder[k]?.zeugnisse||[], zo=offen.has(k+'|zeugnisse');
   h+=`<div class="sec"><div class="fach row1" data-f="${esc(k)}|zeugnisse"><b>Zeugnisse</b><span class="lk"></span><span class="nx"></span></div>
-    ${zo?`<div class="fbody">${zs.slice().reverse().map(z=>`<div class="zrow"><span class="fn">${esc(z.name)}</span>${z.status==='fertig'?`<button class="ib" data-zv="${z.id}" title="Anschauen">${ICO.eye}</button><button class="ib" data-zp="${z.id}" title="Drucken">${ICO.print}</button>`:z.status==='fehler'?'<span class="hint">⚠︎ konnte nicht aufbereitet werden</span>':'<span class="hint">⏳ wird als PDF aufbereitet …</span>'}</div>`).join('')||'<div class="none" style="padding:8px 12px">Noch keine Zeugnisse.</div>'}
+    ${zo?`<div class="fbody">${zs.slice().sort((x,y)=>(y.datum||y.am||'').localeCompare(x.datum||x.am||'')).map(z=>`<div class="zrow"><span class="fn">${esc(z.name)}${!z.titelVonClaude&&(D.auftraege||[]).some(x=>x.zeugnis===z.id&&x.status!=='erledigt')?' <small class="hint">· Claude liest den Titel …</small>':''}</span>${z.status==='fertig'?`<button class="ib" data-zv="${z.id}" title="Anschauen">${ICO.eye}</button><button class="ib" data-zp="${z.id}" title="Drucken">${ICO.print}</button>`:z.status==='fehler'?'<span class="hint">⚠︎ konnte nicht aufbereitet werden</span>':'<span class="hint">⏳ wird als PDF aufbereitet …</span>'}</div>`).join('')||'<div class="none" style="padding:8px 12px">Noch keine Zeugnisse.</div>'}
       <div style="padding:0 12px 12px"><div class="ups"><button class="up" data-zup="cam">${ICO.cam}<span>Foto</span></button><button class="up" data-zup="file">${ICO.file}<span>Datei</span></button></div>
-      <div class="hint" style="margin-top:6px">Mehrere Fotos auf einmal = Seiten eines Zeugnisses. Es wird automatisch gerade gerückt, randlos zugeschnitten und als PDF gespeichert.</div></div></div>`:''}</div>`;
+      <div class="hint" style="margin-top:6px">Zeugnisse, Bescheinigungen, Urkunden, Zertifikate. Mehrere Fotos auf einmal = Seiten eines Dokuments. Es wird gerade gerückt, randlos zugeschnitten und als PDF gespeichert; den Titel liest Claude aus dem Dokument.</div></div></div>`:''}</div>`;
   return h;
 }
 function wireMain(k){
@@ -775,8 +775,7 @@ function inhalteDialog(id){
     await change('Inhalte '+a.fach,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x){x.items=items;x.aufgabentypen=typen}});openArbeit(id)};
 }
 async function uploadZeugnis(kind,files){
-  const zid=uid(), t=today(), m=+t.slice(5,7), sj=schuljahr(plusTage(t,-14)), kl=klasseIm(kind,sj);
-  const art=m>=11||m<=4?'halbjahr':'jahr', name=(art==='halbjahr'?'Halbjahreszeugnis':'Jahreszeugnis')+(kl?' '+kl+'. Klasse':' '+sj+'/'+String(sj+1).slice(2));
+  const zid=uid(), t=today(), sj=schuljahr(plusTage(t,-14)), kl=klasseIm(kind,sj), art='', name='Dokument vom '+fmtDate(t).replace(/^\S+ /,'');
   const seiten=[]; let i=0;
   for(const file of files){
     i++; setStatus(`Lade hoch … ${i}/${files.length}`);
@@ -792,7 +791,8 @@ async function uploadZeugnis(kind,files){
   const z={id:zid,name,art,klasse:kl||undefined,schuljahr:sj,von:me,am:t};
   if(seiten.length===1&&seiten[0].endsWith('.pdf')) Object.assign(z,{status:'fertig',pfad:seiten[0],mime:'application/pdf'});
   else Object.assign(z,{status:'roh',seiten});
-  await change((z.status==='roh'?'Zeugnis verarbeiten: ':'+ ')+kind+' '+name,d=>{d.kinder[kind].zeugnisse??=[];d.kinder[kind].zeugnisse.push(z)});
+  const auf={id:uid(),art:'dokument',kind,zeugnis:zid,von:me,am:t,status:'offen'};
+  await change((z.status==='roh'?'Zeugnis verarbeiten + ':'')+'Auftrag an Claude: Titel für Dokument ('+kind+')',d=>{d.kinder[kind].zeugnisse??=[];d.kinder[kind].zeugnisse.push(z);d.auftraege??=[];d.auftraege.push(auf)});
   setStatus(z.status==='roh'?'Hochgeladen – wird als PDF aufbereitet':'Zeugnis gespeichert');
 }
 async function uploadFiles(files){
