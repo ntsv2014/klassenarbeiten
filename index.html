@@ -131,6 +131,12 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .ib{display:inline-flex;align-items:center;justify-content:center}
 .zbar{position:fixed;left:0;right:0;bottom:0;height:env(safe-area-inset-bottom);background:var(--hdr);z-index:6}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .zbar{display:none}}:root[data-theme=dark] .zbar{display:none}
+.std{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid var(--line)}.std:last-child{border-bottom:0}
+.std .zt{min-width:44px;color:var(--mute);font-variant-numeric:tabular-nums;font-size:14px}.std .sf{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.std .sf b{font-weight:600}.std .rm{color:var(--mute);font-size:14px;text-align:right}.std .rm small{display:block;font-size:11.5px}
+.std small.tx{flex-basis:100%;color:var(--mute);font-size:12.5px}.std small.lb{font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 6px;background:var(--soonc);color:#fff}
+.std.entfall b{text-decoration:line-through;color:var(--mute)}.std.entfall small.lb{background:var(--warn)}.std.raum small.lb,.std.zusatz small.lb{background:var(--acc)}
+.std.vorbei{opacity:.45}
 .ups{display:flex;gap:8px;margin-top:8px}.lkfehlt select{margin:6px 0 4px}.lkfehlt{border:2px solid var(--soonc)}
 .ups.top{margin:0 0 10px}
 .up{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--acc);border-radius:12px;padding:11px 8px;font-size:15px;font-weight:600;cursor:pointer}
@@ -264,6 +270,21 @@ async function load(){
   const j=await r.json(); SHA=j.sha; D=JSON.parse(b64dec(j.content));
   D.kinder??={}; for(const k of KINDER) D.kinder[k]??={faecher:STD_FAECHER.map(n=>({name:n,lehrer:''}))};
   D.lehrer??=[]; D.arbeiten??=[];
+  ladePlan();
+}
+let SP=null;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D)ladePlan()});
+setInterval(()=>{if(!document.hidden&&D)ladePlan()},10*60*1000);
+async function ladePlan(){try{const r=await fetch(capi(REPO,'stundenplan.json')+'?t='+Date.now(),{headers:hdr()});if(!r.ok)return;const j=await r.json();const neu=JSON.parse(b64dec(j.content));
+  const alt=JSON.stringify(SP);SP=neu;if(alt!==JSON.stringify(SP)&&D&&me)rerender()}catch{}}
+function planHtml(k){
+  const tage=SP?.kinder?.[k]; if(!tage) return '';
+  const jetzt=new Date(), hm=String(jetzt.getHours()).padStart(2,'0')+':'+String(jetzt.getMinutes()).padStart(2,'0');
+  let tag=Object.keys(tage).filter(t=>t>=today()&&tage[t].length).sort().find(t=>t>today()||tage[t].some(x=>x.bis>hm&&x.status!=='entfall'));
+  if(!tag) return '';
+  const L=tage[tag], titel=tag===today()?'Heute':tag===plusTage(today(),1)?'Morgen · '+fmtDate(tag):fmtDate(tag);
+  const lab={entfall:'Entfall',vertretung:'Vertretung',raum:'Raumänderung',zusatz:'Zusätzlich',verlegt:'Verlegt',pruefung:'Prüfung'};
+  return `<h2><span class="sp">Stundenplan · ${titel}</span></h2><div class="sec">${L.map(x=>`<div class="std ${x.status} ${tag===today()&&x.bis<=hm?'vorbei':''}"><span class="zt">${x.von}</span><span class="sf"><b>${esc((x.lang||x.fach).replace(/(\D)\d+$/,"$1"))}</b>${x.status?`<small class="lb">${lab[x.status]||''}</small>`:''}${x.text&&x.text!==x.lang?`<small class="tx">${esc(x.text)}</small>`:''}</span><span class="rm">${esc(x.raum)}${x.vorher?`<small>statt ${esc(x.vorher)}</small>`:''}</span></div>`).join('')}</div>`;
 }
 async function save(msg){
   const body={message:msg+' ('+(me||'?')+')',content:b64enc(JSON.stringify(D,null,1))};
@@ -429,6 +450,9 @@ function arbeitItem(a,showFach=true){
     <div class="meta"><span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(lehrerAnzeige(a.lehrer))}</span>`:''}${a.note?'':`<span class="chip ${c}">${esc(z)}</span>`}</div></div></div>`;
 }
 function aktuellHtml(k){
+  return planHtml(k)+klausurenHtml(k);
+}
+function klausurenHtml(k){
   const bis=plusTage(today(),10);
   const list=D.arbeiten.filter(a=>a.kind===k&&a.datum&&a.datum>=today()&&a.datum<=bis).sort((a,b)=>(a.datum+(a.zeit||'')).localeCompare(b.datum+(b.zeit||'')));
   return `<h2><span class="sp">Nächste Klausuren</span>${isParent?'<button id="bNew">+ Neue Arbeit</button>':''}</h2>
