@@ -48,7 +48,7 @@ h2 button{border:0;background:none;color:var(--acc);font-weight:700;font-size:13
 .fach b,.term b,.term .dt,.term.soon .dt,.fach .nx{color:var(--dg)}
 .fach.row1{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:13px 14px}
 .fach.row1 b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fach.row1 .nt{color:var(--mute);font-weight:600;font-size:13px}
-.fach.row1 .lk{color:var(--mute);font-size:14px;text-align:center;white-space:nowrap}.fach.row1 .nx{text-align:right;font-weight:700;font-size:14.5px;white-space:nowrap}
+.fach.row1 .lk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;color:var(--mute);font-size:14px;text-align:center;white-space:nowrap}.fach.row1 .nx{text-align:right;font-weight:700;font-size:14.5px;white-space:nowrap}
 html,body{overflow-x:hidden}@media (max-width:700px){html,body{touch-action:pan-y}}
 .zrow{display:flex;align-items:center;gap:6px;padding:8px 12px;border-top:1px solid var(--line)}.zrow .fn{flex:1;font-weight:600}
 .meta .ok{color:var(--ok);font-weight:600}
@@ -507,7 +507,7 @@ function faecherHtml(k){
     const key=k+'|'+f, open=offen.has(key);
     const all=arb.filter(a=>a.fach===f).sort((a,b)=>(b.datum||'').localeCompare(a.datum||''));
     const nx=naechste(f), hjb=halbjahrBeginn(), noten=all.filter(a=>a.note&&(a.datum||a.am)>=hjb).map(a=>a.note), lk=letzteLehrkraft(k,f);
-    h+=`<div class="sec"><div class="fach row1" data-f="${esc(key)}"><b>${esc(f)}${noten.length?` <small class="nt">${noten.map(esc).join(', ')}</small>`:''}</b><span class="lk">${lk?esc(lehrerAnzeige(lk)):'<i>Lehrkraft?</i>'}</span><span class="nx">${nx?fmtDate(nx):''}</span></div>
+    h+=`<div class="sec"><div class="fach row1" data-f="${esc(key)}"><b>${esc(f)}${noten.length?` <small class="nt">${noten.map(esc).join(', ')}</small>`:''}</b><span class="lk" data-lw="${esc(f)}">${lk?esc(lehrerAnzeige(lk)):'<i>Lehrkraft?</i>'}</span><span class="nx">${nx?fmtDate(nx):''}</span></div>
       ${open?`<div class="fbody">${(()=>{const akt=[],alt={};
           for(const a of all){const sj=schuljahr(a.datum||a.am);if(heute>=zusammenfassenAb(sj)){const kl=klasseVon(a)||sj;(alt[kl]??=[]).push(a)}else akt.push(a)}
           return akt.map(a=>arbeitItem(a,false)).join('')+Object.keys(alt).sort((x,y)=>y-x).map(kl=>{const gk=key+'|'+kl,o=offen.has(gk);
@@ -522,6 +522,7 @@ function faecherHtml(k){
   return h;
 }
 function wireMain(k){
+  $('#main').querySelectorAll('[data-lw]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();lehrerWahl(k,e.dataset.lw)});
   const zf=id=>{const z=(D.kinder[k]?.zeugnisse||[]).find(x=>x.id===id);return z&&{...z,name:z.name+'.pdf'}};
   $('#main').querySelectorAll('[data-zv]').forEach(b=>b.onclick=()=>viewFile(zf(b.dataset.zv)));
   $('#main').querySelectorAll('[data-zp]').forEach(b=>b.onclick=()=>printFile(zf(b.dataset.zp)));
@@ -805,6 +806,26 @@ async function uploadZeugnis(kind,files){
   const auf={id:uid(),art:'dokument',kind,zeugnis:zid,von:me,am:t,status:'offen'};
   await change((z.status==='roh'?'Zeugnis verarbeiten + ':'')+'Auftrag an Claude: Titel für Dokument ('+kind+')',d=>{d.kinder[kind].zeugnisse??=[];d.kinder[kind].zeugnisse.push(z);d.auftraege??=[];d.auftraege.push(auf)});
   setStatus(z.status==='roh'?'Hochgeladen – wird als PDF aufbereitet':'Zeugnis gespeichert');
+}
+/* Lehrkraft eines Fachs wählen (gilt für anstehende Arbeiten und solche ohne Lehrkraft) */
+function lehrerWahl(kind,fach){
+  const dlg=$('#dlg'); dlgOpen=null; const lk=letzteLehrkraft(kind,fach);
+  dlg.innerHTML=`<div class="dhead"><h3>${esc(fach)}: Lehrkraft</h3><button id="x">✕</button></div>
+    <select id="lwSel" style="margin-top:8px">${lehrerOptionen(fach,lk)}</select>
+    <div id="lwNeu" hidden><label>Name (Nachname, Vorname)</label><input id="lwName" autocomplete="off"><label>Anrede</label><select id="lwAn"><option>Frau</option><option>Herr</option><option value="">–</option></select></div>
+    <p class="hint">Gilt für alle anstehenden ${esc(fach)}-Arbeiten von ${esc(kind)} und für Arbeiten ohne Lehrkraft. Bereits geschriebene Arbeiten behalten ihre Lehrkraft.</p>
+    <button class="btn" id="lwOk">Speichern</button>`;
+  dlg.showModal();
+  $('#x').onclick=()=>dlg.close();
+  $('#lwSel').onchange=()=>{$('#lwNeu').hidden=$('#lwSel').value!=='__neu'};
+  $('#lwOk').onclick=async()=>{
+    let n=$('#lwSel').value, an='';
+    if(n==='__neu'){n=$('#lwName').value.trim();an=$('#lwAn').value;if(!n){setStatus('⚠︎ Bitte Namen eintragen');return}}
+    const h=today();
+    await change('Lehrkraft '+kind+' '+fach+': '+(n||'–'),d=>{for(const x of d.arbeiten)if(x.kind===kind&&x.fach===fach&&(!x.lehrer||(x.datum||'9999')>=h||x.status==='geplant'))x.lehrer=n});
+    if(n) ensureLehrer(n,fach,kind,an);
+    dlg.close(); setStatus('Gespeichert');
+  };
 }
 /* Aufnahmedialog: Seiten nacheinander fotografieren, dann gemeinsam hochladen */
 let sammel=null;
