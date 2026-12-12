@@ -132,6 +132,9 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .zbar{position:fixed;left:0;right:0;bottom:0;height:env(safe-area-inset-bottom);background:var(--hdr);z-index:6}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .zbar{display:none}}:root[data-theme=dark] .zbar{display:none}
 .rad.sp{display:flex;align-items:flex-start;gap:8px}.rad.sp span{flex:1}.rad.sp .x{border:0;background:none;color:var(--mute);font-size:15px;padding:0 4px}
+.seiten{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.seite{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--btn2)}
+.seite img{width:100%;height:120px;object-fit:cover;display:block}.seite span{display:block;font-size:12px;text-align:center;padding:2px}
+.seite button{position:absolute;top:4px;right:4px;border:0;border-radius:50%;width:24px;height:24px;background:rgba(0,0,0,.55);color:#fff}
 .pnav{color:var(--mute);font-size:16px;letter-spacing:6px}
 .std{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid var(--line)}.std:last-child{border-bottom:0}
 .std .zt{min-width:44px;color:var(--mute);font-variant-numeric:tabular-nums;font-size:14px}.std .sf{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
@@ -207,6 +210,8 @@ const ICO={
   unlock:SV('<rect x="5" y="11" width="14" height="9.5" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 7.6-1.8"/>',18),
   pdf:SV('<path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z"/><path d="M14 3v4h4"/>',18),
   img:SV('<rect x="3.5" y="5" width="17" height="14" rx="1.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8"/>',18),
+  trash:SV('<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/>',18),
+  pen:SV('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',18),
   audio:SV('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3.5" y="14" width="4" height="6" rx="1"/><rect x="16.5" y="14" width="4" height="6" rx="1"/>',18)};
 const AUFGABENTYPEN=['Hörverständnis','Leseverständnis','Grammatik','Vokabeln','Text verfassen'];
 /* Beginn der Sommerferien in Hamburg (Ende des Schuljahres = Tag davor) */
@@ -275,6 +280,7 @@ async function load(){
   ladePlan();
 }
 let SP=null;
+setInterval(()=>{if(document.hidden||!D)return;const offen=Object.values(D.kinder||{}).some(k=>(k.zeugnisse||[]).some(z=>z.status==='roh'))||(D.auftraege||[]).some(x=>x.status!=='erledigt');if(offen)refresh()},20000);
 const VAPID_PUB='BFtUy52pRGTzd6NH9ktjFoiRf5WRm04U2a0JhxSRtD60mmX_b8xNLA248xKVsJ_g601wXSjV2d0tTUOHAzKS6do';
 const vapidKey=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');const r=atob(s+'==='.slice((s.length+3)%4));return Uint8Array.from(r,c=>c.charCodeAt(0))};
 async function pushStatus(){try{const r=await navigator.serviceWorker?.getRegistration();const sub=await r?.pushManager?.getSubscription();return sub&&(D.push?.[me]||[]).some(x=>x.endpoint===sub.endpoint)?sub:null}catch{return null}}
@@ -510,7 +516,7 @@ function faecherHtml(k){
   }
   const zs=D.kinder[k]?.zeugnisse||[], zo=offen.has(k+'|zeugnisse');
   h+=`<div class="sec"><div class="fach row1" data-f="${esc(k)}|zeugnisse"><b>Zeugnisse</b><span class="lk"></span><span class="nx"></span></div>
-    ${zo?`<div class="fbody">${zs.slice().sort((x,y)=>(y.datum||y.am||'').localeCompare(x.datum||x.am||'')).map(z=>`<div class="zrow"><span class="fn">${esc(z.name)}${!z.titelVonClaude&&(D.auftraege||[]).some(x=>x.zeugnis===z.id&&x.status!=='erledigt')?' <small class="hint">· Claude liest den Titel …</small>':''}</span>${z.status==='fertig'?`<button class="ib" data-zv="${z.id}" title="Anschauen">${ICO.eye}</button><button class="ib" data-zp="${z.id}" title="Drucken">${ICO.print}</button>`:z.status==='fehler'?'<span class="hint">⚠︎ konnte nicht aufbereitet werden</span>':'<span class="hint">⏳ wird als PDF aufbereitet …</span>'}</div>`).join('')||'<div class="none" style="padding:8px 12px">Noch keine Zeugnisse.</div>'}
+    ${zo?`<div class="fbody">${zs.slice().sort((x,y)=>(y.datum||y.am||'').localeCompare(x.datum||x.am||'')).map(z=>`<div class="zrow"><span class="fn">${esc(z.name)}${!z.titelVonClaude&&!z.titelManuell&&(D.auftraege||[]).some(x=>x.zeugnis===z.id&&x.status!=='erledigt')?' <small class="hint">· Claude liest den Titel …</small>':''}</span>${z.status==='fertig'?`<button class="ib" data-zv="${z.id}" title="Anschauen">${ICO.eye}</button><button class="ib" data-zp="${z.id}" title="Drucken">${ICO.print}</button>`:z.status==='fehler'?'<span class="hint">⚠︎ Fehler</span>':'<span class="hint">⏳ PDF …</span>'}<button class="ib" data-zt="${z.id}" title="Titel ändern">${ICO.pen}</button><button class="ib" data-zd="${z.id}" title="Löschen">${ICO.trash}</button></div>`).join('')||'<div class="none" style="padding:8px 12px">Noch keine Zeugnisse.</div>'}
       <div style="padding:0 12px 12px"><div class="ups"><button class="up" data-zup="cam">${ICO.cam}<span>Foto</span></button><button class="up" data-zup="file">${ICO.file}<span>Datei</span></button></div>
       <div class="hint" style="margin-top:6px">Zeugnisse, Bescheinigungen, Urkunden, Zertifikate. Mehrere Fotos auf einmal = Seiten eines Dokuments. Es wird gerade gerückt, randlos zugeschnitten und als PDF gespeichert; den Titel liest Claude aus dem Dokument.</div></div></div>`:''}</div>`;
   return h;
@@ -519,7 +525,12 @@ function wireMain(k){
   const zf=id=>{const z=(D.kinder[k]?.zeugnisse||[]).find(x=>x.id===id);return z&&{...z,name:z.name+'.pdf'}};
   $('#main').querySelectorAll('[data-zv]').forEach(b=>b.onclick=()=>viewFile(zf(b.dataset.zv)));
   $('#main').querySelectorAll('[data-zp]').forEach(b=>b.onclick=()=>printFile(zf(b.dataset.zp)));
-  $('#main').querySelectorAll('[data-zup]').forEach(b=>b.onclick=()=>{upTarget={zeugnis:k};const fi=b.dataset.zup==='cam'?$('#fCam'):$('#fFile');fi.accept=b.dataset.zup==='cam'?'image/*':'image/*,application/pdf,.pdf';fi.click()});
+  $('#main').querySelectorAll('[data-zt]').forEach(b=>b.onclick=()=>{const z=(D.kinder[k]?.zeugnisse||[]).find(x=>x.id===b.dataset.zt);if(!z)return;
+    const n=prompt('Titel:',z.name);if(n===null||!n.trim())return;change('Titel: '+n.trim(),d=>{const y=(d.kinder[k].zeugnisse||[]).find(x=>x.id===z.id);if(y){y.name=n.trim();y.titelManuell=true}})});
+  $('#main').querySelectorAll('[data-zd]').forEach(b=>b.onclick=async()=>{const z=(D.kinder[k]?.zeugnisse||[]).find(x=>x.id===b.dataset.zd);if(!z||!confirm('„'+z.name+'“ löschen? Das PDF wird endgültig entfernt.'))return;
+    for(const f of [z.pfad,...(z.seiten||[])].filter(Boolean)){try{await delFile(f)}catch{}}
+    await change('− Dokument '+z.name,d=>{d.kinder[k].zeugnisse=(d.kinder[k].zeugnisse||[]).filter(x=>x.id!==z.id);d.auftraege=(d.auftraege||[]).filter(x=>x.zeugnis!==z.id)});setStatus('Gelöscht')});
+  $('#main').querySelectorAll('[data-zup]').forEach(b=>b.onclick=()=>{if(b.dataset.zup==='cam'){seitenSammeln(k);return}upTarget={zeugnis:k};const fi=b.dataset.zup==='cam'?$('#fCam'):$('#fFile');fi.accept=b.dataset.zup==='cam'?'image/*':'image/*,application/pdf,.pdf';fi.click()});
   $('#bNew')&&($('#bNew').onclick=()=>editArbeit(null,k));
   $('#main').querySelectorAll('[data-a]').forEach(e=>e.onclick=()=>openArbeit(e.dataset.a));
   $('#main').querySelectorAll('[data-f]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const x=e.dataset.f;offen.has(x)?offen.delete(x):offen.add(x);render()});
@@ -795,7 +806,24 @@ async function uploadZeugnis(kind,files){
   await change((z.status==='roh'?'Zeugnis verarbeiten + ':'')+'Auftrag an Claude: Titel für Dokument ('+kind+')',d=>{d.kinder[kind].zeugnisse??=[];d.kinder[kind].zeugnisse.push(z);d.auftraege??=[];d.auftraege.push(auf)});
   setStatus(z.status==='roh'?'Hochgeladen – wird als PDF aufbereitet':'Zeugnis gespeichert');
 }
+/* Aufnahmedialog: Seiten nacheinander fotografieren, dann gemeinsam hochladen */
+let sammel=null;
+function seitenSammeln(kind){sammel={kind,seiten:[]};upTarget={sammeln:true};$('#fCam').accept='image/*';$('#fCam').click()}
+function sammelDialog(){
+  const dlg=$('#dlg'); dlgOpen=null;
+  const urls=sammel.seiten.map(f=>URL.createObjectURL(f));
+  dlg.innerHTML=`<div class="dhead"><h3>Dokument fotografieren</h3><button id="x">✕</button></div>
+    <div class="seiten">${urls.map((u,i)=>`<div class="seite"><img src="${u}" alt=""><span>Seite ${i+1}</span><button data-sx="${i}" title="Seite entfernen">✕</button></div>`).join('')}</div>
+    <div class="ups"><button class="up" id="sMehr">${ICO.cam}<span>Weitere Seite</span></button></div>
+    <button class="btn" id="sOk" ${sammel.seiten.length?'':'disabled'}>✓ Fertig – ${sammel.seiten.length} ${sammel.seiten.length===1?'Seite':'Seiten'} hochladen</button>`;
+  if(!dlg.open) dlg.showModal();
+  $('#x').onclick=()=>{sammel=null;dlg.close()};
+  $('#sMehr').onclick=()=>{upTarget={sammeln:true};$('#fCam').click()};
+  dlg.querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{sammel.seiten.splice(+b.dataset.sx,1);sammelDialog()});
+  $('#sOk').onclick=()=>{const s=sammel;sammel=null;dlg.close();uploadZeugnis(s.kind,s.seiten)};
+}
 async function uploadFiles(files){
+  if(upTarget?.sammeln&&sammel){if(files.length){sammel.seiten.push(...files);sammelDialog()}else if(!sammel.seiten.length)sammel=null;return}
   if(upTarget?.zeugnis&&files.length) return uploadZeugnis(upTarget.zeugnis,files);
   if(!upTarget||!files.length) return;
   const {id,typ,einheit}=upTarget, a=A(id); if(!a) return;
