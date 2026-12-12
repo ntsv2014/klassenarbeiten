@@ -156,8 +156,10 @@ function setStatus(t){
 }
 
 /* ---------- Anmeldung (Schlüssel der Einkaufsliste / To-do-Liste) ---------- */
-let cfg=JSON.parse(localStorage.getItem(LS)||'null');
-if(!cfg){for(const k of ['todo.cfg','einkauf.cfg']){try{const e=JSON.parse(localStorage.getItem(k)||'null');if(e&&e.token){cfg={name:e.name,token:e.token,rolle:e.rolle};break}}catch{}}}
+/* Schlüssel-Kandidaten: eigener, dann der von To-do und Einkaufsliste in diesem Browser */
+const KANDIDATEN=[LS,'todo.cfg','einkauf.cfg'].map(k=>{try{const e=JSON.parse(localStorage.getItem(k)||'null');return e&&e.token?{name:e.name,token:e.token,rolle:e.rolle,quelle:k}:null}catch{return null}}).filter(Boolean)
+  .filter((c,i,a)=>a.findIndex(x=>x.token===c.token)===i);
+let cfg=KANDIDATEN[0]||null;
 
 /* ---------- GitHub ---------- */
 const b64dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')),c=>c.charCodeAt(0)));
@@ -539,8 +541,13 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()}
   const m=location.hash.match(/invite=([^&]+)/);
   if(m){const c=parseInvite(location.href);history.replaceState(null,'',location.pathname+location.search);if(c)cfg=c}
   if(!cfg) return renderSettings();
-  try{await start();render()}
-  catch(e){D=null;me=null;renderSettings('⚠︎ '+e.message)}
+  const liste=m?[cfg]:KANDIDATEN; let fehler='';
+  for(const c of liste){
+    cfg={name:c.name,token:c.token,rolle:c.rolle};
+    try{await start();return render()}
+    catch(e){D=null;me=null;fehler+=(fehler?'\n':'')+'⚠︎ '+e.message+(c.quelle&&c.quelle!==LS?` (Schlüssel aus ${c.quelle==='todo.cfg'?'To-do':'Einkaufsliste'} in diesem Browser)`:'')}
+  }
+  cfg=null; renderSettings(fehler+'\nTipp: Die App im selben Browser öffnen, in dem Einkaufsliste oder To-do laufen, oder einen Anmeldelink einfügen.');
 })();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
