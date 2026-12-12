@@ -540,6 +540,7 @@ function wireMain(k){
 
 /* ---------- Arbeit anlegen / bearbeiten ---------- */
 function letzteLehrkraft(kind,fach,ohneId){
+  const fest=D.kinder?.[kind]?.lehrkraft?.[fach]; if(fest!==undefined) return fest;
   const a=D.arbeiten.filter(x=>x.kind===kind&&x.fach===fach&&x.id!==ohneId&&x.lehrer).sort((x,y)=>(y.datum||'').localeCompare(x.datum||''))[0];
   return a?.lehrer||'';
 }
@@ -822,7 +823,7 @@ function lehrerWahl(kind,fach){
     let n=$('#lwSel').value, an='';
     if(n==='__neu'){n=$('#lwName').value.trim();an=$('#lwAn').value;if(!n){setStatus('⚠︎ Bitte Namen eintragen');return}}
     const h=today();
-    await change('Lehrkraft '+kind+' '+fach+': '+(n||'–'),d=>{for(const x of d.arbeiten)if(x.kind===kind&&x.fach===fach&&(!x.lehrer||(x.datum||'9999')>=h||x.status==='geplant'))x.lehrer=n});
+    await change('Lehrkraft '+kind+' '+fach+': '+(n||'–'),d=>{d.kinder[kind].lehrkraft??={};d.kinder[kind].lehrkraft[fach]=n;for(const x of d.arbeiten)if(x.kind===kind&&x.fach===fach&&(!x.lehrer||(x.datum||'9999')>=h||x.status==='geplant'))x.lehrer=n});
     if(n) ensureLehrer(n,fach,kind,an);
     dlg.close(); setStatus('Gespeichert');
   };
