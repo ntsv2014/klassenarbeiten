@@ -490,8 +490,8 @@ function renderSettings(errText){
       <input id="sInv" placeholder="…oder Link hier hineinkopieren" autocomplete="off" autocapitalize="off" style="margin-top:8px">
       <div class="err" id="sInvErr"></div></div>
       <div class="setup"><h3>Ohne Einladung</h3>
-      <label>Dein Name</label><input id="sName" value="${esc(cfg?.name||'')}" placeholder="z. B. Jette">
-      <label>Schlüssel</label><input id="sToken" type="password" autocapitalize="off" placeholder="github_pat_…">
+      <label>Dein Name</label><input id="sName" autocomplete="off" value="${esc(cfg?.name||'')}" placeholder="z. B. Jette">
+      <label>Schlüssel</label><input id="sToken" type="password" autocomplete="off" autocapitalize="off" placeholder="github_pat_…">
       <button class="btn" id="sGo">Verbinden</button><div class="err" id="sErr">${esc(errText||'')}</div></div>`;
   }else{
     if(isParent) for(const k of KINDER) h+=`<div class="setup"><h3>Fächer & Lehrkräfte – ${k}</h3>
