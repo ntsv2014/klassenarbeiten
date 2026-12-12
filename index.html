@@ -50,7 +50,6 @@ h2 button{border:0;background:none;color:var(--acc);font-weight:700;font-size:13
 .fach.row1 b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fach.row1 .nt{color:var(--mute);font-weight:600;font-size:13px}
 .fach.row1 .lk{color:var(--mute);font-size:14px;text-align:center;white-space:nowrap}.fach.row1 .nx{text-align:right;font-weight:700;font-size:14.5px;white-space:nowrap}
 html,body{overflow-x:hidden}@media (max-width:700px){html,body{touch-action:pan-y}}
-.zbar{position:fixed;left:0;right:0;bottom:0;height:env(safe-area-inset-bottom);background:var(--hdr);z-index:6}
 .zrow{display:flex;align-items:center;gap:6px;padding:8px 12px;border-top:1px solid var(--line)}.zrow .fn{flex:1;font-weight:600}
 .meta .ok{color:var(--ok);font-weight:600}
 .cd{flex:none;text-align:center;min-width:52px;border-radius:10px;padding:4px 6px;background:var(--btn2);font-size:12px;color:var(--mute);line-height:1.1}
@@ -130,7 +129,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .note.sm{display:inline-flex;min-width:0;height:22px;font-size:13px;border-radius:6px;padding:0 7px;vertical-align:1px}
 .fi{flex:none;color:var(--mute);display:flex}
 .ib{display:inline-flex;align-items:center;justify-content:center}
-.ups{display:flex;gap:8px;margin-top:8px}
+.ups{display:flex;gap:8px;margin-top:8px}.lkfehlt select{margin:6px 0 4px}.lkfehlt{border:2px solid var(--soonc)}
+.ups.top{margin:0 0 10px}
 .up{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--acc);border-radius:12px;padding:11px 8px;font-size:15px;font-weight:600;cursor:pointer}
 .chk{width:100%;display:flex;align-items:center;gap:10px;border:2px dashed var(--line);background:var(--card);color:var(--fg);border-radius:12px;padding:12px;font-size:15px;font-weight:600;cursor:pointer;margin-bottom:6px}
 .chk.on{border:2px solid var(--ok);color:var(--ok)}
@@ -155,7 +155,6 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <body>
 <header><nav id="tabs"></nav><nav id="sub" class="sub" hidden></nav></header>
 <main id="main"><div class="empty">Lade …</div></main>
-<div class="zbar"></div>
 <dialog id="dlg"></dialog>
 <dialog id="imgView"><button onclick="this.parentNode.close()">✕</button><img alt=""></dialog>
 <input type="file" id="fPhoto" accept="image/*" multiple hidden>
@@ -446,7 +445,7 @@ function faecherHtml(k){
     const key=k+'|'+f, open=offen.has(key);
     const all=arb.filter(a=>a.fach===f).sort((a,b)=>(b.datum||'').localeCompare(a.datum||''));
     const nx=naechste(f), hjb=halbjahrBeginn(), noten=all.filter(a=>a.note&&(a.datum||a.am)>=hjb).map(a=>a.note), lk=letzteLehrkraft(k,f);
-    h+=`<div class="sec"><div class="fach row1" data-f="${esc(key)}"><b>${esc(f)}${noten.length?` <small class="nt">${noten.map(esc).join(', ')}</small>`:''}</b><span class="lk">${lk?esc(lehrerAnzeige(lk)):''}</span><span class="nx">${nx?fmtDate(nx):''}</span></div>
+    h+=`<div class="sec"><div class="fach row1" data-f="${esc(key)}"><b>${esc(f)}${noten.length?` <small class="nt">${noten.map(esc).join(', ')}</small>`:''}</b><span class="lk">${lk?esc(lehrerAnzeige(lk)):'<i>Lehrkraft?</i>'}</span><span class="nx">${nx?fmtDate(nx):''}</span></div>
       ${open?`<div class="fbody">${(()=>{const akt=[],alt={};
           for(const a of all){const sj=schuljahr(a.datum||a.am);if(heute>=zusammenfassenAb(sj)){const kl=klasseVon(a)||sj;(alt[kl]??=[]).push(a)}else akt.push(a)}
           return akt.map(a=>arbeitItem(a,false)).join('')+Object.keys(alt).sort((x,y)=>y-x).map(kl=>{const gk=key+'|'+kl,o=offen.has(gk);
@@ -565,6 +564,8 @@ function openArbeit(id){
     let h=`<div class="dhead"><h3>${esc(a.fach)}: ${esc(a.thema||'Klassenarbeit')}</h3><button id="ed" title="Bearbeiten">✎</button><button id="x">✕</button></div>
       <div class="meta" style="font-size:14px;margin:4px 0 10px"><span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(lehrerAnzeige(a.lehrer))}</span>`:''}<span class="chip ${c}">${esc(z)}</span>${a.quelle==='iserv'?'<span>aus IServ</span>':''}</div>
       <div class="prog" id="prog"></div>`;
+    if(!a.lehrer) h+=`<div class="box lkfehlt"><b>Wer stellt die Arbeit?</b><select id="lkSel">${lehrerOptionen(a.fach,'')}</select>
+      <div class="hint">Gilt auch für die weiteren ${esc(a.fach)}-Arbeiten ohne Lehrkraft.</div></div>`;
     if(a.status==='archiviert'){
       h+=`<div class="box">📁 Archiviert auf dem Lenovo${a.ordner?':<br><code>'+esc(a.ordner)+'</code>':''}</div>`;
       if(a.note||a.punkte||a.notiz) h+=`<div class="box">${a.note?'Note '+esc(a.note):''}${a.punkte?' · '+esc(a.punkte):''}${a.notiz?'<br>'+esc(a.notiz):''}</div>`;
@@ -600,20 +601,19 @@ function openArbeit(id){
         +`<div class="addrow"><input id="tdNew" placeholder="z. B. Vokabeln S. 38 lernen"><button id="tdAdd">+</button></div>`);
       /* Geschriebene Arbeit + Ergebnis */
       const ka=files.filter(f=>f.typ==='arbeit'), aw=a.auswertung, laeuft=(D.auftraege||[]).some(x=>x.arbeit===id&&x.art==='auswertung'&&x.status!=='erledigt');
-      let kb='';
+      let kb=upBtn('arbeit').replace('class="ups"','class="ups top"');
       if(aw) kb+=`<div class="box fb">${esc(aw.feedback||'')}</div>`;
       if(a.note&&!a.noteBestaetigt) kb+=`<div class="box">Erkannt: <b>Note ${esc(a.note)}</b>${a.punkte?' · '+esc(a.punkte):''}. Stimmt das?<div class="row" style="margin-top:8px"><button class="btn sm" id="nOk">Ja, stimmt</button><button class="btn sec sm" id="nFix">Korrigieren</button></div></div>`;
       if(laeuft) kb+=`<div class="box">⏳ Claude wertet die Klausur aus …</div>`;
       kb+=ka.map(row).join('')||'<div class="none">Fotos oder Scan der zurückgegebenen Klausur hinzufügen – Claude liest Note und Punkte und gibt eine kurze Rückmeldung.</div>';
-      kb+=upBtn('arbeit');
       if(a.klausurAm) kb+=`<div class="hint" style="margin-top:6px">Wird am ${fmtDate((()=>{const d=new Date(a.klausurAm+'T00:00');d.setDate(d.getDate()+7);return ymd(d)})())} automatisch auf dem Lenovo archiviert.</div>`;
       h+=card('arbeit','📝 Geschriebene Klausur'+(a.note?` <span class="note sm">${esc(a.note)}</span>`:''),kb);
-      /* Hochgeladene Materialien zuletzt */
+      /* Stoffsammlung zuletzt */
       const mat=files.filter(f=>f.typ==='material'), chk=files.filter(f=>f.typ==='checkliste');
-      h+=card('mat','📄 Hochgeladene Materialien',
-        (chk.length?`<button class="chk on" id="chkView">${ICO.check}<span>Checkliste der Lehrkraft ansehen${chk.length>1?' ('+chk.length+' Seiten)':''}</span></button>`
-          :`<button class="chk" data-up="checkliste" data-q="file">${ICO.check}<span>Checkliste der Lehrkraft hochladen</span></button>`)
-        +`<div class="tb"><div class="tbh">Material & Arbeitsblätter</div>${mat.map(row).join('')||'<div class="none">Noch nichts hochgeladen.</div>'}</div>${upBtn('material')}`);
+      h+=card('mat','📄 Stoffsammlung',upBtn('material').replace('class="ups"','class="ups top"')
+        +(chk.length?`<button class="chk on" id="chkView">${ICO.check}<span>Checkliste</span></button>`
+          :`<button class="chk" data-up="checkliste" data-q="file">${ICO.check}<span>Checkliste</span></button>`)
+        +`<div class="tb">${mat.map(row).join('')||'<div class="none">Noch nichts hochgeladen.</div>'}</div>`);
       if(l?.stil) h+=card('stil','👩‍🏫 Stil von '+esc(lehrerAnzeige(l.name)),`<div class="stil">${esc(l.stil)}</div>`);
     }
     dlg.innerHTML=h;
@@ -622,6 +622,9 @@ function openArbeit(id){
     $('#ed').onclick=()=>editArbeit(id);
     dlg.querySelectorAll('[data-card]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const k=e.dataset.card;openCards.has(k)?openCards.delete(k):openCards.add(k);draw()});
     dlg.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{upTarget={id,typ:b.dataset.up,einheit:null};const fi=b.dataset.q==='cam'?$('#fCam'):$('#fFile');fi.accept=b.dataset.q==='cam'?'image/*':'image/*,application/pdf,.pdf,.doc,.docx,audio/*';fi.click()});
+    $('#lkSel')&&($('#lkSel').onchange=e=>{const n=e.target.value;if(!n)return;if(n==='__neu')return editArbeit(id);
+      change('Lehrkraft '+a.fach+': '+n,d=>{for(const x of d.arbeiten)if(x.kind===a.kind&&x.fach===a.fach&&!x.lehrer&&(x.id===id||(x.datum||'')>=(a.datum||'')))x.lehrer=n});
+      ensureLehrer(n,a.fach,a.kind);setStatus('Gespeichert')});
     $('#chkView')&&($('#chkView').onclick=()=>viewFile(files.find(f=>f.typ==='checkliste')));
     $('#nOk')&&($('#nOk').onclick=()=>upd('Note bestätigt '+a.fach,x=>{x.noteBestaetigt=true}));
     $('#nFix')&&($('#nFix').onclick=()=>{const n=prompt('Richtige Note:',a.note||'');if(n===null)return;const pk=prompt('Punkte (optional):',a.punkte||'');upd('Note korrigiert '+a.fach,x=>{x.note=n.trim();if(pk!==null)x.punkte=pk.trim();x.noteBestaetigt=true})});
