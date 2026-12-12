@@ -131,6 +131,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .ib{display:inline-flex;align-items:center;justify-content:center}
 .zbar{position:fixed;left:0;right:0;bottom:0;height:env(safe-area-inset-bottom);background:var(--hdr);z-index:6}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .zbar{display:none}}:root[data-theme=dark] .zbar{display:none}
+.pnav{color:var(--mute);font-size:16px;letter-spacing:6px}
 .std{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid var(--line)}.std:last-child{border-bottom:0}
 .std .zt{min-width:44px;color:var(--mute);font-variant-numeric:tabular-nums;font-size:14px}.std .sf{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
 .std .sf b{font-weight:600}.std .rm{color:var(--mute);font-size:14px;text-align:right}.std .rm small{display:block;font-size:11.5px}
@@ -292,11 +293,25 @@ async function ladePlan(){try{const r=await fetch(capi(REPO,'stundenplan.json')+
 function planHtml(k){
   const tage=SP?.kinder?.[k]; if(!tage) return '';
   const jetzt=new Date(), hm=String(jetzt.getHours()).padStart(2,'0')+':'+String(jetzt.getMinutes()).padStart(2,'0');
-  let tag=Object.keys(tage).filter(t=>t>=today()&&tage[t].length).sort().find(t=>t>today()||tage[t].some(x=>x.bis>hm&&x.status!=='entfall'));
+  const tl=planTage(k), auto=tl.find(t=>t>today()||tage[t].some(x=>x.bis>hm&&x.status!=='entfall'));
+  const tag=planTag&&tl.includes(planTag)?planTag:auto;
   if(!tag) return '';
   const L=tage[tag], titel=tag===today()?'Heute':tag===plusTage(today(),1)?'Morgen · '+fmtDate(tag):fmtDate(tag);
   const lab={entfall:'Entfall',vertretung:'Vertretung',raum:'Raumänderung',zusatz:'Zusätzlich',verlegt:'Verlegt',pruefung:'Prüfung'};
-  return `<h2><span class="sp">Stundenplan · ${titel}</span></h2><div class="sec">${L.map(x=>`<div class="std ${x.status} ${tag===today()&&x.bis<=hm?'vorbei':''}"><span class="zt">${x.von}</span><span class="sf"><b>${esc((x.lang||x.fach).replace(/(\D)\d+$/,"$1"))}</b>${x.status?`<small class="lb">${lab[x.status]||''}</small>`:''}${x.text&&x.text!==x.lang?`<small class="tx">${esc(x.text)}</small>`:''}</span><span class="rm">${esc(x.raum)}${x.vorher?`<small>statt ${esc(x.vorher)}</small>`:''}</span></div>`).join('')}</div>`;
+  const i=tl.indexOf(tag);
+  return `<div id="plan" data-tag="${tag}"><h2><span class="sp">Stundenplan · ${titel}</span><span class="pnav">${i>0?'‹':''} ${i<tl.length-1?'›':''}</span></h2><div class="sec">${L.map(x=>`<div class="std ${x.status} ${tag===today()&&x.bis<=hm?'vorbei':''}"><span class="zt">${x.von}</span><span class="sf"><b>${esc((x.lang||x.fach).replace(/(\D)\d+$/,"$1"))}</b>${x.status?`<small class="lb">${lab[x.status]||''}</small>`:''}${x.text&&x.text!==x.lang?`<small class="tx">${esc(x.text)}</small>`:''}</span><span class="rm">${esc(x.raum)}${x.vorher?`<small>statt ${esc(x.vorher)}</small>`:''}</span></div>`).join('')}</div></div>`;
+}
+let planTag=null;
+const planTage=k=>{const t=SP?.kinder?.[k]||{};return Object.keys(t).filter(d=>d>=today()&&t[d].length).sort()};
+/* Wischen im Stundenplan: nächster / vorheriger Schultag */
+function planGo(dir){
+  const k=view, tl=planTage(k), el=$('#plan'); if(!el) return;
+  const cur=planTag&&tl.includes(planTag)?planTag:(el.dataset.tag||tl[0]), t=tl[tl.indexOf(cur)-dir];
+  const zurueck=()=>{el.style.transition='transform .2s ease, opacity .2s ease';el.style.transform='';el.style.opacity=''};
+  if(!t||wBusy) return zurueck();
+  wBusy=true; el.style.transition='transform .13s ease-in, opacity .13s ease-in'; el.style.transform=`translateX(${dir*40}%)`; el.style.opacity='0';
+  setTimeout(()=>{planTag=t;render();const n=$('#plan');if(!n){wBusy=false;return}n.style.transition='none';n.style.transform=`translateX(${-dir*25}%)`;n.style.opacity='0';void n.offsetWidth;
+    n.style.transition='transform .22s cubic-bezier(.2,.8,.2,1), opacity .22s ease-out';n.style.transform='';n.style.opacity='';setTimeout(()=>{n.style.transition='';wBusy=false},240)},130);
 }
 async function save(msg){
   const body={message:msg+' ('+(me||'?')+')',content:b64enc(JSON.stringify(D,null,1))};
@@ -432,7 +447,7 @@ function wischGo(dir){
   const f=wischFolge(), i=f.indexOf(wischAktiv()), t=f[i-dir], el=$('#main');
   const zurueck=()=>{el.style.transition='transform .2s ease, opacity .2s ease';el.style.transform='';el.style.opacity=''};
   if(!t||wBusy) return zurueck();
-  const setze=()=>{if(isParent){view=t;localStorage.setItem(VIEW_KEY,view)}else{sub=t;localStorage.setItem('ka.sub',sub)}render();scrollTo(0,0)};
+  const setze=()=>{planTag=null;if(isParent){view=t;localStorage.setItem(VIEW_KEY,view)}else{sub=t;localStorage.setItem('ka.sub',sub)}render();scrollTo(0,0)};
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){setze();return zurueck()}
   wBusy=true;
   el.style.transition='transform .13s ease-in, opacity .13s ease-in'; el.style.transform=`translateX(${dir*40}%)`; el.style.opacity='0';
@@ -441,16 +456,17 @@ function wischGo(dir){
     setTimeout(()=>{el.style.transition='';wBusy=false},240)},130);
 }
 function zuKind(k){if(!isParent||view==='set'||!k||k===view)return;const f=KINDER;wischGo(f.indexOf(k)>f.indexOf(view)?-1:1)}
-(()=>{let x0=null,y0=0,t0=0,drag=false;const el=()=>$('#main');
+(()=>{let x0=null,y0=0,t0=0,drag=false;const el=()=>ziel==='plan'?$('#plan'):$('#main');
   const ok=()=>D&&me&&!$('#dlg').open&&!wBusy&&wischFolge().length>1;
-  addEventListener('touchstart',e=>{drag=false;if(!ok()||e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
+  let ziel=null;
+  addEventListener('touchstart',e=>{drag=false;ziel=e.target.closest?.('#plan')?'plan':'main';if(!D||!me||$('#dlg').open||wBusy||e.touches.length!==1||(ziel==='main'&&!ok())){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
   addEventListener('touchmove',e=>{if(x0===null)return;const dx=e.touches[0].clientX-x0,dy=e.touches[0].clientY-y0;
     if(!drag){if(Math.abs(dx)>12&&Math.abs(dx)>1.5*Math.abs(dy))drag=true;else if(Math.abs(dy)>12){x0=null;return}else return}
     el().style.transition='none';el().style.transform=`translateX(${dx*0.4}px)`;el().style.opacity=String(Math.max(0.5,1-Math.abs(dx)/120));
-    if(Math.abs(dx)>45){x0=null;drag=false;wischGo(dx<0?-1:1)}},{passive:true});
+    if(Math.abs(dx)>45){x0=null;drag=false;(ziel==='plan'?planGo:wischGo)(dx<0?-1:1)}},{passive:true});
   const ende=e=>{if(x0===null)return;const dx=e.changedTouches?.[0]?e.changedTouches[0].clientX-x0:0;x0=null;const fast=Date.now()-t0<300&&Math.abs(dx)>20;
     if(!drag||(Math.abs(dx)<35&&!fast)){if(drag){el().style.transition='transform .22s ease, opacity .22s ease';el().style.transform='';el().style.opacity=''}drag=false;return}
-    drag=false;wischGo(dx<0?-1:1)};
+    drag=false;(ziel==='plan'?planGo:wischGo)(dx<0?-1:1)};
   addEventListener('touchend',ende,{passive:true});addEventListener('touchcancel',ende,{passive:true});
 })();
 function arbeitItem(a,showFach=true){
