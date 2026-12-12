@@ -113,6 +113,16 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .ck{display:flex;align-items:center;gap:6px;margin:0;padding:7px 10px;border:1px solid var(--line);border-radius:18px;font-size:14px;color:var(--fg)}
 .ck input{width:18px;height:18px;margin:0}
+.note{flex:none;min-width:40px;height:40px;border-radius:10px;background:var(--acc);color:#fff;font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center;padding:0 6px}
+.note.sm{display:inline-flex;min-width:0;height:22px;font-size:13px;border-radius:6px;padding:0 7px;vertical-align:1px}
+.fi{flex:none;color:var(--mute);display:flex}
+.ib{display:inline-flex;align-items:center;justify-content:center}
+.ups{display:flex;gap:8px;margin-top:8px}
+.up{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--acc);border-radius:12px;padding:11px 8px;font-size:15px;font-weight:600;cursor:pointer}
+.chk{width:100%;display:flex;align-items:center;gap:10px;border:2px dashed var(--line);background:var(--card);color:var(--fg);border-radius:12px;padding:12px;font-size:15px;font-weight:600;cursor:pointer;margin-bottom:6px}
+.chk.on{border:2px solid var(--ok);color:var(--ok)}
+.fb{border-left:4px solid var(--ok)}
+.grp{border-top:1px solid var(--line)}.fach.sub{padding:9px 12px 9px 34px}.fach.sub b{font-size:15px}
 .todo{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:15px}
 .todo input[type=checkbox]{width:20px;height:20px;margin:0;flex:none}
 .todo span{flex:1}.todo.done span{text-decoration:line-through;color:var(--mute)}
@@ -161,7 +171,25 @@ const TYPEN=[
   ['arbeit','Geschriebene Klassenarbeit','📝'],
   ['checkliste','Checkliste der Lehrkraft','✅']];
 const FARBEN={Deutsch:'#dc2626',Englisch:'#2563eb',Mathematik:'#16a34a',Französisch:'#9333ea',Latein:'#a16207',Spanisch:'#ea580c',Biologie:'#65a30d',Physik:'#0891b2',Chemie:'#db2777',Geschichte:'#92400e',Geographie:'#0d9488',PGW:'#4f46e5',Religion:'#7c3aed',Philosophie:'#7c3aed',Informatik:'#475569'};
+const SV=(d,w=20)=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICO={
+  cam:SV('<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>'),
+  file:SV('<path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z"/><path d="M14 3v4h4"/><path d="M9.5 13h5M9.5 16.5h5"/>'),
+  check:SV('<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 9l1.6 1.6L12.5 7.7M8 15l1.6 1.6 2.9-2.9M14.5 9.5h2M14.5 15.5h2"/>'),
+  eye:SV('<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',18),
+  print:SV('<path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="1.5"/><path d="M7 14h10v6.5H7z"/>',18),
+  play:SV('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',18),
+  lock:SV('<rect x="5" y="11" width="14" height="9.5" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',18),
+  unlock:SV('<rect x="5" y="11" width="14" height="9.5" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 7.6-1.8"/>',18),
+  pdf:SV('<path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z"/><path d="M14 3v4h4"/>',18),
+  img:SV('<rect x="3.5" y="5" width="17" height="14" rx="1.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8"/>',18),
+  audio:SV('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3.5" y="14" width="4" height="6" rx="1"/><rect x="16.5" y="14" width="4" height="6" rx="1"/>',18)};
 const AUFGABENTYPEN=['Hörverständnis','Leseverständnis','Grammatik','Vokabeln','Text verfassen'];
+/* Beginn der Sommerferien in Hamburg (Ende des Schuljahres = Tag davor) */
+const SOMMERFERIEN={2026:'2026-07-09',2027:'2027-07-01',2028:'2028-07-03',2029:'2029-07-02',2030:'2030-07-04'};
+const schuljahr=ds=>{const d=new Date((ds||today())+'T00:00');return d.getMonth()>=7?d.getFullYear():d.getFullYear()-1};
+const zusammenfassenAb=sj=>{const s=SOMMERFERIEN[sj+1]||(sj+1)+'-07-15';const d=new Date(s+'T00:00');d.setDate(d.getDate()+13);return ymd(d)};
+function klasseVon(a){if(a.klasse)return +a.klasse;const k=D.kinder[a.kind]||{};if(!k.klasse)return null;return +k.klasse-((k.schuljahr||schuljahr())-schuljahr(a.datum||a.am))}
 const STD_FAECHER=['Deutsch','Englisch','Mathematik','Französisch','Biologie','Physik','Geschichte','Geographie'];
 
 const $=s=>document.querySelector(s);
@@ -333,10 +361,10 @@ function render(){
 function arbeitItem(a,showFach=true){
   const [z,c]=zustand(a), d=daysTo(a.datum), soon=a.status==='geplant'&&d!==null&&d>=0&&d<=7;
   const nt=(a.todos||[]).filter(t=>!t.done).length;
-  const cd=a.status==='geplant'&&d!==null&&d>=0?`<div class="cd"><b>${d}</b>${d===1?'Tag':'Tage'}</div>`:'';
-  return `<div class="item ${soon?'soon':''}" data-a="${a.id}">${cd}<div class="t">
-    <b>${showFach?esc(a.fach)+': ':''}${esc(a.thema||'Klassenarbeit')}</b>
-    <div class="meta"><span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(lehrerAnzeige(a.lehrer))}</span>`:''}${cd?'':`<span class="chip ${c}">${esc(z)}</span>`}${nt?`<span>☐ ${nt}</span>`:''}</div></div></div>`;
+  const note=a.note?`<div class="note" title="Note">${esc(a.note)}</div>`:'';
+  return `<div class="item ${soon?'soon':''}" data-a="${a.id}">${note}<div class="t">
+    <b>${showFach?esc(a.fach)+': ':''}${esc(a.thema||'Klausur')}</b>
+    <div class="meta"><span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(lehrerAnzeige(a.lehrer))}</span>`:''}${a.note?'':`<span class="chip ${c}">${esc(z)}</span>`}${nt?`<span>☐ ${nt}</span>`:''}</div></div></div>`;
 }
 function renderKind(k){
   const next=anstehend(k);
@@ -353,13 +381,16 @@ function renderKind(k){
     const lk=letzteLehrkraft(k,f);
     h+=`<div class="sec"><div class="fach" data-f="${esc(key)}"><span class="dot" style="background:${color(f)}"></span><div class="t"><b>${esc(f)}</b>
       <div class="meta">${lk?`<span>${esc(lehrerAnzeige(lk))}</span>`:''}${nx?`<span class="hot">nächste: ${fmtDate(nx.datum)}</span>`:''}<span>${all.length} ${all.length===1?'Arbeit':'Arbeiten'}</span>${noten.length?`<span>Noten: ${noten.map(esc).join(', ')}</span>`:''}</div></div><span class="chev">${open?'▴':'▾'}</span></div>
-      ${open?`<div class="fbody">${all.map(a=>arbeitItem(a,false)).join('')}
+      ${open?`<div class="fbody">${(()=>{const heute=today(),akt=[],alt={};
+          for(const a of all){const sj=schuljahr(a.datum||a.am);if(heute>=zusammenfassenAb(sj)){const kl=klasseVon(a)||sj;(alt[kl]??=[]).push(a)}else akt.push(a)}
+          return akt.map(a=>arbeitItem(a,false)).join('')+Object.keys(alt).sort((x,y)=>y-x).map(kl=>{const gk=key+'|'+kl,o=offen.has(gk);
+            return `<div class="grp"><div class="fach sub" data-f="${esc(gk)}"><div class="t"><b>${kl<100?kl+'. Klasse':'Schuljahr '+kl}</b><div class="meta"><span>${alt[kl].length} ${alt[kl].length===1?'Arbeit':'Arbeiten'}</span>${alt[kl].some(a=>a.note)?`<span>Noten: ${alt[kl].filter(a=>a.note).map(a=>esc(a.note)).join(', ')}</span>`:''}</div></div><span class="chev">${o?'▴':'▾'}</span></div>${o?alt[kl].map(a=>arbeitItem(a,false)).join(''):''}</div>`}).join('')})()}
         <div class="add"><button class="btn sm" data-new="${esc(f)}">+ Arbeit in ${esc(f)}</button></div></div>`:''}</div>`;
   }
   $('#main').innerHTML=h;
   $('#bNew').onclick=()=>editArbeit(null,k);
   $('#main').querySelectorAll('[data-a]').forEach(e=>e.onclick=()=>openArbeit(e.dataset.a));
-  $('#main').querySelectorAll('[data-f]').forEach(e=>e.onclick=()=>{const x=e.dataset.f;offen.has(x)?offen.delete(x):offen.add(x);localStorage.setItem(OPEN_KEY,JSON.stringify([...offen]));render()});
+  $('#main').querySelectorAll('[data-f]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const x=e.dataset.f;offen.has(x)?offen.delete(x):offen.add(x);localStorage.setItem(OPEN_KEY,JSON.stringify([...offen]));render()});
   $('#main').querySelectorAll('[data-new]').forEach(e=>e.onclick=()=>editArbeit(null,k,e.dataset.new));
 }
 
@@ -396,7 +427,6 @@ function editArbeit(id,kind,fach){
     <label>Inhalte der Arbeit (je Zeile ein Punkt)</label><textarea id="eI" placeholder="z. B.&#10;Conditional sentences type 1&#10;Conditional sentences type 2&#10;Textarbeit: City vs. country">${esc((a.items||[]).join('\n'))}</textarea>
     <label>Lehrkraft</label><select id="eL">${lehrerOptionen(a.fach,startL)}</select>
     <div id="eLneu" class="grid2" style="margin-top:6px" hidden><select id="eLa"><option>Frau</option><option>Herr</option></select><input id="eLn" placeholder="Nachname, Vorname"></div>
-    <div class="hint" style="margin-top:4px">Vorauswahl: Lehrkraft der letzten Arbeit in diesem Fach.</div>
     <button class="btn" id="eOk">${id?'Speichern':'Anlegen'}</button>
     ${id&&(isParent||a.von===me)?'<button class="btn red" id="eDel">Arbeit löschen</button>':''}`;
   dlg.showModal();
@@ -414,7 +444,7 @@ function editArbeit(id,kind,fach){
     if(!faecherOf(a.kind).some(x=>x.name===f)) change('+ Fach '+f+' ('+a.kind+')',d=>{d.kinder[a.kind].faecher??=[];if(!d.kinder[a.kind].faecher.some(x=>x.name===f))d.kinder[a.kind].faecher.push({name:f,lehrer:''})});
     if(v.lehrer) ensureLehrer(v.lehrer,v.fach,a.kind,anrede);
     if(id){await change('✎ '+v.fach+' '+v.datum,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x)Object.assign(x,v,{ts:Date.now()})});openArbeit(id)}
-    else{const n={id:uid(),kind:a.kind,...v,status:'geplant',quelle:'manuell',todos:[],dateien:[],einheiten:[],von:me,am:today(),ts:Date.now()};
+    else{const n={id:uid(),kind:a.kind,...v,status:'geplant',quelle:'manuell',todos:[],dateien:[],einheiten:[],klasse:D.kinder[a.kind]?.klasse||undefined,von:me,am:today(),ts:Date.now()};
       await change('+ Arbeit '+a.kind+' '+v.fach+' '+v.datum,d=>{if(!d.arbeiten.some(z=>z.id===n.id))d.arbeiten.push({...n})});openArbeit(n.id)}
   };
   $('#eDel')&&($('#eDel').onclick=async()=>{
@@ -448,13 +478,13 @@ function openArbeit(id){
     const a=A(id); if(!a){dlg.close();return}
     const [z,c]=zustand(a), l=L(a.lehrer), files=a.dateien||[], einh=a.einheiten||[];
     const sichtbar=f=>f.typ!=='loesung'||isParent||f.frei;
-    const ic={pdf:'📄',img:'🖼',audio:'🎧',other:'📎'};
+    const ic={pdf:ICO.pdf,img:ICO.img,audio:ICO.audio,other:ICO.file};
     const art=f=>/^audio\//.test(f.mime)||/\.(mp3|m4a|wav|ogg)$/i.test(f.name)?'audio':/^image\//.test(f.mime)?'img':/pdf/.test(f.mime)||/\.pdf$/i.test(f.name)?'pdf':'other';
-    const row=f=>{const k=art(f);return `<div class="file"><span class="fn" title="${esc(f.name)}">${ic[k]} ${esc(f.name)}</span>
-      ${k==='audio'?`<button class="ib" data-play="${f.id}" title="Abspielen">▶</button>`:`<button class="ib" data-view="${f.id}" title="Anschauen">👁</button><button class="ib" data-print="${f.id}" title="Drucken">🖨</button>`}
-      ${f.typ==='loesung'&&isParent?`<button class="ib lock ${f.frei?'on':''}" data-frei="${f.id}" title="${f.frei?'Für '+esc(a.kind)+' freigeschaltet – tippen zum Sperren':'Gesperrt – tippen zum Freischalten'}">${f.frei?'🔓':'🔒'}</button>`:''}</div><div class="player" id="pl-${f.id}"></div>`};
+    const row=f=>{const k=art(f);return `<div class="file"><span class="fi">${ic[k]}</span><span class="fn" title="${esc(f.name)}">${esc(f.name)}</span>
+      ${k==='audio'?`<button class="ib" data-play="${f.id}" title="Abspielen">${ICO.play}</button>`:`<button class="ib" data-view="${f.id}" title="Anschauen">${ICO.eye}</button><button class="ib" data-print="${f.id}" title="Drucken">${ICO.print}</button>`}
+      ${f.typ==='loesung'&&isParent?`<button class="ib lock ${f.frei?'on':''}" data-frei="${f.id}" title="${f.frei?'Für '+esc(a.kind)+' freigeschaltet – tippen zum Sperren':'Gesperrt – tippen zum Freischalten'}">${f.frei?ICO.unlock:ICO.lock}</button>`:''}</div><div class="player" id="pl-${f.id}"></div>`};
     const block=(label,list)=>list.length?`<div class="tb"><div class="tbh">${label}</div>${list.map(row).join('')}</div>`:'';
-    const upBtn=typ=>`<button class="btn sec sm upb" data-up="${typ}">📷 Foto / 📎 Datei hinzufügen</button>`;
+    const upBtn=typ=>`<div class="ups"><button class="up" data-up="${typ}" data-q="cam">${ICO.cam}<span>Foto</span></button><button class="up" data-up="${typ}" data-q="file">${ICO.file}<span>Datei</span></button></div>`;
     let h=`<div class="dhead"><h3>${esc(a.fach)}: ${esc(a.thema||'Klassenarbeit')}</h3><button id="ed" title="Bearbeiten">✎</button><button id="x">✕</button></div>
       <div class="meta" style="font-size:14px;margin:4px 0 10px"><span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(lehrerAnzeige(a.lehrer))}</span>`:''}<span class="chip ${c}">${esc(z)}</span>${a.quelle==='iserv'?'<span>aus IServ</span>':''}</div>
       <div class="prog" id="prog"></div>`;
@@ -482,7 +512,7 @@ function openArbeit(id){
         <div class="row" style="margin-top:8px"><button class="btn sm" id="vorOk">Übernehmen</button><button class="btn sec sm" id="vorX">Verwerfen</button></div></div>`;
       ub=kopf+ub;
       const auf=(D.auftraege||[]).filter(x=>x.arbeit===id&&x.status!=='erledigt');
-      ub+=auf.map(x=>`<div class="box">⏳ ${x.art==='inhalte'?'Claude liest die Materialien und schlägt Inhalte vor':x.art==='probearbeit'?'Claude erstellt die Probearbeit':`Claude erstellt eine neue Übung – Schwerpunkt: <b>${esc(x.schwerpunkt)}</b>${x.aufgabentypen?.length?' · '+esc(x.aufgabentypen.join(', ')):''}`}${x.hinweis?' · '+esc(x.hinweis):''} <span class="hint">(angefragt ${fmtDate(x.am)} von ${esc(x.von)})</span>${isParent||x.von===me?` <button class="lnk" data-aufx="${x.id}">zurückziehen</button>`:''}</div>`).join('');
+      ub+=auf.filter(x=>x.art!=='auswertung').map(x=>`<div class="box">⏳ ${x.art==='inhalte'?'Claude liest die Materialien und schlägt Inhalte vor':x.art==='probearbeit'?'Claude erstellt die Probearbeit':`Claude erstellt eine neue Übung – Schwerpunkt: <b>${esc(x.schwerpunkt)}</b>${x.aufgabentypen?.length?' · '+esc(x.aufgabentypen.join(', ')):''}`}${x.hinweis?' · '+esc(x.hinweis):''} <span class="hint">(angefragt ${fmtDate(x.am)} von ${esc(x.von)})</span>${isParent||x.von===me?` <button class="lnk" data-aufx="${x.id}">zurückziehen</button>`:''}</div>`).join('');
       const pq=probeQuellen(a);
       if(pq.length&&!einh.some(e=>e.art==='probearbeit'))
         ub+=`<button class="btn sec" id="eProbe">📝 Probearbeit aus ${esc([...new Set(pq.map(q=>q.kind))].join(' / '))}s Arbeit erstellen lassen</button><div class="hint" style="margin:-4px 0 8px">Claude setzt die Arbeit ohne die Antworten neu – mit Lösung.</div>`;
@@ -492,18 +522,21 @@ function openArbeit(id){
       h+=card('todo','☐ Vorbereitung',(a.todos||[]).map(t=>`<div class="todo ${t.done?'done':''}"><input type="checkbox" data-td="${t.id}" ${t.done?'checked':''}><span>${esc(t.text)}</span><button data-tdx="${t.id}">✕</button></div>`).join('')
         +`<div class="addrow"><input id="tdNew" placeholder="z. B. Vokabeln S. 38 lernen"><button id="tdAdd">+</button></div>`);
       /* Geschriebene Arbeit + Ergebnis */
-      const ka=files.filter(f=>f.typ==='arbeit');
-      h+=card('arbeit','📝 Geschriebene Klausur',(ka.length?ka.map(row).join(''):'<div class="none">Noch keine Fotos der zurückgegebenen Arbeit.</div>')+upBtn('arbeit')
-        +`<div class="grid2"><div><label>Note</label><input id="aN" value="${esc(a.note||'')}" placeholder="z. B. 2-"></div><div><label>Punkte</label><input id="aP" value="${esc(a.punkte||'')}" placeholder="z. B. 55/64"></div></div>
-        <label>Notiz (was lief gut, was nicht?)</label><textarea id="aNo">${esc(a.notiz||'')}</textarea>
-        <button class="btn sec" id="aSave">Ergebnis speichern</button>
-        ${isParent&&a.status!=='archivieren'?`<button class="btn" id="aArch">📁 Archivieren (auf den Lenovo, hier löschen)</button>`:''}`);
-      if(a.status==='archivieren') h+=`<div class="box">⏳ Wartet auf Archivierung: Claude legt die Dateien unter <code>C:\\Users\\i-mue\\Claude\\Klassenarbeiten ${esc(a.kind)}\\${esc(a.fach)}\\${esc((a.datum||'').slice(2,7))}</code> ab und löscht sie danach hier.${isParent?'<button class="btn sec" id="aUnArch">Archivierung zurücknehmen</button>':''}</div>`;
+      const ka=files.filter(f=>f.typ==='arbeit'), aw=a.auswertung, laeuft=(D.auftraege||[]).some(x=>x.arbeit===id&&x.art==='auswertung'&&x.status!=='erledigt');
+      let kb='';
+      if(aw) kb+=`<div class="box fb">${esc(aw.feedback||'')}</div>`;
+      if(a.note&&!a.noteBestaetigt) kb+=`<div class="box">Erkannt: <b>Note ${esc(a.note)}</b>${a.punkte?' · '+esc(a.punkte):''}. Stimmt das?<div class="row" style="margin-top:8px"><button class="btn sm" id="nOk">Ja, stimmt</button><button class="btn sec sm" id="nFix">Korrigieren</button></div></div>`;
+      if(laeuft) kb+=`<div class="box">⏳ Claude wertet die Klausur aus …</div>`;
+      kb+=ka.map(row).join('')||'<div class="none">Fotos oder Scan der zurückgegebenen Klausur hinzufügen – Claude liest Note und Punkte und gibt eine kurze Rückmeldung.</div>';
+      kb+=upBtn('arbeit');
+      if(a.klausurAm) kb+=`<div class="hint" style="margin-top:6px">Wird am ${fmtDate((()=>{const d=new Date(a.klausurAm+'T00:00');d.setDate(d.getDate()+7);return ymd(d)})())} automatisch auf dem Lenovo archiviert.</div>`;
+      h+=card('arbeit','📝 Geschriebene Klausur'+(a.note?` <span class="note sm">${esc(a.note)}</span>`:''),kb);
       /* Hochgeladene Materialien zuletzt */
       const mat=files.filter(f=>f.typ==='material'), chk=files.filter(f=>f.typ==='checkliste');
       h+=card('mat','📄 Hochgeladene Materialien',
-        `<div class="tb"><div class="tbh">✅ Checkliste der Lehrkraft</div>${chk.map(row).join('')||'<div class="none">Keine – falls es eine gibt, bitte hochladen: Claude richtet die Übungen dann vor allem danach aus.</div>'}<button class="btn sec sm upb" data-up="checkliste">✅ Checkliste hinzufügen</button></div>
-        <div class="tb"><div class="tbh">Material & Arbeitsblätter</div>${mat.map(row).join('')||'<div class="none">Noch nichts hochgeladen.</div>'}${upBtn('material')}</div>`);
+        (chk.length?`<button class="chk on" id="chkView">${ICO.check}<span>Checkliste der Lehrkraft ansehen${chk.length>1?' ('+chk.length+' Seiten)':''}</span></button>`
+          :`<button class="chk" data-up="checkliste" data-q="file">${ICO.check}<span>Checkliste der Lehrkraft hochladen</span></button>`)
+        +`<div class="tb"><div class="tbh">Material & Arbeitsblätter</div>${mat.map(row).join('')||'<div class="none">Noch nichts hochgeladen.</div>'}</div>${upBtn('material')}`);
       if(l?.stil) h+=card('stil','👩‍🏫 Stil von '+esc(lehrerAnzeige(l.name)),`<div class="stil">${esc(l.stil)}</div>`);
     }
     dlg.innerHTML=h;
@@ -511,7 +544,10 @@ function openArbeit(id){
     $('#x').onclick=()=>dlg.close();
     $('#ed').onclick=()=>editArbeit(id);
     dlg.querySelectorAll('[data-card]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const k=e.dataset.card;openCards.has(k)?openCards.delete(k):openCards.add(k);draw()});
-    dlg.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>chooseUpload(id,b.dataset.up,null));
+    dlg.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{upTarget={id,typ:b.dataset.up,einheit:null};const fi=b.dataset.q==='cam'?$('#fCam'):$('#fFile');fi.accept=b.dataset.q==='cam'?'image/*':'image/*,application/pdf,.pdf,.doc,.docx,audio/*';fi.click()});
+    $('#chkView')&&($('#chkView').onclick=()=>viewFile(files.find(f=>f.typ==='checkliste')));
+    $('#nOk')&&($('#nOk').onclick=()=>upd('Note bestätigt '+a.fach,x=>{x.noteBestaetigt=true}));
+    $('#nFix')&&($('#nFix').onclick=()=>{const n=prompt('Richtige Note:',a.note||'');if(n===null)return;const pk=prompt('Punkte (optional):',a.punkte||'');upd('Note korrigiert '+a.fach,x=>{x.note=n.trim();if(pk!==null)x.punkte=pk.trim();x.noteBestaetigt=true})});
     const fileOf=fid=>files.find(x=>x.id===fid);
     dlg.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>viewFile(fileOf(b.dataset.view)));
     dlg.querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>printFile(fileOf(b.dataset.print)));
@@ -537,11 +573,6 @@ function openArbeit(id){
     dlg.querySelectorAll('[data-tdx]').forEach(b=>b.onclick=()=>upd('− Aufgabe',x=>{x.todos=x.todos.filter(y=>y.id!==b.dataset.tdx)}));
     const addTd=()=>{const v=$('#tdNew').value.trim();if(!v)return;const t={id:uid(),text:v,done:false};upd('+ '+v,x=>{x.todos??=[];x.todos.push(t)})};
     $('#tdAdd')&&($('#tdAdd').onclick=addTd);$('#tdNew')&&($('#tdNew').onkeydown=e=>{if(e.key==='Enter')addTd()});
-    $('#aSave')&&($('#aSave').onclick=()=>{const v={note:$('#aN').value.trim(),punkte:$('#aP').value.trim(),notiz:$('#aNo').value.trim()};
-      upd('Ergebnis '+a.fach,x=>{Object.assign(x,v);if(v.note&&x.status==='geplant')x.status='geschrieben'});setStatus('Gespeichert')});
-    $('#aArch')&&($('#aArch').onclick=()=>{if(!confirm('Zum Archivieren vormerken? Claude legt die Dateien auf dem Lenovo ab und löscht sie danach hier.'))return;
-      upd('Archivieren: '+a.kind+' '+a.fach+' '+a.datum,x=>{x.status='archivieren';x.archivierenAm=today()})});
-    $('#aUnArch')&&($('#aUnArch').onclick=()=>upd('Archivierung zurück',x=>{x.status=x.note?'geschrieben':'geplant'}));
     for(const [fid,el] of players){const p=$('#pl-'+fid);if(p)p.appendChild(el);else{el.querySelector('audio')?.pause();players.delete(fid)}}
   };
   dlgOpen=()=>{if(dlg.open)draw()};
@@ -598,17 +629,10 @@ function inhalteDialog(id){
   $('#iOk').onclick=async()=>{const items=$('#iI').value.split('\n').map(s=>s.trim()).filter(Boolean),typen=[...dlg.querySelectorAll('.ck input:checked')].map(x=>x.value);
     await change('Inhalte '+a.fach,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x){x.items=items;x.aufgabentypen=typen}});openArbeit(id)};
 }
-function chooseUpload(id,typ){
-  upTarget={id,typ,einheit:null};
-  const m=$('#prog');
-  m.innerHTML=`<div class="box"><b>${TYPEN.find(t=>t[0]===typ)[1]} hinzufügen</b><div class="row" style="margin-top:8px"><button class="btn sm" id="uCam">📷 Foto</button><button class="btn sm" id="uPic">🖼 Bilder</button><button class="btn sm" id="uFile">📎 Datei</button><button class="btn sec sm" id="uX">✕</button></div></div>`;
-  m.scrollIntoView({block:'nearest'});
-  $('#uCam').onclick=()=>$('#fCam').click(); $('#uPic').onclick=()=>$('#fPhoto').click(); $('#uFile').onclick=()=>$('#fFile').click(); $('#uX').onclick=()=>m.innerHTML='';
-}
 async function uploadFiles(files){
   if(!upTarget||!files.length) return;
   const {id,typ,einheit}=upTarget, a=A(id); if(!a) return;
-  const prog=t=>{const p=$('#prog');if(p)p.textContent=t};
+  const prog=t=>{if(t)setStatus(t)};
   let i=0;
   for(const file of files){
     i++; prog(`Lade hoch … ${i}/${files.length}`);
@@ -624,7 +648,11 @@ async function uploadFiles(files){
       await change('+ '+name,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x){x.dateien??=[];if(!x.dateien.some(y=>y.id===fid))x.dateien.push(f)}});
     }catch(e){setStatus('⚠︎ '+e.message)}
   }
-  prog(''); setStatus(files.length>1?files.length+' Dateien hochgeladen':'Hochgeladen');
+  setStatus(files.length>1?files.length+' Dateien hochgeladen':'Hochgeladen');
+  if(typ==='arbeit'&&!(D.auftraege||[]).some(x=>x.arbeit===id&&x.art==='auswertung'&&x.status!=='erledigt')){
+    const auf={id:uid(),art:'auswertung',arbeit:id,kind:a.kind,fach:a.fach,von:me,am:today(),status:'offen'};
+    change('Auftrag an Claude: Klausur auswerten ('+a.kind+', '+a.fach+')',d=>{d.auftraege??=[];d.auftraege.push(auf);const x=d.arbeiten.find(z=>z.id===id);if(x){x.klausurAm??=today();if(x.status==='geplant')x.status='geschrieben'}});
+  }
 }
 ['#fPhoto','#fCam','#fFile'].forEach(s=>$(s).onchange=e=>{const fs=[...e.target.files];e.target.value='';uploadFiles(fs)});
 const urlCache=new Map();
@@ -739,8 +767,8 @@ async function renderSettings(errText){
         <button class="btn sec sm" id="kolT">${kolOffen?'▴ Ausblenden':'▾ Liste zeigen'}</button>
         ${kolOffen?kol.map(k=>`<div class="fam"><span>${esc(k.name)} <small class="hint">${esc(k.kuerzel||'')} · ${esc((k.faecher||[]).join(', '))}</small></span><button data-an="${esc(k.name)}" title="Anrede wechseln">${k.anrede||'?'}</button><button data-kdel="${esc(k.name)}" title="Aus der Liste löschen">✕</button></div>`).join(''):''}`:''}</div>`;
     }
-    if(isParent) h+=`<div class="setup"><h3>Besonders üben</h3><p class="hint" style="margin-top:0">Claude berücksichtigt das in jeder neuen Übung.</p>
-      ${KINDER.map(k=>`<label>${k}</label><textarea data-foe="${k}" style="min-height:56px" placeholder="z. B. freies Formulieren, Rechtschreibung">${esc(D.kinder[k]?.foerdern||'')}</textarea>`).join('')}</div>`;
+    if(isParent) h+=`<div class="setup"><h3>Kinder</h3><p class="hint" style="margin-top:0">Klasse und was besonders geübt werden soll – Claude berücksichtigt das in jeder neuen Übung.</p>
+      ${KINDER.map(k=>`<label>${k} · Klasse <input data-kl="${k}" type="number" min="5" max="13" value="${esc(D.kinder[k]?.klasse||'')}" style="width:70px;display:inline-block;padding:4px 6px;margin-left:4px"> <span class="hint">(Schuljahr ${schuljahr()}/${String(schuljahr()+1).slice(2)})</span></label><textarea data-foe="${k}" style="min-height:56px" placeholder="z. B. freies Formulieren, Rechtschreibung">${esc(D.kinder[k]?.foerdern||'')}</textarea>`).join('')}</div>`;
     h+=`<div class="setup"><h3>Termine aus IServ</h3><p class="hint" style="margin:0">Die Verbindung zum IServ-Konto richten wir noch ein. Bis dahin Termine mit „+ Neue Arbeit“ eintragen.</p></div>
       <div class="setup"><h3>Dieses Gerät</h3><p style="margin:0 0 6px">Angemeldet als <b>${esc(me)}</b>${isAdmin?' (Administrator)':isParent?' (Eltern)':''}</p>
       <button class="btn sec" id="sLink">🔗 Auf einem anderen Gerät anmelden</button><div id="sLinkOut"></div>
@@ -761,6 +789,7 @@ async function renderSettings(errText){
   $('#sLink').onclick=()=>{const link=inviteLink(me,cfg.token);$('#sLinkOut').innerHTML=linkBox(link,'Klausuren – Anmeldung','Enthält deinen persönlichen Schlüssel – nur an dich selbst schicken.');wireLink(link,'Klausuren – Anmeldung')};
   $('#main').querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>openLehrer(e.dataset.l));
   $('#main').querySelectorAll('[data-ldel]').forEach(b=>b.onclick=()=>{const n=b.dataset.ldel;if(!confirm(lehrerAnzeige(n)+' aus „Schon benutzt“ entfernen? Die Arbeiten bleiben.'))return;change('− Lehrkraft '+n,d=>{d.lehrer=d.lehrer.filter(z=>z.name!==n)})});
+  $('#main').querySelectorAll('[data-kl]').forEach(t=>t.onchange=()=>{const k=t.dataset.kl,v=+t.value||null;change('Klasse '+k,d=>{d.kinder[k].klasse=v;d.kinder[k].schuljahr=schuljahr()});setStatus('Gespeichert')});
   $('#main').querySelectorAll('[data-foe]').forEach(t=>t.onchange=()=>{const k=t.dataset.foe,v=t.value.trim();change('Besonders üben: '+k,d=>{d.kinder[k].foerdern=v});setStatus('Gespeichert')});
   $('#lkT')&&($('#lkT').onclick=()=>{lkOffen=!lkOffen;renderSettings()});
   $('#kolT')&&($('#kolT').onclick=()=>{kolOffen=!kolOffen;renderSettings()});
