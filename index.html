@@ -129,6 +129,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .note.sm{display:inline-flex;min-width:0;height:22px;font-size:13px;border-radius:6px;padding:0 7px;vertical-align:1px}
 .fi{flex:none;color:var(--mute);display:flex}
 .ib{display:inline-flex;align-items:center;justify-content:center}
+.zbar{position:fixed;left:0;right:0;bottom:0;height:env(safe-area-inset-bottom);background:var(--hdr);z-index:6}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .zbar{display:none}}:root[data-theme=dark] .zbar{display:none}
 .ups{display:flex;gap:8px;margin-top:8px}.lkfehlt select{margin:6px 0 4px}.lkfehlt{border:2px solid var(--soonc)}
 .ups.top{margin:0 0 10px}
 .up{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--acc);border-radius:12px;padding:11px 8px;font-size:15px;font-weight:600;cursor:pointer}
@@ -155,6 +157,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <body>
 <header><nav id="tabs"></nav><nav id="sub" class="sub" hidden></nav></header>
 <main id="main"><div class="empty">Lade …</div></main>
+<div class="zbar"></div>
 <dialog id="dlg"></dialog>
 <dialog id="imgView"><button onclick="this.parentNode.close()">✕</button><img alt=""></dialog>
 <input type="file" id="fPhoto" accept="image/*" multiple hidden>
