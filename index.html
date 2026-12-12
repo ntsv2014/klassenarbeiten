@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Klassenarbeiten">
-<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-title" content="Klausuren">
+<meta name="theme-color" content="#6d28d9">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Klassenarbeiten</title>
+<title>Klausuren</title>
 <style>
 :root{color-scheme:light dark;--bg:#f4f4f2;--card:#fff;--fg:#1f2937;--hdr:#0f766e;--mute:#6b7280;--line:#e5e7eb;--acc:#0f766e;--ok:#16a34a;--warn:#dc2626;--btn2:#e5e7eb;--tab:#115e59;--tabfg:#ccfbf1;--soon:#fff7ed;--soonc:#ea580c}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1115;--card:#1b1f27;--fg:#e5e7eb;--hdr:#042f2e;--mute:#9ca3af;--line:#2d333d;--acc:#14b8a6;--btn2:#2d333d;--tab:#134e4a;--tabfg:#99f6e4;--soon:#2b1d12}}
@@ -61,7 +61,7 @@ h2 button{border:0;background:none;color:var(--acc);font-weight:700;font-size:13
 .setup{background:var(--card);border-radius:12px;padding:16px;margin-bottom:12px}
 .setup h3{margin-top:0}
 label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
-.setup input,.setup select,dialog input,dialog select,dialog textarea{width:100%;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px}
+.setup input,.setup select,.setup textarea,dialog input,dialog select,dialog textarea{width:100%;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px}
 textarea{min-height:70px;resize:vertical}
 .hint{font-size:13px;color:var(--mute)}
 .err{color:var(--warn);margin-top:10px;white-space:pre-wrap;font-size:13px}
@@ -95,6 +95,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .pbox{display:flex;align-items:center;gap:6px;margin:2px 0 8px}.pbox audio{flex:1;min-width:0;height:40px}
 .chead b{flex:1;font-size:15.5px}
 .zu{display:block;width:100%;margin-top:10px;border:0;border-top:1px solid var(--line);background:none;color:var(--mute);padding:8px 0 0;font-size:13.5px;cursor:pointer}
+.card .card{margin:8px 0 0}.card .card .chead b{font-size:14.5px}
 .unit{margin-top:10px;padding-top:6px;border-top:1px dashed var(--line)}.unit:first-child{border-top:0;margin-top:0}
 .uh{font-weight:700;font-size:15px;margin-bottom:2px}
 .upb{margin-top:6px!important}
@@ -339,7 +340,7 @@ function renderKind(k){
   const next=anstehend(k);
   /* nur Fächer, in denen es schon Arbeiten gibt */
   const fs=[...new Set(D.arbeiten.filter(a=>a.kind===k).map(a=>a.fach))].sort((a,b)=>{const o=faecherOf(k).map(f=>f.name);return (o.indexOf(a)+1||99)-(o.indexOf(b)+1||99)||a.localeCompare(b)});
-  let h=`<h2><span class="sp">Nächste Klassenarbeiten</span><button id="bNew">+ Neue Arbeit</button></h2>
+  let h=`<h2><span class="sp">Nächste Klausuren</span><button id="bNew">+ Neue Arbeit</button></h2>
     <div class="sec">${next.length?next.map(a=>arbeitItem(a)).join(''):'<div class="empty">Keine Arbeit geplant.</div>'}</div>`;
   if(fs.length) h+=`<h2><span class="sp">Fächer</span></h2>`;
   for(const f of fs){
@@ -385,7 +386,7 @@ function editArbeit(id,kind,fach){
   if(!a.fach) a.fach=fs[0]; if(!fs.includes(a.fach)) fs.unshift(a.fach);
   let lehrerBerührt=!!id;
   const startL=id?a.lehrer:letzteLehrkraft(a.kind,a.fach);
-  dlg.innerHTML=`<div class="dhead"><h3>${id?'Arbeit bearbeiten':'Neue Klassenarbeit – '+esc(a.kind)}</h3><button id="x">✕</button></div>
+  dlg.innerHTML=`<div class="dhead"><h3>${id?'Arbeit bearbeiten':'Neue Klausur – '+esc(a.kind)}</h3><button id="x">✕</button></div>
     <div class="grid2"><div><label>Fach</label><select id="eF">${fs.map(f=>`<option ${f===a.fach?'selected':''}>${esc(f)}</option>`).join('')}<option value="__neu">+ Anderes Fach …</option></select>
       <input id="eFneu" placeholder="Fach" style="margin-top:6px" hidden></div>
     <div><label>Datum</label><input id="eD" type="date" value="${esc(a.datum||'')}"></div></div>
@@ -463,11 +464,11 @@ function openArbeit(id){
       let ub='';
       for(const e of einh){
         const fe=files.filter(f=>f.einheit===e.id&&sichtbar(f));
-        ub+=`<div class="unit"><div class="uh">${esc(e.name)}${e.schwerpunkt?` <small class="hint">· ${esc(e.schwerpunkt)}</small>`:''}</div>
-          ${block('Test',fe.filter(f=>f.typ==='uebung'))}${block('Hörtext',fe.filter(f=>f.typ==='audio'))}${block('Lösungen',fe.filter(f=>f.typ==='loesung'))}</div>`;
+        ub+=card('e:'+e.id,esc(e.name)+(e.schwerpunkt&&e.schwerpunkt!=='Alle'?` <small class="hint">· ${esc(e.schwerpunkt)}</small>`:''),
+          block('Test',fe.filter(f=>f.typ==='uebung'))+block('Hörtext',fe.filter(f=>f.typ==='audio'))+block('Lösungen',fe.filter(f=>f.typ==='loesung'))||'<div class="none">Noch leer.</div>');
       }
       const lose=files.filter(f=>['uebung','audio','loesung'].includes(f.typ)&&!einh.some(e=>e.id===f.einheit)&&sichtbar(f));
-      if(lose.length) ub+=`<div class="unit"><div class="uh">Weitere</div>${block('Tests',lose.filter(f=>f.typ==='uebung'))}${block('Hörtexte',lose.filter(f=>f.typ==='audio'))}${block('Lösungen',lose.filter(f=>f.typ==='loesung'))}</div>`;
+      if(lose.length) ub+=card('lose','Weitere',block('Tests',lose.filter(f=>f.typ==='uebung'))+block('Hörtexte',lose.filter(f=>f.typ==='audio'))+block('Lösungen',lose.filter(f=>f.typ==='loesung')));
       const th=themenOf(a), at=a.aufgabentypen||[];
       let kopf=`<div class="box inh"><b>Inhalte der Arbeit</b>${th.length?`<ul>${th.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<div class="hint">Noch keine eingetragen.</div>'}
         <b>Aufgabentypen</b> ${at.length?esc(at.join(' · ')):'<span class="hint">–</span>'}
@@ -486,7 +487,7 @@ function openArbeit(id){
         +`<div class="addrow"><input id="tdNew" placeholder="z. B. Vokabeln S. 38 lernen"><button id="tdAdd">+</button></div>`);
       /* Geschriebene Arbeit + Ergebnis */
       const ka=files.filter(f=>f.typ==='arbeit');
-      h+=card('arbeit','📝 Geschriebene Klassenarbeit',(ka.length?ka.map(row).join(''):'<div class="none">Noch keine Fotos der zurückgegebenen Arbeit.</div>')+upBtn('arbeit')
+      h+=card('arbeit','📝 Geschriebene Klausur',(ka.length?ka.map(row).join(''):'<div class="none">Noch keine Fotos der zurückgegebenen Arbeit.</div>')+upBtn('arbeit')
         +`<div class="grid2"><div><label>Note</label><input id="aN" value="${esc(a.note||'')}" placeholder="z. B. 2-"></div><div><label>Punkte</label><input id="aP" value="${esc(a.punkte||'')}" placeholder="z. B. 55/64"></div></div>
         <label>Notiz (was lief gut, was nicht?)</label><textarea id="aNo">${esc(a.notiz||'')}</textarea>
         <button class="btn sec" id="aSave">Ergebnis speichern</button>
@@ -501,7 +502,7 @@ function openArbeit(id){
     const upd=(msg,fn)=>change(msg,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x)fn(x)});
     $('#x').onclick=()=>dlg.close();
     $('#ed').onclick=()=>editArbeit(id);
-    dlg.querySelectorAll('[data-card]').forEach(e=>e.onclick=()=>{const k=e.dataset.card;openCards.has(k)?openCards.delete(k):openCards.add(k);draw()});
+    dlg.querySelectorAll('[data-card]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const k=e.dataset.card;openCards.has(k)?openCards.delete(k):openCards.add(k);draw()});
     dlg.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>chooseUpload(id,b.dataset.up,null));
     const fileOf=fid=>files.find(x=>x.id===fid);
     dlg.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>viewFile(fileOf(b.dataset.view)));
@@ -691,7 +692,7 @@ async function renderSettings(errText){
   if(!inApp) $('#tabs').innerHTML='';
   let h='';
   if(!inApp){
-    h+=`<div class="setup"><h3>📝 Klassenarbeiten</h3>
+    h+=`<div class="setup"><h3>📝 Klausuren</h3>
       <p class="hint" style="margin-top:0">Einladungslink einfügen – derselbe Schlüssel wie bei Einkaufsliste und To-do.</p>
       <button class="btn" id="sPaste">📋 Einladungslink einfügen</button>
       <input id="sInv" placeholder="…oder Link hier hineinkopieren" autocomplete="off" autocapitalize="off" style="margin-top:8px">
@@ -712,6 +713,8 @@ async function renderSettings(errText){
         <button class="btn sec sm" id="kolT">${kolOffen?'▴ Ausblenden':'▾ Liste zeigen'}</button>
         ${kolOffen?kol.map(k=>`<div class="fam"><span>${esc(k.name)} <small class="hint">${esc(k.kuerzel||'')} · ${esc((k.faecher||[]).join(', '))}</small></span><button data-an="${esc(k.name)}" title="Anrede wechseln">${k.anrede||'?'}</button><button data-kdel="${esc(k.name)}" title="Aus der Liste löschen">✕</button></div>`).join(''):''}</div>`;
     }
+    if(isParent) h+=`<div class="setup"><h3>Besonders üben</h3><p class="hint" style="margin-top:0">Claude berücksichtigt das in jeder neuen Übung.</p>
+      ${KINDER.map(k=>`<label>${k}</label><textarea data-foe="${k}" style="min-height:56px" placeholder="z. B. freies Formulieren, Rechtschreibung">${esc(D.kinder[k]?.foerdern||'')}</textarea>`).join('')}</div>`;
     h+=`<div class="setup"><h3>Termine aus IServ</h3><p class="hint" style="margin:0">Die Verbindung zum IServ-Konto richten wir noch ein. Bis dahin Termine mit „+ Neue Arbeit“ eintragen.</p></div>
       <div class="setup"><h3>Dieses Gerät</h3><p style="margin:0 0 6px">Angemeldet als <b>${esc(me)}</b>${isAdmin?' (Administrator)':isParent?' (Eltern)':''}</p>
       <button class="btn sec" id="sLink">🔗 Auf einem anderen Gerät anmelden</button><div id="sLinkOut"></div>
@@ -729,9 +732,10 @@ async function renderSettings(errText){
   $('#sOut').onclick=()=>{if(!confirm('Wirklich abmelden?'))return;localStorage.removeItem(LS);cfg=null;D=null;me=null;renderSettings()};
   $('#sTheme').onclick=()=>{const n={auto:'light',light:'dark',dark:'auto'}[localStorage.getItem(THEME_KEY)||'auto'];localStorage.setItem(THEME_KEY,n);applyTheme(n);render()};
   $('#sReload').onclick=async()=>{await load();render();setStatus('Aktualisiert')};
-  $('#sLink').onclick=()=>{const link=inviteLink(me,cfg.token);$('#sLinkOut').innerHTML=linkBox(link,'Klassenarbeiten – Anmeldung','Enthält deinen persönlichen Schlüssel – nur an dich selbst schicken.');wireLink(link,'Klassenarbeiten – Anmeldung')};
+  $('#sLink').onclick=()=>{const link=inviteLink(me,cfg.token);$('#sLinkOut').innerHTML=linkBox(link,'Klausuren – Anmeldung','Enthält deinen persönlichen Schlüssel – nur an dich selbst schicken.');wireLink(link,'Klausuren – Anmeldung')};
   $('#main').querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>openLehrer(e.dataset.l));
   $('#main').querySelectorAll('[data-ldel]').forEach(b=>b.onclick=()=>{const n=b.dataset.ldel;if(!confirm(lehrerAnzeige(n)+' aus „Schon benutzt“ entfernen? Die Arbeiten bleiben.'))return;change('− Lehrkraft '+n,d=>{d.lehrer=d.lehrer.filter(z=>z.name!==n)})});
+  $('#main').querySelectorAll('[data-foe]').forEach(t=>t.onchange=()=>{const k=t.dataset.foe,v=t.value.trim();change('Besonders üben: '+k,d=>{d.kinder[k].foerdern=v});setStatus('Gespeichert')});
   $('#kolT')&&($('#kolT').onclick=()=>{kolOffen=!kolOffen;renderSettings()});
   $('#main').querySelectorAll('[data-kdel]').forEach(b=>b.onclick=()=>{const n=b.dataset.kdel;if(!confirm(n+' aus der Auswahlliste löschen?'))return;change('− Kollegium '+n,d=>{d.kollegium=(d.kollegium||[]).filter(z=>z.name!==n)})});
   $('#main').querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>{const n=b.dataset.an;change('Anrede '+n,d=>{const k=(d.kollegium||[]).find(z=>z.name===n);if(k)k.anrede=k.anrede==='Frau'?'Herr':k.anrede==='Herr'?'':'Frau'})});
@@ -759,9 +763,9 @@ async function renderFamily(){
       <label>Schlüssel dieser Person</label><input id="invTok" autocomplete="off" data-1p-ignore autocapitalize="off" placeholder="github_pat_…" style="-webkit-text-security:disc">
       <div class="row" style="margin-top:8px"><button class="btn sec sm" id="invX">Abbrechen</button><button class="btn sm" id="invGo">Anlegen</button></div></div>`
       :`<button class="btn sec" id="invAdd">＋ Nutzer einladen</button>`}
-    <p class="hint">Einladungen der Einkaufsliste werden hier mit angezeigt und führen direkt in die Klassenarbeiten-App.</p>`;
+    <p class="hint">Einladungen der Einkaufsliste werden hier mit angezeigt und führen direkt in die Klausuren-App.</p>`;
   const cur=inv.find(x=>x.id===showInv);
-  if(cur){const link=inviteLink(cur.n,cur.t);$('#invOut').innerHTML=linkBox(link,'Klassenarbeiten – Einladung für '+cur.n,`Enthält den Schlüssel von ${esc(cur.n)} – nur an diese Person schicken.`);wireLink(link,'Klassenarbeiten – Einladung für '+cur.n)}
+  if(cur){const link=inviteLink(cur.n,cur.t);$('#invOut').innerHTML=linkBox(link,'Klausuren – Einladung für '+cur.n,`Enthält den Schlüssel von ${esc(cur.n)} – nur an diese Person schicken.`);wireLink(link,'Klausuren – Einladung für '+cur.n)}
   box.querySelectorAll('[data-qr]').forEach(b=>b.onclick=()=>{const k=b.dataset.qr;showInv=showInv===k?null:k;renderFamily()});
   box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const k=b.dataset.rm;if(!confirm('Einladung löschen?'))return;showInv=null;change('Einladung gelöscht',d=>{d.einladungen=(d.einladungen||[]).filter(y=>y.id!==k)}).then(renderFamily)});
   $('#invAdd')&&($('#invAdd').onclick=()=>{addingMember=true;renderFamily()});
