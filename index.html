@@ -74,7 +74,6 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .ftype h4{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);display:flex;align-items:center;gap:6px}
 .ftype h4 span{flex:1}
 .ftype h4 button{border:0;background:var(--btn2);border-radius:7px;padding:4px 8px;font-size:13px}
-.file{display:flex;align-items:center;gap:6px;margin-bottom:5px}
 .file .op{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--btn2);border-radius:10px;padding:9px 11px;font-size:14.5px;font-weight:600;text-align:left;cursor:pointer}
 .file .op span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .file .op small{font-weight:400;color:var(--mute);flex:none}
@@ -82,6 +81,18 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .file .del{flex:none;border:1px solid var(--line);background:var(--card);border-radius:10px;width:42px;height:40px;font-size:15px}
 .file audio{width:100%}
 .none{font-size:13.5px;color:var(--mute);padding:2px 2px 6px}
+.card{background:var(--bg);border-radius:12px;margin-bottom:8px;border:1px solid var(--line)}
+.card.open{background:var(--card)}
+.chead{display:flex;align-items:center;gap:8px;padding:11px 12px;cursor:pointer}
+.chead .t{flex:1;min-width:0}.chead b{font-size:15.5px}.chead .chev{color:var(--mute);font-size:18px}
+.cbody{padding:0 12px 12px}
+.tb{margin-top:8px}.tbh{display:flex;align-items:center;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin-bottom:4px}
+.tbh span{flex:1}.tbh button{border:0;background:var(--acc);color:#fff;border-radius:7px;width:30px;height:26px;font-size:17px;line-height:1}
+.file{display:flex;align-items:center;gap:5px;margin-bottom:5px;background:var(--btn2);border-radius:10px;padding:4px 4px 4px 10px}
+.file .fn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14.5px;font-weight:600}
+.ib{flex:none;border:1px solid var(--line);background:var(--card);border-radius:9px;width:38px;height:36px;font-size:15px;cursor:pointer}
+.ib.lock.on{background:var(--ok);border-color:var(--ok)}
+.pbox{display:flex;align-items:center;gap:6px;margin:2px 0 8px}.pbox audio{flex:1;min-width:0;height:40px}
 .todo{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:15px}
 .todo input[type=checkbox]{width:20px;height:20px;margin:0;flex:none}
 .todo span{flex:1}.todo.done span{text-decoration:line-through;color:var(--mute)}
@@ -308,7 +319,7 @@ function renderKind(k){
     const nx=all.filter(a=>a.status==='geplant').sort((a,b)=>(a.datum||'9999').localeCompare(b.datum||'9999'))[0];
     const noten=all.filter(a=>a.note).map(a=>a.note);
     h+=`<div class="sec"><div class="fach" data-f="${esc(key)}"><span class="dot" style="background:${color(f.name)}"></span><div class="t"><b>${esc(f.name)}</b>
-      <div class="meta">${f.lehrer?`<span>${esc(f.lehrer)}</span>`:'<span>Lehrkraft fehlt</span>'}${nx?`<span class="hot">nächste: ${fmtDate(nx.datum)}</span>`:''}<span>${all.length} ${all.length===1?'Arbeit':'Arbeiten'}</span>${noten.length?`<span>Noten: ${noten.map(esc).join(', ')}</span>`:''}</div></div><span class="chev">${open?'▴':'▾'}</span></div>
+      <div class="meta">${(()=>{const lk=letzteLehrkraft(k,f.name);return lk?`<span>${esc(lk)}</span>`:''})()}${nx?`<span class="hot">nächste: ${fmtDate(nx.datum)}</span>`:''}<span>${all.length} ${all.length===1?'Arbeit':'Arbeiten'}</span>${noten.length?`<span>Noten: ${noten.map(esc).join(', ')}</span>`:''}</div></div><span class="chev">${open?'▴':'▾'}</span></div>
       ${open?`<div class="fbody">${all.map(a=>arbeitItem(a,false)).join('')||'<div class="empty" style="padding-left:34px">Noch keine Arbeiten.</div>'}
         <div class="add"><button class="btn sm" data-new="${esc(f.name)}">+ Arbeit in ${esc(f.name)}</button></div></div>`:''}</div>`;
   }
@@ -320,27 +331,50 @@ function renderKind(k){
 }
 
 /* ---------- Arbeit anlegen / bearbeiten ---------- */
+/* Lehrkraft der letzten Arbeit in diesem Fach (Lehrkräfte können im Schuljahr wechseln) */
+function letzteLehrkraft(kind,fach,ohneId){
+  const a=D.arbeiten.filter(x=>x.kind===kind&&x.fach===fach&&x.id!==ohneId&&x.lehrer).sort((x,y)=>(y.datum||'').localeCompare(x.datum||''))[0];
+  return a?.lehrer||lehrerFor(kind,fach)||'';
+}
+function lehrerOptionen(fach,sel){
+  const benutzt=[...new Set([...D.lehrer.map(l=>l.name),...D.arbeiten.map(a=>a.lehrer).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
+  const kol=(D.kollegium||[]).filter(k=>!benutzt.includes(k.name));
+  const fachKol=kol.filter(k=>(k.faecher||[]).includes(fach)), rest=kol.filter(k=>!(k.faecher||[]).includes(fach));
+  const o=(n,label)=>`<option value="${esc(n)}" ${n===sel?'selected':''}>${esc(label||n)}</option>`;
+  const lab=k=>k.name+(k.kuerzel?' ('+k.kuerzel+')':'');
+  return `<option value="" ${!sel?'selected':''}>– keine Angabe –</option>`
+    +(benutzt.length?`<optgroup label="Schon benutzt">${benutzt.map(n=>o(n)).join('')}</optgroup>`:'')
+    +(fachKol.length?`<optgroup label="Kollegium – unterrichtet ${esc(fach)}">${fachKol.map(k=>o(k.name,lab(k))).join('')}</optgroup>`:'')
+    +(rest.length?`<optgroup label="Kollegium – weitere">${rest.map(k=>o(k.name,lab(k))).join('')}</optgroup>`:'')
+    +`<option value="__neu">+ Andere Lehrkraft eintragen …</option>`;
+}
 function editArbeit(id,kind,fach){
   const a=id?A(id):{kind,fach:fach||faecherOf(kind)[0]?.name||'',datum:'',thema:'',lehrer:''};
   const dlg=$('#dlg'); dlgOpen=null;
   const fs=faecherOf(a.kind).map(f=>f.name); if(a.fach&&!fs.includes(a.fach)) fs.push(a.fach);
+  let lehrerBerührt=!!id;
+  const startL=id?a.lehrer:letzteLehrkraft(a.kind,a.fach);
   dlg.innerHTML=`<div class="dhead"><h3>${id?'Arbeit bearbeiten':'Neue Klassenarbeit – '+esc(a.kind)}</h3><button id="x">✕</button></div>
     <div class="grid2"><div><label>Fach</label><select id="eF">${fs.map(f=>`<option ${f===a.fach?'selected':''}>${esc(f)}</option>`).join('')}</select></div>
     <div><label>Datum</label><input id="eD" type="date" value="${esc(a.datum||'')}"></div></div>
     <label>Thema</label><input id="eT" value="${esc(a.thema||'')}" placeholder="z. B. Conditional sentences, City vs. country">
-    <label>Lehrkraft</label><input id="eL" list="lehrerList" value="${esc(a.lehrer||lehrerFor(a.kind,a.fach))}" placeholder="Name der Lehrkraft">
-    <datalist id="lehrerList">${D.lehrer.map(l=>`<option value="${esc(l.name)}">`).join('')}</datalist>
+    <label>Lehrkraft</label><select id="eL">${lehrerOptionen(a.fach,startL)}</select>
+    <input id="eLneu" placeholder="Name der Lehrkraft" style="margin-top:6px" hidden>
+    <div class="hint" style="margin-top:4px">Vorauswahl: Lehrkraft der letzten Arbeit in diesem Fach.</div>
     <button class="btn" id="eOk">${id?'Speichern':'Anlegen'}</button>
     ${id&&(isParent||a.von===me)?'<button class="btn red" id="eDel">Arbeit löschen</button>':''}`;
   dlg.showModal();
   $('#x').onclick=()=>dlg.close();
-  $('#eF').onchange=()=>{if(!$('#eL').value||!id)$('#eL').value=lehrerFor(a.kind,$('#eF').value)};
+  const neuToggle=()=>{$('#eLneu').hidden=$('#eL').value!=='__neu';if(!$('#eLneu').hidden)$('#eLneu').focus()};
+  $('#eL').onchange=()=>{lehrerBerührt=true;neuToggle()};
+  $('#eF').onchange=()=>{const f=$('#eF').value,cur=$('#eL').value;$('#eL').innerHTML=lehrerOptionen(f,lehrerBerührt?cur:letzteLehrkraft(a.kind,f,id));neuToggle()};
   $('#eOk').onclick=async()=>{
-    const v={fach:$('#eF').value,datum:$('#eD').value,thema:$('#eT').value.trim(),lehrer:$('#eL').value.trim()};
+    const lv=$('#eL').value==='__neu'?$('#eLneu').value.trim():$('#eL').value;
+    const v={fach:$('#eF').value,datum:$('#eD').value,thema:$('#eT').value.trim(),lehrer:lv};
     dlg.close();
     if(v.lehrer) ensureLehrer(v.lehrer,v.fach,a.kind);
-    if(id){await change('✎ '+v.fach+' '+v.datum,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x)Object.assign(x,v,{ts:Date.now()})})}
-    else{const n={id:uid(),kind:a.kind,...v,status:'geplant',quelle:'manuell',todos:[],dateien:[],von:me,am:today(),ts:Date.now()};
+    if(id){await change('✎ '+v.fach+' '+v.datum,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x)Object.assign(x,v,{ts:Date.now()})});openArbeit(id)}
+    else{const n={id:uid(),kind:a.kind,...v,status:'geplant',quelle:'manuell',todos:[],dateien:[],einheiten:[],von:me,am:today(),ts:Date.now()};
       await change('+ Arbeit '+a.kind+' '+v.fach+' '+v.datum,d=>{if(!d.arbeiten.some(z=>z.id===n.id))d.arbeiten.push({...n})});openArbeit(n.id)}
   };
   $('#eDel')&&($('#eDel').onclick=async()=>{
@@ -355,75 +389,119 @@ function ensureLehrer(name,fach,kind){
     let x=d.lehrer.find(z=>z.name===name); if(!x){x={id:uid(),name,faecher:[],kinder:[],stil:''};d.lehrer.push(x)}
     x.faecher??=[];x.kinder??=[]; if(!x.faecher.includes(fach))x.faecher.push(fach); if(!x.kinder.includes(kind))x.kinder.push(kind);
   });
-  if(!lehrerFor(kind,fach)) change('Lehrkraft für '+fach,d=>{const f=d.kinder[kind].faecher.find(z=>z.name===fach);if(f&&!f.lehrer)f.lehrer=name});
 }
 
-/* ---------- Arbeit ansehen ---------- */
-let upTarget=null;
+/* ---------- Arbeit ansehen: Karten, standardmäßig zugeklappt ---------- */
+let upTarget=null, cardsFor=null;
+const openCards=new Set();
+const isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+function card(key,titel,meta,body){
+  const o=openCards.has(key);
+  return `<div class="card ${o?'open':''}"><div class="chead" data-card="${esc(key)}"><div class="t"><b>${titel}</b>${meta?`<div class="meta">${meta}</div>`:''}</div><span class="chev">${o?'▴':'▾'}</span></div>${o?`<div class="cbody">${body}</div>`:''}</div>`;
+}
 function openArbeit(id){
   const dlg=$('#dlg');
+  if(cardsFor!==id){openCards.clear();cardsFor=id}
   const draw=()=>{
     const a=A(id); if(!a){dlg.close();return}
-    const [z,c]=zustand(a), l=L(a.lehrer);
-    /* Lösungen: Eltern sehen alle und schalten sie einzeln für die Kinder frei; Kinder sehen nur freigeschaltete */
+    const [z,c]=zustand(a), l=L(a.lehrer), files=a.dateien||[], einh=a.einheiten||[];
     const sichtbar=f=>f.typ!=='loesung'||isParent||f.frei;
-    const typen=TYPEN.filter(([t])=>t!=='loesung'||isParent||(a.dateien||[]).some(f=>f.typ==='loesung'&&f.frei));
-    const fileRow=f=>`<div class="file"><button class="op" data-open="${f.id}"><span>${esc(f.name)}</span><small>${kb(f.groesse||0)}</small></button>${f.typ==='loesung'&&isParent?`<button class="del lock ${f.frei?'on':''}" data-frei="${f.id}" aria-label="${f.frei?'Für Kinder sperren':'Für Kinder freischalten'}" title="${f.frei?'Für die Kinder freigeschaltet – tippen zum Sperren':'Für die Kinder gesperrt – tippen zum Freischalten'}">${f.frei?'🔓':'🔒'}</button>`:''}${isParent||f.von===me?`<button class="del" data-del="${f.id}" aria-label="Löschen">🗑</button>`:''}</div><div id="pl-${f.id}"></div>`;
-    dlg.innerHTML=`<div class="dhead"><h3>${esc(a.fach)}: ${esc(a.thema||'Klassenarbeit')}</h3><button id="ed">✎</button><button id="x">✕</button></div>
-      <div class="meta" style="font-size:14px;margin-top:4px"><span>${esc(a.kind)}</span><span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(a.lehrer)}</span>`:''}<span class="chip ${c}">${esc(z)}</span>${a.quelle==='iserv'?'<span>aus IServ</span>':''}</div>
-      ${l?.stil?`<div class="box"><b>Stil von ${esc(l.name)}:</b> <span class="hint">${esc(l.stil.split('\n')[0].slice(0,160))}${l.stil.length>160||l.stil.includes('\n')?' …':''}</span></div>`:''}
-      ${a.status==='archiviert'?`<div class="box">📁 Archiviert auf dem Lenovo${a.ordner?':<br><code>'+esc(a.ordner)+'</code>':''}</div>`:''}
-      ${a.status!=='archiviert'?typen.map(([t,label,ic])=>{const fs=(a.dateien||[]).filter(f=>f.typ===t&&sichtbar(f));
-        const lo=t==='loesung', nFrei=fs.filter(f=>f.frei).length;
-        const head=lo&&!isParent?'':`<button data-up="${t}">+ Hinzufügen</button>`;
-        const alle=lo&&isParent&&fs.length>1?`<button data-alle="${nFrei===fs.length?'0':'1'}">${nFrei===fs.length?'Alle sperren':'Alle freischalten'}</button>`:'';
-        const info=lo&&isParent&&fs.length?`<div class="none">🔓 = für ${esc(a.kind)} sichtbar · 🔒 = nur für Eltern (${nFrei} von ${fs.length} freigeschaltet)</div>`:'';
-        return `<div class="ftype"><h4><span>${ic} ${label}</span>${alle}${head}</h4>${fs.map(fileRow).join('')||'<div class="none">Noch nichts.</div>'}${info}</div>`}).join(''):''}
-      <div class="prog" id="prog"></div>
-      ${a.status==='geplant'||a.status==='geschrieben'?`<div class="ftype"><h4><span>☐ Vorbereitung</span></h4>
-        ${(a.todos||[]).map(t=>`<div class="todo ${t.done?'done':''}"><input type="checkbox" data-td="${t.id}" ${t.done?'checked':''}><span>${esc(t.text)}</span><button data-tdx="${t.id}">✕</button></div>`).join('')}
-        <div class="addrow"><input id="tdNew" placeholder="z. B. Vokabeln S. 38 lernen"><button id="tdAdd">+</button></div></div>`:''}
-      ${a.status==='geplant'||a.status==='geschrieben'?`<div class="ftype"><h4><span>Nach der Arbeit</span></h4>
-        <div class="grid2"><div><label>Note</label><input id="aN" value="${esc(a.note||'')}" placeholder="z. B. 2-"></div><div><label>Punkte</label><input id="aP" value="${esc(a.punkte||'')}" placeholder="z. B. 55/64"></div></div>
+    const kannLoeschen=f=>isParent||f.von===me;
+    const ic={pdf:'📄',img:'🖼',audio:'🎧',other:'📎'};
+    const art=f=>/^audio\//.test(f.mime)||/\.(mp3|m4a|wav|ogg)$/i.test(f.name)?'audio':/^image\//.test(f.mime)?'img':/pdf/.test(f.mime)||/\.pdf$/i.test(f.name)?'pdf':'other';
+    const row=f=>{const k=art(f);return `<div class="file"><span class="fn" title="${esc(f.name)}">${ic[k]} ${esc(f.name)}</span>
+      ${k==='audio'?`<button class="ib" data-play="${f.id}" title="Abspielen">▶</button>`:`<button class="ib" data-view="${f.id}" title="Anschauen">👁</button>`}
+      ${k!=='audio'?`<button class="ib" data-print="${f.id}" title="Drucken">🖨</button>`:''}
+      ${f.typ==='loesung'&&isParent?`<button class="ib lock ${f.frei?'on':''}" data-frei="${f.id}" title="${f.frei?'Für '+esc(a.kind)+' freigeschaltet – tippen zum Sperren':'Gesperrt – tippen zum Freischalten'}">${f.frei?'🔓':'🔒'}</button>`:''}
+      ${kannLoeschen(f)?`<button class="ib" data-del="${f.id}" title="Löschen">🗑</button>`:''}</div><div class="player" id="pl-${f.id}"></div>`};
+    const typBlock=(label,list,typ,eid)=>{
+      const kannAdd=typ!=='loesung'||isParent;
+      return `<div class="tb"><div class="tbh"><span>${label}</span>${kannAdd?`<button data-up="${typ}" data-e="${eid||''}">+</button>`:''}</div>${list.map(row).join('')||'<div class="none">–</div>'}</div>`};
+    let h=`<div class="dhead"><h3>${esc(a.fach)}: ${esc(a.thema||'Klassenarbeit')}</h3><button id="ed" title="Bearbeiten">✎</button><button id="x">✕</button></div>
+      <div class="meta" style="font-size:14px;margin:4px 0 8px"><span>${esc(a.kind)}</span><span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(a.lehrer)}</span>`:''}<span class="chip ${c}">${esc(z)}</span>${a.quelle==='iserv'?'<span>aus IServ</span>':''}</div>
+      <div class="prog" id="prog"></div>`;
+    if(a.status==='archiviert'){
+      h+=`<div class="box">📁 Archiviert auf dem Lenovo${a.ordner?':<br><code>'+esc(a.ordner)+'</code>':''}</div>`;
+      if(a.note||a.punkte||a.notiz) h+=`<div class="box">${a.note?'Note '+esc(a.note):''}${a.punkte?' · '+esc(a.punkte):''}${a.notiz?'<br>'+esc(a.notiz):''}</div>`;
+    }else{
+      /* Übungseinheiten: Test, Hörtext, Lösungen in einer Karte */
+      for(const e of einh){
+        const fe=files.filter(f=>f.einheit===e.id&&sichtbar(f));
+        const t=fe.filter(f=>f.typ==='uebung'), au=fe.filter(f=>f.typ==='audio'), lo=fe.filter(f=>f.typ==='loesung');
+        const alleLo=files.filter(f=>f.einheit===e.id&&f.typ==='loesung');
+        const meta=[t.length?'Test':'',au.length?'Hörtext':'',alleLo.length?(isParent?`Lösung ${alleLo.every(f=>f.frei)?'🔓':alleLo.some(f=>f.frei)?'◐':'🔒'}`:lo.length?'Lösung 🔓':''):''].filter(Boolean).map(s=>`<span>${s}</span>`).join('');
+        h+=card('e:'+e.id,'✏️ '+esc(e.name),meta||'<span>noch leer</span>',
+          typBlock('Test',t,'uebung',e.id)+typBlock('Hörtext',au,'audio',e.id)+((isParent||lo.length)?typBlock('Lösungen',lo,'loesung',e.id):'')
+          +(isParent?`<div class="row" style="margin-top:8px"><button class="btn sec sm" data-eren="${e.id}">Umbenennen</button><button class="btn sec sm" data-edel="${e.id}">Einheit löschen</button></div>`:''));
+      }
+      const lose=files.filter(f=>['uebung','audio','loesung'].includes(f.typ)&&!einh.some(e=>e.id===f.einheit)&&sichtbar(f));
+      if(lose.length) h+=card('lose','✏️ Weitere Übungen',`<span>${lose.length} Dateien</span>`,typBlock('Tests',lose.filter(f=>f.typ==='uebung'),'uebung')+typBlock('Hörtexte',lose.filter(f=>f.typ==='audio'),'audio')+((isParent||lose.some(f=>f.typ==='loesung'))?typBlock('Lösungen',lose.filter(f=>f.typ==='loesung'),'loesung'):''));
+      h+=`<button class="btn sec sm" id="eNeu" style="margin:2px 0 10px">+ Übungseinheit</button>`;
+      /* Vorbereitung */
+      const offenT=(a.todos||[]).filter(t=>!t.done).length;
+      h+=card('todo','☐ Vorbereitung',`<span>${(a.todos||[]).length?offenT+' offen von '+(a.todos||[]).length:'keine Punkte'}</span>`,
+        (a.todos||[]).map(t=>`<div class="todo ${t.done?'done':''}"><input type="checkbox" data-td="${t.id}" ${t.done?'checked':''}><span>${esc(t.text)}</span><button data-tdx="${t.id}">✕</button></div>`).join('')
+        +`<div class="addrow"><input id="tdNew" placeholder="z. B. Vokabeln S. 38 lernen"><button id="tdAdd">+</button></div>`);
+      /* Geschriebene Arbeit + Ergebnis */
+      const ka=files.filter(f=>f.typ==='arbeit');
+      h+=card('arbeit','📝 Geschriebene Klassenarbeit',`<span>${ka.length?ka.length+' Seiten':'noch nicht hochgeladen'}</span>${a.note?`<span class="ok">Note ${esc(a.note)}</span>`:''}`,
+        typBlock('Fotos / Scans der zurückgegebenen Arbeit',ka,'arbeit')
+        +`<div class="grid2"><div><label>Note</label><input id="aN" value="${esc(a.note||'')}" placeholder="z. B. 2-"></div><div><label>Punkte</label><input id="aP" value="${esc(a.punkte||'')}" placeholder="z. B. 55/64"></div></div>
         <label>Notiz (was lief gut, was nicht?)</label><textarea id="aNo">${esc(a.notiz||'')}</textarea>
         <button class="btn sec" id="aSave">Ergebnis speichern</button>
-        ${isParent?`<button class="btn" id="aArch">📁 Archivieren (auf den Lenovo, hier löschen)</button>`:''}</div>`:''}
-      ${a.status==='archivieren'?`<div class="box">⏳ Wartet auf Archivierung: Claude legt die Dateien unter <code>C:\\Users\\i-mue\\Claude\\Klassenarbeiten ${esc(a.kind)}\\${esc(a.fach)}\\${esc((a.datum||'').slice(2,7))}</code> ab und löscht sie danach hier.${isParent?'<button class="btn sec" id="aUnArch">Archivierung zurücknehmen</button>':''}</div>`:''}`;
+        ${isParent&&a.status!=='archivieren'?`<button class="btn" id="aArch">📁 Archivieren (auf den Lenovo, hier löschen)</button>`:''}`);
+      if(a.status==='archivieren') h+=`<div class="box">⏳ Wartet auf Archivierung: Claude legt die Dateien unter <code>C:\\Users\\i-mue\\Claude\\Klassenarbeiten ${esc(a.kind)}\\${esc(a.fach)}\\${esc((a.datum||'').slice(2,7))}</code> ab und löscht sie danach hier.${isParent?'<button class="btn sec" id="aUnArch">Archivierung zurücknehmen</button>':''}</div>`;
+      /* Hochgeladene Materialien zuletzt */
+      const mat=files.filter(f=>f.typ==='material');
+      h+=card('mat','📄 Hochgeladene Materialien',`<span>${mat.length} ${mat.length===1?'Datei':'Dateien'}</span>`,typBlock('Material & Arbeitsblätter',mat,'material'));
+      if(l?.stil) h+=card('stil','👩‍🏫 Stil von '+esc(l.name),'',`<div class="stil">${esc(l.stil)}</div>`);
+    }
+    dlg.innerHTML=h;
+    const upd=(msg,fn)=>change(msg,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x)fn(x)});
     $('#x').onclick=()=>dlg.close();
     $('#ed').onclick=()=>editArbeit(id);
-    dlg.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>chooseUpload(id,b.dataset.up));
-    dlg.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openFile(a,b.dataset.open));
-    dlg.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const f=a.dateien.find(x=>x.id===b.dataset.del);if(!f||!confirm('„'+f.name+'“ löschen?'))return;
-      await delFile(f.pfad).catch(()=>{});await change('− '+f.name,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x)x.dateien=x.dateien.filter(y=>y.id!==f.id)})});
-    dlg.querySelectorAll('[data-frei]').forEach(b=>b.onclick=()=>{const f=a.dateien.find(x=>x.id===b.dataset.frei);if(!f)return;const v=!f.frei;
-      change((v?'🔓 ':'🔒 ')+f.name,d=>{const y=d.arbeiten.find(z=>z.id===id)?.dateien.find(q=>q.id===f.id);if(y){y.frei=v;y.freiVon=me;y.freiAm=today()}});setStatus(v?'Für '+a.kind+' freigeschaltet':'Für '+a.kind+' gesperrt')});
-    dlg.querySelectorAll('[data-alle]').forEach(b=>b.onclick=()=>{const v=b.dataset.alle==='1';
-      change((v?'🔓 alle Lösungen ':'🔒 alle Lösungen ')+a.fach,d=>{for(const y of d.arbeiten.find(z=>z.id===id)?.dateien||[])if(y.typ==='loesung'){y.frei=v;y.freiVon=me;y.freiAm=today()}});setStatus(v?'Alle Lösungen freigeschaltet':'Alle Lösungen gesperrt')});
-    dlg.querySelectorAll('[data-td]').forEach(b=>b.onchange=()=>change('☐ '+a.fach,d=>{const t=d.arbeiten.find(z=>z.id===id)?.todos.find(y=>y.id===b.dataset.td);if(t)t.done=b.checked}));
-    dlg.querySelectorAll('[data-tdx]').forEach(b=>b.onclick=()=>change('− Aufgabe',d=>{const x=d.arbeiten.find(z=>z.id===id);if(x)x.todos=x.todos.filter(y=>y.id!==b.dataset.tdx)}));
-    const addTd=()=>{const v=$('#tdNew').value.trim();if(!v)return;const t={id:uid(),text:v,done:false};change('+ '+v,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x){x.todos??=[];x.todos.push(t)}})};
+    dlg.querySelectorAll('[data-card]').forEach(e=>e.onclick=()=>{const k=e.dataset.card;openCards.has(k)?openCards.delete(k):openCards.add(k);draw()});
+    dlg.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>chooseUpload(id,b.dataset.up,b.dataset.e||null));
+    const fileOf=fid=>files.find(x=>x.id===fid);
+    dlg.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>viewFile(fileOf(b.dataset.view)));
+    dlg.querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>printFile(fileOf(b.dataset.print)));
+    dlg.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>playFile(fileOf(b.dataset.play)));
+    dlg.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const f=fileOf(b.dataset.del);if(!f||!confirm('„'+f.name+'“ löschen?'))return;
+      await delFile(f.pfad).catch(()=>{});await upd('− '+f.name,x=>{x.dateien=x.dateien.filter(y=>y.id!==f.id)})});
+    dlg.querySelectorAll('[data-frei]').forEach(b=>b.onclick=()=>{const f=fileOf(b.dataset.frei);if(!f)return;const v=!f.frei;
+      upd((v?'🔓 ':'🔒 ')+f.name,x=>{const y=x.dateien.find(q=>q.id===f.id);if(y){y.frei=v;y.freiVon=me;y.freiAm=today()}});setStatus(v?'Für '+a.kind+' freigeschaltet':'Für '+a.kind+' gesperrt')});
+    $('#eNeu')&&($('#eNeu').onclick=()=>{const n=prompt('Name der Übungseinheit:','Übung '+(einh.length+1));if(!n||!n.trim())return;const e={id:uid(),name:n.trim()};openCards.add('e:'+e.id);upd('+ Übungseinheit '+e.name,x=>{x.einheiten??=[];x.einheiten.push(e)})});
+    dlg.querySelectorAll('[data-eren]').forEach(b=>b.onclick=()=>{const e=einh.find(q=>q.id===b.dataset.eren);const n=prompt('Neuer Name:',e?.name);if(n&&n.trim())upd('Einheit umbenannt',x=>{const y=x.einheiten.find(q=>q.id===e.id);if(y)y.name=n.trim()})});
+    dlg.querySelectorAll('[data-edel]').forEach(b=>b.onclick=async()=>{const e=einh.find(q=>q.id===b.dataset.edel);const fe=files.filter(f=>f.einheit===e.id);
+      if(!confirm(`„${e.name}“ mit ${fe.length} Dateien löschen?`))return;for(const f of fe)await delFile(f.pfad).catch(()=>{});
+      upd('− Einheit '+e.name,x=>{x.einheiten=x.einheiten.filter(q=>q.id!==e.id);x.dateien=x.dateien.filter(f=>f.einheit!==e.id)})});
+    dlg.querySelectorAll('[data-td]').forEach(b=>b.onchange=()=>upd('☐ '+a.fach,x=>{const t=x.todos.find(y=>y.id===b.dataset.td);if(t)t.done=b.checked}));
+    dlg.querySelectorAll('[data-tdx]').forEach(b=>b.onclick=()=>upd('− Aufgabe',x=>{x.todos=x.todos.filter(y=>y.id!==b.dataset.tdx)}));
+    const addTd=()=>{const v=$('#tdNew').value.trim();if(!v)return;const t={id:uid(),text:v,done:false};upd('+ '+v,x=>{x.todos??=[];x.todos.push(t)})};
     $('#tdAdd')&&($('#tdAdd').onclick=addTd);$('#tdNew')&&($('#tdNew').onkeydown=e=>{if(e.key==='Enter')addTd()});
     $('#aSave')&&($('#aSave').onclick=()=>{const v={note:$('#aN').value.trim(),punkte:$('#aP').value.trim(),notiz:$('#aNo').value.trim()};
-      change('Ergebnis '+a.fach,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x){Object.assign(x,v);if(v.note&&x.status==='geplant')x.status='geschrieben'}});setStatus('Gespeichert')});
+      upd('Ergebnis '+a.fach,x=>{Object.assign(x,v);if(v.note&&x.status==='geplant')x.status='geschrieben'});setStatus('Gespeichert')});
     $('#aArch')&&($('#aArch').onclick=()=>{if(!confirm('Zum Archivieren vormerken? Claude legt die Dateien auf dem Lenovo ab und löscht sie danach hier.'))return;
-      change('Archivieren: '+a.kind+' '+a.fach+' '+a.datum,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x){x.status='archivieren';x.archivierenAm=today()}})});
-    $('#aUnArch')&&($('#aUnArch').onclick=()=>change('Archivierung zurück',d=>{const x=d.arbeiten.find(z=>z.id===id);if(x)x.status=x.note?'geschrieben':'geplant'}));
+      upd('Archivieren: '+a.kind+' '+a.fach+' '+a.datum,x=>{x.status='archivieren';x.archivierenAm=today()})});
+    $('#aUnArch')&&($('#aUnArch').onclick=()=>upd('Archivierung zurück',x=>{x.status=x.note?'geschrieben':'geplant'}));
+    /* laufende Player nach dem Neuzeichnen wieder einsetzen */
+    for(const [fid,el] of players){const p=$('#pl-'+fid);if(p)p.appendChild(el);else{el.querySelector('audio')?.pause();players.delete(fid)}}
   };
   dlgOpen=()=>{if(dlg.open)draw()};
-  dlg.onclose=()=>{dlgOpen=null};
+  dlg.onclose=()=>{dlgOpen=null;for(const el of players.values())el.querySelector('audio')?.pause();players.clear()};
   draw(); if(!dlg.open) dlg.showModal();
 }
-function chooseUpload(id,typ){
-  upTarget={id,typ};
-  const dlg=$('#dlg');
-  const m=document.createElement('div');
-  m.className='box'; m.innerHTML=`<b>${TYPEN.find(t=>t[0]===typ)[1]} hinzufügen</b><div class="row" style="margin-top:8px"><button class="btn sm" id="uCam">📷 Foto aufnehmen</button><button class="btn sm" id="uPic">🖼 Bilder</button><button class="btn sm" id="uFile">📎 Datei</button></div>`;
-  $('#prog').replaceWith(m); m.insertAdjacentHTML('afterend','<div class="prog" id="prog"></div>');
-  $('#uCam').onclick=()=>$('#fCam').click(); $('#uPic').onclick=()=>$('#fPhoto').click(); $('#uFile').onclick=()=>$('#fFile').click();
+function chooseUpload(id,typ,einheit){
+  upTarget={id,typ,einheit};
+  if(typ==='audio'||typ==='uebung'||typ==='loesung'){$('#fFile').accept=typ==='audio'?'audio/*':'application/pdf,image/*';$('#fFile').click();return}
+  $('#fFile').accept='';
+  const m=$('#prog');
+  m.innerHTML=`<div class="box"><b>${TYPEN.find(t=>t[0]===typ)[1]} hinzufügen</b><div class="row" style="margin-top:8px"><button class="btn sm" id="uCam">📷 Foto</button><button class="btn sm" id="uPic">🖼 Bilder</button><button class="btn sm" id="uFile">📎 Datei</button><button class="btn sec sm" id="uX">✕</button></div></div>`;
+  $('#uCam').onclick=()=>$('#fCam').click(); $('#uPic').onclick=()=>$('#fPhoto').click(); $('#uFile').onclick=()=>$('#fFile').click(); $('#uX').onclick=()=>m.innerHTML='';
 }
 async function uploadFiles(files){
   if(!upTarget||!files.length) return;
-  const {id,typ}=upTarget, a=A(id); if(!a) return;
+  const {id,typ,einheit}=upTarget, a=A(id); if(!a) return;
   const prog=t=>{const p=$('#prog');if(p)p.textContent=t};
   let i=0;
   for(const file of files){
@@ -435,21 +513,53 @@ async function uploadFiles(files){
       const fid=uid(), pfad=`dateien/${slug(a.kind)}/${a.id}/${typ}-${fid}-${slug(name.replace(/\.[^.]+$/,''))}${(name.match(/\.[^.]+$/)||[''])[0].toLowerCase()}`;
       await putFile(pfad,bytes,'Datei: '+name);
       const f={id:fid,typ,name,pfad,mime,groesse:bytes.length,von:me,am:today()};
+      if(einheit) f.einheit=einheit;
+      if(typ==='loesung') f.frei=false;
       await change('+ '+name,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x){x.dateien??=[];if(!x.dateien.some(y=>y.id===fid))x.dateien.push(f)}});
     }catch(e){setStatus('⚠︎ '+e.message)}
   }
   prog(''); setStatus(files.length>1?files.length+' Dateien hochgeladen':'Hochgeladen');
 }
 ['#fPhoto','#fCam','#fFile'].forEach(s=>$(s).onchange=e=>{const fs=[...e.target.files];e.target.value='';uploadFiles(fs)});
-async function openFile(a,fid){
-  const f=a.dateien.find(x=>x.id===fid); if(!f) return;
-  setStatus('Öffne …');
+const urlCache=new Map();
+async function blobUrl(f){
+  if(urlCache.has(f.id)) return urlCache.get(f.id);
+  setStatus('Lade …');
+  const blob=await getFile(f.pfad), typ=f.mime||blob.type;
+  const u=URL.createObjectURL(typ?new Blob([blob],{type:typ}):blob); urlCache.set(f.id,u); const t=$('#toast'); if(t) t.style.opacity=0; return u;
+}
+async function viewFile(f){
+  if(!f) return;
   try{
-    const blob=await getFile(f.pfad), typ=f.mime||blob.type, url=URL.createObjectURL(typ?new Blob([blob],{type:typ}):blob);
-    if(typ.startsWith('image/')){const v=$('#imgView');v.querySelector('img').src=url;v.showModal();return}
-    if(typ.startsWith('audio/')||/\.(mp3|m4a|wav)$/i.test(f.name)){const p=$('#pl-'+fid);if(p)p.innerHTML=`<audio controls autoplay src="${url}"></audio>`;return}
+    const url=await blobUrl(f);
+    if((f.mime||'').startsWith('image/')){const v=$('#imgView');v.querySelector('img').src=url;v.showModal();return}
     const w=window.open(url,'_blank');
-    if(!w){const l=document.createElement('a');l.href=url;l.download=f.name;l.click()}
+    if(!w){const l=document.createElement('a');l.href=url;l.target='_blank';l.download=f.name;l.click()}
+  }catch(e){setStatus('⚠︎ '+e.message)}
+}
+async function printFile(f){
+  if(!f) return;
+  try{
+    const url=await blobUrl(f), img=(f.mime||'').startsWith('image/');
+    if(isMobile&&!img){window.open(url,'_blank');setStatus('Im PDF-Viewer über ⋮ → Drucken');return}
+    document.querySelectorAll('iframe.printer').forEach(x=>x.remove());
+    const fr=document.createElement('iframe'); fr.className='printer';
+    fr.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
+    if(img) fr.srcdoc=`<html><body style="margin:0"><img src="${url}" style="width:100%" onload="setTimeout(()=>print(),150)"></body></html>`;
+    else{fr.src=url;fr.onload=()=>setTimeout(()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch{window.open(url,'_blank');setStatus('Bitte im PDF-Viewer drucken')}},400)}
+    document.body.appendChild(fr);
+  }catch(e){setStatus('⚠︎ '+e.message)}
+}
+const players=new Map();
+async function playFile(f){
+  if(!f) return;
+  if(players.has(f.id)){players.get(f.id).querySelector('audio').play();return}
+  try{
+    const url=await blobUrl(f), host=$('#pl-'+f.id); if(!host) return;
+    const el=document.createElement('div'); el.className='pbox';
+    el.innerHTML=`<audio controls autoplay src="${url}"></audio><button class="ib" title="Player schließen">✕</button>`;
+    el.querySelector('button').onclick=()=>{el.querySelector('audio').pause();el.remove();players.delete(f.id)};
+    host.appendChild(el); players.set(f.id,el);
   }catch(e){setStatus('⚠︎ '+e.message)}
 }
 
@@ -496,8 +606,8 @@ function renderSettings(errText){
       <label>Schlüssel</label><input id="sToken" type="password" autocomplete="off" autocapitalize="off" placeholder="github_pat_…">
       <button class="btn" id="sGo">Verbinden</button><div class="err" id="sErr">${esc(errText||'')}</div></div>`;
   }else{
-    if(isParent) for(const k of KINDER) h+=`<div class="setup"><h3>Fächer & Lehrkräfte – ${k}</h3>
-      ${faecherOf(k).map((f,i)=>`<div class="fr"><input data-fk="${k}" data-fi="${i}" data-ff="name" value="${esc(f.name)}"><input data-fk="${k}" data-fi="${i}" data-ff="lehrer" value="${esc(f.lehrer)}" placeholder="Lehrkraft" list="lehrerList2"><button data-fx="${k}|${i}" aria-label="Entfernen">✕</button></div>`).join('')}
+    if(isParent) for(const k of KINDER) h+=`<div class="setup"><h3>Fächer – ${k}</h3>
+      ${faecherOf(k).map((f,i)=>`<div class="fr"><input data-fk="${k}" data-fi="${i}" data-ff="name" value="${esc(f.name)}"><button data-fx="${k}|${i}" aria-label="Entfernen">✕</button></div>`).join('')}
       <button class="btn sec sm" data-fadd="${k}">+ Fach</button></div>`;
     h+=`<datalist id="lehrerList2">${D.lehrer.map(l=>`<option value="${esc(l.name)}">`).join('')}</datalist>
       <div class="setup"><h3>Termine aus IServ</h3><p class="hint" style="margin:0">Die Verbindung zum IServ-Konto richten wir bei der Einrichtung ein. Bis dahin Termine mit „+ Neue Arbeit“ eintragen.</p></div>
@@ -524,7 +634,7 @@ function renderSettings(errText){
   $('#sTheme')&&($('#sTheme').onclick=()=>{const n={auto:'light',light:'dark',dark:'auto'}[localStorage.getItem(THEME_KEY)||'auto'];localStorage.setItem(THEME_KEY,n);applyTheme(n);render()});
   $('#sReload')&&($('#sReload').onclick=async()=>{await load();render();setStatus('Aktualisiert')});
   $('#main').querySelectorAll('[data-fk]').forEach(inp=>inp.onchange=()=>{const k=inp.dataset.fk,i=+inp.dataset.fi,ff=inp.dataset.ff,v=inp.value.trim();
-    change('Fach '+k,d=>{const f=d.kinder[k].faecher[i];if(f)f[ff]=v}); if(ff==='lehrer'&&v) ensureLehrer(v,faecherOf(k)[i]?.name,k)});
+    change('Fach '+k,d=>{const f=d.kinder[k].faecher[i];if(f)f[ff]=v})});
   $('#main').querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{const [k,i]=b.dataset.fx.split('|');if(confirm('Fach entfernen? Arbeiten bleiben erhalten.'))change('− Fach '+k,d=>d.kinder[k].faecher.splice(+i,1))});
   $('#main').querySelectorAll('[data-fadd]').forEach(b=>b.onclick=()=>{const n=prompt('Neues Fach:');if(n&&n.trim())change('+ Fach '+n,d=>d.kinder[b.dataset.fadd].faecher.push({name:n.trim(),lehrer:''}))});
 }
