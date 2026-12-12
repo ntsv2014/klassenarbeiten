@@ -102,6 +102,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .radios{display:flex;flex-direction:column;gap:6px}
 .rad{display:flex;align-items:center;gap:10px;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;color:var(--fg)}
 .rad input{width:20px;height:20px;margin:0}
+.tgl{display:flex;align-items:center;gap:6px;cursor:pointer;margin:0}.tgl small{flex:1;font-weight:400}.tgl span{color:var(--mute)}
 .fam{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .fam span{flex:1;min-width:0}.fam button{flex:none;border:1px solid var(--line);background:var(--btn2);border-radius:8px;padding:6px 10px;font-size:13.5px}
 .lk{cursor:pointer}
@@ -157,7 +158,8 @@ const TYPEN=[
   ['uebung','Übungsarbeiten','✏️'],
   ['audio','Hörtexte','🎧'],
   ['loesung','Lösungen','🔑'],
-  ['arbeit','Geschriebene Klassenarbeit','📝']];
+  ['arbeit','Geschriebene Klassenarbeit','📝'],
+  ['checkliste','Checkliste der Lehrkraft','✅']];
 const FARBEN={Deutsch:'#dc2626',Englisch:'#2563eb',Mathematik:'#16a34a',Französisch:'#9333ea',Latein:'#a16207',Spanisch:'#ea580c',Biologie:'#65a30d',Physik:'#0891b2',Chemie:'#db2777',Geschichte:'#92400e',Geographie:'#0d9488',PGW:'#4f46e5',Religion:'#7c3aed',Philosophie:'#7c3aed',Informatik:'#475569'};
 const AUFGABENTYPEN=['Hörverständnis','Leseverständnis','Grammatik','Vokabeln','Text verfassen'];
 const STD_FAECHER=['Deutsch','Englisch','Mathematik','Französisch','Biologie','Physik','Geschichte','Geographie'];
@@ -472,6 +474,7 @@ function openArbeit(id){
       const th=themenOf(a), at=a.aufgabentypen||[];
       let kopf=`<div class="box inh"><b>Inhalte der Arbeit</b>${th.length?`<ul>${th.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<div class="hint">Noch keine eingetragen.</div>'}
         <b>Aufgabentypen</b> ${at.length?esc(at.join(' · ')):'<span class="hint">–</span>'}
+        ${files.some(f=>f.typ==='checkliste')?'<div class="hint" style="margin-top:4px">✅ Checkliste der Lehrkraft vorhanden – Claude richtet sich vor allem danach.</div>':''}
         <div class="row" style="margin-top:8px"><button class="btn sec sm" id="inhEd">✎ Ändern</button><button class="btn sec sm" id="inhVor">🔍 Aus Materialien vorschlagen</button></div></div>`;
       if(a.vorschlag) kopf+=`<div class="box vor"><b>Vorschlag von Claude</b> <span class="hint">(${fmtDate(a.vorschlag.am)})</span>
         <ul>${(a.vorschlag.items||[]).map(t=>`<li>${esc(t)}</li>`).join('')}</ul><b>Aufgabentypen:</b> ${esc((a.vorschlag.aufgabentypen||[]).join(' · '))}
@@ -479,7 +482,10 @@ function openArbeit(id){
         <div class="row" style="margin-top:8px"><button class="btn sm" id="vorOk">Übernehmen</button><button class="btn sec sm" id="vorX">Verwerfen</button></div></div>`;
       ub=kopf+ub;
       const auf=(D.auftraege||[]).filter(x=>x.arbeit===id&&x.status!=='erledigt');
-      ub+=auf.map(x=>`<div class="box">⏳ ${x.art==='inhalte'?'Claude liest die Materialien und schlägt Inhalte vor':`Claude erstellt eine neue Übung – Schwerpunkt: <b>${esc(x.schwerpunkt)}</b>${x.aufgabentypen?.length?' · '+esc(x.aufgabentypen.join(', ')):''}`}${x.hinweis?' · '+esc(x.hinweis):''} <span class="hint">(angefragt ${fmtDate(x.am)} von ${esc(x.von)})</span>${isParent||x.von===me?` <button class="lnk" data-aufx="${x.id}">zurückziehen</button>`:''}</div>`).join('');
+      ub+=auf.map(x=>`<div class="box">⏳ ${x.art==='inhalte'?'Claude liest die Materialien und schlägt Inhalte vor':x.art==='probearbeit'?'Claude erstellt die Probearbeit':`Claude erstellt eine neue Übung – Schwerpunkt: <b>${esc(x.schwerpunkt)}</b>${x.aufgabentypen?.length?' · '+esc(x.aufgabentypen.join(', ')):''}`}${x.hinweis?' · '+esc(x.hinweis):''} <span class="hint">(angefragt ${fmtDate(x.am)} von ${esc(x.von)})</span>${isParent||x.von===me?` <button class="lnk" data-aufx="${x.id}">zurückziehen</button>`:''}</div>`).join('');
+      const pq=probeQuellen(a);
+      if(pq.length&&!einh.some(e=>e.art==='probearbeit'))
+        ub+=`<button class="btn sec" id="eProbe">📝 Probearbeit aus ${esc([...new Set(pq.map(q=>q.kind))].join(' / '))}s Arbeit erstellen lassen</button><div class="hint" style="margin:-4px 0 8px">Claude setzt die Arbeit ohne die Antworten neu – mit Lösung.</div>`;
       ub+=`<button class="btn" id="eNeu">✨ Neue Übungseinheit von Claude erstellen lassen</button>`;
       h+=card('uebungen','✏️ Übungen'+(einh.length?` (${einh.length})`:''),ub||'<div class="none">Noch keine Übungen.</div>');
       /* Vorbereitung */
@@ -494,8 +500,10 @@ function openArbeit(id){
         ${isParent&&a.status!=='archivieren'?`<button class="btn" id="aArch">📁 Archivieren (auf den Lenovo, hier löschen)</button>`:''}`);
       if(a.status==='archivieren') h+=`<div class="box">⏳ Wartet auf Archivierung: Claude legt die Dateien unter <code>C:\\Users\\i-mue\\Claude\\Klassenarbeiten ${esc(a.kind)}\\${esc(a.fach)}\\${esc((a.datum||'').slice(2,7))}</code> ab und löscht sie danach hier.${isParent?'<button class="btn sec" id="aUnArch">Archivierung zurücknehmen</button>':''}</div>`;
       /* Hochgeladene Materialien zuletzt */
-      const mat=files.filter(f=>f.typ==='material');
-      h+=card('mat','📄 Hochgeladene Materialien',(mat.length?mat.map(row).join(''):'<div class="none">Noch nichts hochgeladen.</div>')+upBtn('material'));
+      const mat=files.filter(f=>f.typ==='material'), chk=files.filter(f=>f.typ==='checkliste');
+      h+=card('mat','📄 Hochgeladene Materialien',
+        `<div class="tb"><div class="tbh">✅ Checkliste der Lehrkraft</div>${chk.map(row).join('')||'<div class="none">Keine – falls es eine gibt, bitte hochladen: Claude richtet die Übungen dann vor allem danach aus.</div>'}<button class="btn sec sm upb" data-up="checkliste">✅ Checkliste hinzufügen</button></div>
+        <div class="tb"><div class="tbh">Material & Arbeitsblätter</div>${mat.map(row).join('')||'<div class="none">Noch nichts hochgeladen.</div>'}${upBtn('material')}</div>`);
       if(l?.stil) h+=card('stil','👩‍🏫 Stil von '+esc(lehrerAnzeige(l.name)),`<div class="stil">${esc(l.stil)}</div>`);
     }
     dlg.innerHTML=h;
@@ -511,6 +519,11 @@ function openArbeit(id){
     dlg.querySelectorAll('[data-frei]').forEach(b=>b.onclick=()=>{const f=fileOf(b.dataset.frei);if(!f)return;const v=!f.frei;
       upd((v?'🔓 ':'🔒 ')+f.name,x=>{const y=x.dateien.find(q=>q.id===f.id);if(y){y.frei=v;y.freiVon=me;y.freiAm=today()}});setStatus(v?'Für '+a.kind+' freigeschaltet':'Für '+a.kind+' gesperrt')});
     $('#eNeu')&&($('#eNeu').onclick=()=>auftragDialog(id));
+    $('#eProbe')&&($('#eProbe').onclick=async()=>{
+      const pq=probeQuellen(a);
+      if((D.auftraege||[]).some(x=>x.arbeit===id&&x.art==='probearbeit'&&x.status!=='erledigt')){setStatus('Läuft schon');return}
+      const auf={id:uid(),art:'probearbeit',arbeit:id,kind:a.kind,fach:a.fach,quellen:pq,von:me,am:today(),status:'offen'};
+      await change('Auftrag an Claude: Probearbeit für '+a.fach,d=>{d.auftraege??=[];d.auftraege.push(auf)});setStatus('Auftrag an Claude gesendet')});
     $('#inhEd')&&($('#inhEd').onclick=()=>inhalteDialog(id));
     $('#inhVor')&&($('#inhVor').onclick=()=>{
       if(!files.some(f=>f.typ==='material'||f.typ==='arbeit')){setStatus('⚠︎ Erst Materialien hochladen');return}
@@ -541,9 +554,10 @@ function auftragDialog(id){
   const th=themenOf(a);
   dlg.innerHTML=`<div class="dhead"><h3>Neue Übung von Claude</h3><button id="x">✕</button></div>
     <p class="hint" style="margin-top:6px">${esc(a.fach)}: ${esc(a.thema||'')} – im Stil ${a.lehrer?'von '+esc(lehrerAnzeige(a.lehrer)):'der bisherigen Arbeiten'}.</p>
-    <label>Schwerpunkt</label>
-    <div class="radios">${['Alle',...th].map((t,i)=>`<label class="rad"><input type="radio" name="sp" value="${esc(t)}" ${i===0?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div>
-    ${th.length?'':'<p class="hint">Tipp: Unter ✎ „Inhalte der Arbeit“ eintragen, dann kann hier ein Schwerpunkt gewählt werden.</p>'}
+    <label>Inhalte dieser Übung <span class="hint">(an- und abwählen)</span></label>
+    <div class="radios">${th.map(t=>`<label class="rad"><input type="checkbox" class="it" value="${esc(t)}" checked><span>${esc(t)}</span></label>`).join('')}</div>
+    ${th.length?'':'<p class="hint">Tipp: Unter ✎ „Inhalte der Arbeit“ eintragen oder vorschlagen lassen, dann lassen sie sich hier einzeln an- und abwählen.</p>'}
+    ${(a.dateien||[]).some(f=>f.typ==='checkliste')?'<p class="hint">✅ Die Checkliste der Lehrkraft bestimmt die Auswahl der Aufgaben am stärksten.</p>':''}
     <label>Aufgabentypen</label>
     <div class="chips">${AUFGABENTYPEN.map(t=>`<label class="ck"><input type="checkbox" value="${esc(t)}" ${(a.aufgabentypen||[]).includes(t)?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div>
     <p class="hint" style="margin:2px 0 0">Nichts angehakt = Aufbau wie in den bisherigen Arbeiten.</p>
@@ -553,12 +567,24 @@ function auftragDialog(id){
   dlg.showModal();
   $('#x').onclick=()=>openArbeit(id);
   $('#aufOk').onclick=async()=>{
-    const sp=dlg.querySelector('input[name=sp]:checked')?.value||'Alle';
+    const items=[...dlg.querySelectorAll('input.it:checked')].map(x=>x.value);
+    if(th.length&&!items.length){setStatus('⚠︎ Bitte mindestens einen Inhalt anhaken');return}
+    const sp=!th.length||items.length===th.length?'Alle':items.join(' · ');
     const typen=[...dlg.querySelectorAll('.ck input:checked')].map(x=>x.value);
-    const auf={id:uid(),art:'uebung',arbeit:id,kind:a.kind,fach:a.fach,schwerpunkt:sp,aufgabentypen:typen,hinweis:$('#aufH').value.trim(),von:me,am:today(),status:'offen'};
+    const auf={id:uid(),art:'uebung',arbeit:id,kind:a.kind,fach:a.fach,schwerpunkt:sp,items,aufgabentypen:typen,hinweis:$('#aufH').value.trim(),von:me,am:today(),status:'offen'};
     await change('Auftrag an Claude: '+a.fach+' – '+sp,d=>{d.auftraege??=[];d.auftraege.push(auf)});
     setStatus('Auftrag an Claude gesendet'); openCards.add('uebungen'); openArbeit(id);
   };
+}
+/* Geschriebene Arbeiten des anderen Kindes im selben Fach (und Vorlagen in den Materialien) */
+function probeQuellen(a){
+  const q=[];
+  for(const x of D.arbeiten) if(x.id!==a.id&&x.kind!==a.kind&&x.fach===a.fach){
+    const fs=(x.dateien||[]).filter(f=>f.typ==='arbeit'); if(fs.length) q.push({kind:x.kind,arbeit:x.id,lehrer:x.lehrer||'',pfade:fs.map(f=>f.pfad)});
+  }
+  const v=(a.dateien||[]).filter(f=>f.typ==='material'&&/^Vorlage/i.test(f.name));
+  if(v.length){const k=(v[0].name.match(/Vorlage\s+(\S+)/)||[])[1]||'Geschwister';q.push({kind:KINDER.includes(k)?k:'Geschwister',arbeit:a.id,lehrer:'',pfade:v.map(f=>f.pfad)})}
+  return q;
 }
 function inhalteDialog(id){
   const a=A(id), dlg=$('#dlg'); dlgOpen=null;
@@ -677,7 +703,7 @@ async function qrInto(sel,text){
     const s=el.querySelector('svg'); if(s){s.style.width='100%';s.style.maxWidth='240px';s.style.height='auto';s.style.background='#fff'}
   }catch{}
 }
-let showInv=null, addingMember=false, kolOffen=false;
+let showInv=null, addingMember=false, kolOffen=false, lkOffen=false;
 function linkBox(link,titel,hinweis){
   return `<div class="qrbox"><div id="qrBox"></div><input readonly value="${esc(link)}" style="font-size:12px">
     <div class="row"><button class="btn sec sm" id="lkCopy">Link kopieren</button><button class="btn sec sm" id="lkShare">↗︎ Teilen</button></div><p class="hint">${hinweis}</p></div>`;
@@ -706,12 +732,12 @@ async function renderSettings(errText){
     if(isParent){
       const benutzt=[...D.lehrer].sort((a,b)=>a.name.localeCompare(b.name));
       const kol=(D.kollegium||[]).filter(k=>!L(k.name));
-      h+=`<div class="setup"><h3>Lehrkräfte</h3>
-        <label>Schon benutzt – tippen für Stil und Anrede</label>
+      h+=`<div class="setup"><h3 class="tgl" id="lkT">Lehrkräfte <small class="hint">(${benutzt.length} benutzt · ${kol.length} im Kollegium)</small><span>${lkOffen?'▴':'▾'}</span></h3>
+        ${lkOffen?`<label>Schon benutzt – tippen für Stil und Anrede</label>
         ${benutzt.map(l=>`<div class="fam"><span class="lk" data-l="${esc(l.name)}">${esc(lehrerAnzeige(l.name))} <small class="hint">· ${esc(l.name)}${l.stil?' · Stil ✓':''}</small></span><button data-ldel="${esc(l.name)}" title="Entfernen">✕</button></div>`).join('')||'<div class="hint">Noch keine</div>'}
         <label style="margin-top:12px">Kollegium Bondenwald (Auswahlliste) · ${kol.length}</label>
         <button class="btn sec sm" id="kolT">${kolOffen?'▴ Ausblenden':'▾ Liste zeigen'}</button>
-        ${kolOffen?kol.map(k=>`<div class="fam"><span>${esc(k.name)} <small class="hint">${esc(k.kuerzel||'')} · ${esc((k.faecher||[]).join(', '))}</small></span><button data-an="${esc(k.name)}" title="Anrede wechseln">${k.anrede||'?'}</button><button data-kdel="${esc(k.name)}" title="Aus der Liste löschen">✕</button></div>`).join(''):''}</div>`;
+        ${kolOffen?kol.map(k=>`<div class="fam"><span>${esc(k.name)} <small class="hint">${esc(k.kuerzel||'')} · ${esc((k.faecher||[]).join(', '))}</small></span><button data-an="${esc(k.name)}" title="Anrede wechseln">${k.anrede||'?'}</button><button data-kdel="${esc(k.name)}" title="Aus der Liste löschen">✕</button></div>`).join(''):''}`:''}</div>`;
     }
     if(isParent) h+=`<div class="setup"><h3>Besonders üben</h3><p class="hint" style="margin-top:0">Claude berücksichtigt das in jeder neuen Übung.</p>
       ${KINDER.map(k=>`<label>${k}</label><textarea data-foe="${k}" style="min-height:56px" placeholder="z. B. freies Formulieren, Rechtschreibung">${esc(D.kinder[k]?.foerdern||'')}</textarea>`).join('')}</div>`;
@@ -736,6 +762,7 @@ async function renderSettings(errText){
   $('#main').querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>openLehrer(e.dataset.l));
   $('#main').querySelectorAll('[data-ldel]').forEach(b=>b.onclick=()=>{const n=b.dataset.ldel;if(!confirm(lehrerAnzeige(n)+' aus „Schon benutzt“ entfernen? Die Arbeiten bleiben.'))return;change('− Lehrkraft '+n,d=>{d.lehrer=d.lehrer.filter(z=>z.name!==n)})});
   $('#main').querySelectorAll('[data-foe]').forEach(t=>t.onchange=()=>{const k=t.dataset.foe,v=t.value.trim();change('Besonders üben: '+k,d=>{d.kinder[k].foerdern=v});setStatus('Gespeichert')});
+  $('#lkT')&&($('#lkT').onclick=()=>{lkOffen=!lkOffen;renderSettings()});
   $('#kolT')&&($('#kolT').onclick=()=>{kolOffen=!kolOffen;renderSettings()});
   $('#main').querySelectorAll('[data-kdel]').forEach(b=>b.onclick=()=>{const n=b.dataset.kdel;if(!confirm(n+' aus der Auswahlliste löschen?'))return;change('− Kollegium '+n,d=>{d.kollegium=(d.kollegium||[]).filter(z=>z.name!==n)})});
   $('#main').querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>{const n=b.dataset.an;change('Anrede '+n,d=>{const k=(d.kollegium||[]).find(z=>z.name===n);if(k)k.anrede=k.anrede==='Frau'?'Herr':k.anrede==='Herr'?'':'Frau'})});
