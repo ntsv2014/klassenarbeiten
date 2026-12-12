@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Klassenarbeiten">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Klassenarbeiten</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f4f2;--card:#fff;--fg:#1f2937;--hdr:#0f766e;--mute:#6b7280;--line:#e5e7eb;--acc:#0f766e;--ok:#16a34a;--warn:#dc2626;--btn2:#e5e7eb;--tab:#115e59;--tabfg:#ccfbf1;--soon:#fff7ed;--soonc:#ea580c}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1115;--card:#1b1f27;--fg:#e5e7eb;--hdr:#042f2e;--mute:#9ca3af;--line:#2d333d;--acc:#14b8a6;--btn2:#2d333d;--tab:#134e4a;--tabfg:#99f6e4;--soon:#2b1d12}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1115;--card:#1b1f27;--fg:#e5e7eb;--hdr:#042f2e;--mute:#9ca3af;--line:#2d333d;--acc:#14b8a6;--btn2:#2d333d;--tab:#134e4a;--tabfg:#99f6e4;--soon:#2b1d12}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+button,input,select,textarea{color:var(--fg);font-family:inherit}
+input,select,textarea{background:var(--card)}
+body{margin:0;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg);padding-bottom:env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:5;background:var(--hdr);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 8px 0}
+nav{display:flex;gap:3px;max-width:656px;margin:0 auto}
+nav button{flex:1;border:0;border-radius:9px 9px 0 0;padding:10px 6px;font-size:14.5px;font-weight:600;background:var(--tab);color:var(--tabfg);white-space:nowrap;touch-action:manipulation}
+nav button.on{background:var(--bg);color:var(--fg)}
+nav button.ico{flex:0 0 auto;padding:6px 12px}
+nav .n{display:inline-block;min-width:20px;margin-left:4px;padding:0 6px;border-radius:10px;background:var(--soonc);color:#fff;font-size:12px}
+main{padding:12px;max-width:680px;margin:0 auto 60px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:18px 4px 6px;display:flex;align-items:center;gap:6px}
+h2 .sp{flex:1}
+h2 button{border:0;background:none;color:var(--acc);font-weight:700;font-size:13px;text-transform:none;letter-spacing:0}
+.sec{background:var(--card);border-radius:12px;margin-bottom:6px;overflow:hidden}
+.item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.item:last-child{border-bottom:0}
+.item .t{flex:1;min-width:0}
+.item .t b{font-weight:600;word-break:break-word}
+.item.soon{background:var(--soon);border-left:5px solid var(--soonc)}
+.meta{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:12.5px;color:var(--mute);margin-top:2px}
+.meta .hot{color:var(--soonc);font-weight:700}
+.meta .ok{color:var(--ok);font-weight:600}
+.cd{flex:none;text-align:center;min-width:52px;border-radius:10px;padding:4px 6px;background:var(--btn2);font-size:12px;color:var(--mute);line-height:1.1}
+.cd b{display:block;font-size:20px;color:var(--fg)}
+.item.soon .cd{background:var(--soonc);color:#fff}.item.soon .cd b{color:#fff}
+.fach{display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer}
+.fach .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.fach .t{flex:1;min-width:0}.fach b{font-size:16.5px}
+.fach .chev{color:var(--mute);font-size:20px}
+.fbody{border-top:1px solid var(--line)}
+.fbody .item{padding-left:34px}
+.fbody .add{padding:8px 12px 10px 34px}
+.empty{color:var(--mute);font-size:14px;padding:10px 14px}
+.chip{display:inline-block;border-radius:6px;padding:0 6px;font-size:11.5px;font-weight:700;line-height:18px;background:var(--btn2);color:var(--mute)}
+.chip.g{background:var(--ok);color:#fff}.chip.o{background:var(--soonc);color:#fff}.chip.b{background:var(--acc);color:#fff}
+.btn{display:block;width:100%;border:0;border-radius:10px;padding:12px;font-size:16px;font-weight:600;background:var(--acc);color:#fff;margin-top:10px;cursor:pointer}
+.btn.sec{background:var(--btn2);color:var(--fg)}
+.btn.red{background:var(--warn)}
+.btn.sm{display:inline-block;width:auto;padding:8px 12px;font-size:14px;margin:0}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.setup{background:var(--card);border-radius:12px;padding:16px;margin-bottom:12px}
+.setup h3{margin-top:0}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
+.setup input,.setup select,dialog input,dialog select,dialog textarea{width:100%;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px}
+textarea{min-height:70px;resize:vertical}
+.hint{font-size:13px;color:var(--mute)}
+.err{color:var(--warn);margin-top:10px;white-space:pre-wrap;font-size:13px}
+dialog{border:0;border-radius:14px;padding:16px;width:min(95vw,520px);max-height:92dvh;background:var(--card);color:var(--fg)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.dhead{display:flex;align-items:center;gap:8px}.dhead h3{flex:1;margin:0;font-size:18px}
+.dhead button{border:0;background:var(--btn2);border-radius:8px;padding:6px 10px;font-size:15px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px}
+.ftype{margin-top:14px}
+.ftype h4{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);display:flex;align-items:center;gap:6px}
+.ftype h4 span{flex:1}
+.ftype h4 button{border:0;background:var(--btn2);border-radius:7px;padding:4px 8px;font-size:13px}
+.file{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.file .op{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--btn2);border-radius:10px;padding:9px 11px;font-size:14.5px;font-weight:600;text-align:left;cursor:pointer}
+.file .op span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.file .op small{font-weight:400;color:var(--mute);flex:none}
+.file .lock.on{background:var(--ok);border-color:var(--ok)}
+.file .del{flex:none;border:1px solid var(--line);background:var(--card);border-radius:10px;width:42px;height:40px;font-size:15px}
+.file audio{width:100%}
+.none{font-size:13.5px;color:var(--mute);padding:2px 2px 6px}
+.todo{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:15px}
+.todo input[type=checkbox]{width:20px;height:20px;margin:0;flex:none}
+.todo span{flex:1}.todo.done span{text-decoration:line-through;color:var(--mute)}
+.todo button{border:0;background:none;color:var(--mute);font-size:15px}
+.addrow{display:flex;gap:6px;margin-top:4px}.addrow input{flex:1;min-width:0}
+.addrow button{flex:none;border:0;border-radius:8px;padding:0 14px;background:var(--acc);color:#fff;font-size:18px}
+.stil{white-space:pre-wrap;font-size:14.5px;line-height:1.45;background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:6px}
+.box{background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:12px;font-size:14px}
+.fr{display:flex;gap:6px;align-items:center;margin-bottom:6px}.fr input{flex:1;min-width:0}.fr button{flex:none;border:0;background:none;font-size:17px;color:var(--mute)}
+.toast{pointer-events:none;position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:50;transition:opacity .3s;max-width:94vw;opacity:0}
+#imgView{padding:0;width:96vw;max-width:96vw;background:#000}
+#imgView img{display:block;max-width:100%;max-height:88dvh;margin:auto}
+#imgView button{position:absolute;top:8px;right:8px;border:0;border-radius:50%;width:36px;height:36px;font-size:18px;background:#fff9}
+.prog{font-size:13px;color:var(--acc);margin-top:6px}
+</style>
+</head>
+<body>
+<header><nav id="tabs"></nav></header>
+<main id="main"><div class="empty">Lade …</div></main>
+<dialog id="dlg"></dialog>
+<dialog id="imgView"><button onclick="this.parentNode.close()">✕</button><img alt=""></dialog>
+<input type="file" id="fPhoto" accept="image/*" multiple hidden>
+<input type="file" id="fCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fFile" multiple hidden>
+
+<script>
+"use strict";
+/* =====================================================================
+   Klassenarbeiten – Vorbereitung für Jette und Johannes
+   - App: öffentliches Repo „klassenarbeiten“ (GitHub Pages)
+   - Daten: privates Repo „klassenarbeiten-daten“ (daten.json + dateien/…)
+   - Anmeldung mit denselben Schlüsseln wie Einkaufsliste und To-do
+   - Dateien liegen nur während der Vorbereitung auf GitHub. Nach der Arbeit:
+     „Archivieren“ → Claude legt sie auf dem Lenovo ab
+     (C:\Users\i-mue\Claude\<Kind>\Klassenarbeiten\<Fach>\<Datum Thema>) und löscht sie hier.
+   ===================================================================== */
+const OWNER='ntsv2014', REPO='klassenarbeiten-daten', FILE='daten.json';
+const KINDER=['Jette','Johannes'], ELTERN=['Ingo','Barbara'];
+const EINKAUF={repo:'einkaufsliste-daten',path:'liste.json'};
+const LS='ka.cfg', THEME_KEY='ka.theme', VIEW_KEY='ka.view', OPEN_KEY='ka.offen';
+const TYPEN=[
+  ['material','Material & Arbeitsblätter','📄'],
+  ['uebung','Übungsarbeiten','✏️'],
+  ['audio','Hörtexte','🎧'],
+  ['loesung','Lösungen','🔑'],
+  ['arbeit','Geschriebene Klassenarbeit','📝']];
+const FARBEN={Deutsch:'#dc2626',Englisch:'#2563eb',Mathematik:'#16a34a',Französisch:'#9333ea',Latein:'#a16207',Spanisch:'#ea580c',Biologie:'#65a30d',Physik:'#0891b2',Chemie:'#db2777',Geschichte:'#92400e',Geographie:'#0d9488',PGW:'#4f46e5',Religion:'#7c3aed',Philosophie:'#7c3aed',Informatik:'#475569'};
+const STD_FAECHER=['Deutsch','Englisch','Mathematik','Französisch','Biologie','Physik','Geschichte','Geographie'];
+
+const $=s=>document.querySelector(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>ymd(new Date());
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const slug=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+function fmtDate(s){if(!s)return'ohne Datum';const d=new Date(s+'T00:00');return `${WD[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}.${d.getFullYear()!==new Date().getFullYear()?d.getFullYear():''}`}
+const daysTo=s=>s?Math.round((new Date(s+'T00:00')-new Date(today()+'T00:00'))/864e5):null;
+const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+const color=f=>FARBEN[f]||'#64748b';
+
+function applyTheme(t){
+  if(t==='light'||t==='dark') document.documentElement.dataset.theme=t; else delete document.documentElement.dataset.theme;
+}
+applyTheme(localStorage.getItem(THEME_KEY)||'auto');
+let toastT=null;
+function setStatus(t){
+  let el=$('#toast'); if(!el){el=document.createElement('div');el.id='toast';el.className='toast';document.body.appendChild(el)}
+  el.textContent=t; el.style.opacity=1; clearTimeout(toastT); toastT=setTimeout(()=>el.style.opacity=0,t.startsWith('⚠')?6000:2500);
+}
+
+/* ---------- Anmeldung (Schlüssel der Einkaufsliste / To-do-Liste) ---------- */
+let cfg=JSON.parse(localStorage.getItem(LS)||'null');
+if(!cfg){for(const k of ['todo.cfg','einkauf.cfg']){try{const e=JSON.parse(localStorage.getItem(k)||'null');if(e&&e.token){cfg={name:e.name,token:e.token,rolle:e.rolle};break}}catch{}}}
+
+/* ---------- GitHub ---------- */
+const b64dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')),c=>c.charCodeAt(0)));
+const bytesToB64=b=>{let r='';for(let i=0;i<b.length;i+=0x8000)r+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(r)};
+const b64enc=s=>bytesToB64(new TextEncoder().encode(s));
+const hdr=extra=>({Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json',...extra});
+const capi=(repo,path)=>`https://api.github.com/repos/${OWNER}/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
+const clean=v=>String(v||'').replace(/[^\x21-\x7e]/g,'');
+async function tokHash(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('')}
+
+const EMPTY=()=>({version:1,kinder:Object.fromEntries(KINDER.map(k=>[k,{faecher:STD_FAECHER.map(n=>({name:n,lehrer:''}))}])),lehrer:[],arbeiten:[]});
+let D=null, SHA=null;
+async function load(){
+  const r=await fetch(capi(REPO,FILE)+'?t='+Date.now(),{headers:hdr()});
+  if(r.status===404){D=EMPTY();SHA=null;if(!await save('Daten angelegt'))throw new Error('Repo „'+REPO+'“ nicht gefunden oder Schlüssel ohne Zugriff');return}
+  if(r.status===401) throw new Error('Schlüssel ungültig');
+  if(!r.ok) throw new Error('Fehler '+r.status+' beim Laden');
+  const j=await r.json(); SHA=j.sha; D=JSON.parse(b64dec(j.content));
+  D.kinder??={}; for(const k of KINDER) D.kinder[k]??={faecher:STD_FAECHER.map(n=>({name:n,lehrer:''}))};
+  D.lehrer??=[]; D.arbeiten??=[];
+}
+async function save(msg){
+  const body={message:msg+' ('+(me||'?')+')',content:b64enc(JSON.stringify(D,null,1))};
+  if(SHA) body.sha=SHA;
+  const r=await fetch(capi(REPO,FILE),{method:'PUT',headers:hdr(),body:JSON.stringify(body)});
+  if(r.status===409||r.status===422||r.status===404) return false;
+  if(!r.ok) throw new Error('Speichern fehlgeschlagen: '+r.status);
+  SHA=(await r.json()).content.sha; return true;
+}
+/* Änderung sofort anzeigen, dann speichern; bei Konflikt neu laden und Änderung erneut anwenden */
+const ops=[]; let worker=null, lastSave=0;
+function change(msg,fn){
+  return new Promise(res=>{
+    try{fn(D)}catch(e){console.error(e)}
+    rerender(); ops.push({msg,fn,res}); if(!worker) worker=work();
+  });
+}
+async function work(){
+  try{
+    while(ops.length){
+      const batch=ops.splice(0), msg=batch.length>1?batch.length+' Änderungen: '+batch.map(o=>o.msg).join('; ').slice(0,160):batch[0].msg;
+      let ok=false;
+      for(let i=0;i<6&&!ok;i++){
+        try{ok=await save(msg);if(!ok){await load();for(const o of [...batch,...ops])o.fn(D);rerender()}}
+        catch(e){if(i===5)throw e;await sleep(700*(i+1))}
+      }
+      if(!ok) throw new Error('Konflikt – bitte neu laden');
+      lastSave=Date.now(); batch.forEach(o=>o.res());
+    }
+  }catch(e){setStatus('⚠︎ '+e.message);ops.splice(0).forEach(o=>o.res());try{await load();rerender()}catch{}}
+  finally{worker=null}
+}
+async function putFile(path,bytes,msg){
+  const r=await fetch(capi(REPO,path),{method:'PUT',headers:hdr(),body:JSON.stringify({message:msg+' ('+me+')',content:bytesToB64(bytes)})});
+  if(!r.ok) throw new Error('Hochladen fehlgeschlagen ('+r.status+')');
+}
+async function getFile(path){
+  const r=await fetch(capi(REPO,path)+'?t='+Date.now(),{headers:hdr({Accept:'application/vnd.github.raw'})});
+  if(!r.ok) throw new Error('Datei nicht gefunden ('+r.status+')');
+  return await r.blob();
+}
+async function delFile(path){
+  const r=await fetch(capi(REPO,path)+'?t='+Date.now(),{headers:hdr()}); if(!r.ok) return;
+  const {sha}=await r.json();
+  await fetch(capi(REPO,path),{method:'DELETE',headers:hdr(),body:JSON.stringify({message:'Gelöscht: '+path+' ('+me+')',sha})});
+}
+async function shrink(file,max=2000){
+  const img=await createImageBitmap(file);
+  const k=Math.min(1,max/Math.max(img.width,img.height)), c=document.createElement('canvas');
+  c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.82));
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+/* ---------- Identität ---------- */
+let me=null, isAdmin=false, isParent=false;
+async function identify(){
+  if(!cfg.name||cfg.rolle===undefined){
+    try{
+      const h=await tokHash(cfg.token);
+      const r=await fetch(capi(EINKAUF.repo,EINKAUF.path)+'?t='+Date.now(),{headers:hdr()});
+      if(r.ok){const d=JSON.parse(b64dec((await r.json()).content));const e=d.geraete?.[h];if(e){cfg.name=e.name;cfg.rolle=e.rolle}}
+    }catch{}
+  }
+  if(!cfg.name) throw new Error('Name unbekannt – bitte unten eintragen');
+  me=cfg.name; isAdmin=cfg.rolle==='admin'; isParent=isAdmin||ELTERN.includes(me);
+}
+async function start(){await identify();await load();localStorage.setItem(LS,JSON.stringify(cfg))}
+async function refresh(){
+  if(worker||!cfg||!D||Date.now()-lastSave<5000) return;
+  try{await load();if(!$('#dlg').open&&!document.activeElement?.matches?.('input,textarea'))render()}catch(e){setStatus('⚠︎ '+e.message)}
+}
+
+/* ---------- Daten-Helfer ----------
+   Arbeit: {id, kind, fach, lehrer, datum, thema, status:'geplant'|'geschrieben'|'archivieren'|'archiviert',
+            note?, punkte?, notiz?, quelle?:'iserv'|'manuell', todos:[{id,text,done}],
+            dateien:[{id,typ,name,pfad,mime,groesse,von,am}], ordner?, ts} */
+const A=id=>D.arbeiten.find(a=>a.id===id);
+const L=name=>D.lehrer.find(l=>l.name===name);
+const faecherOf=k=>D.kinder[k]?.faecher||[];
+const lehrerFor=(k,f)=>faecherOf(k).find(x=>x.name===f)?.lehrer||'';
+function zustand(a){
+  if(a.status==='archiviert') return ['Archiviert',''];
+  if(a.status==='archivieren') return ['Wird archiviert','b'];
+  if(a.status==='geschrieben') return [a.note?'Note '+a.note:'Geschrieben','g'];
+  const d=daysTo(a.datum);
+  if(d===null) return ['Ohne Datum',''];
+  if(d<0) return ['Geschrieben? Note eintragen','o'];
+  return [d===0?'Heute':d===1?'Morgen':'in '+d+' Tagen',d<=7?'o':''];
+}
+const anstehend=k=>D.arbeiten.filter(a=>a.kind===k&&a.status==='geplant').sort((a,b)=>(a.datum||'9999').localeCompare(b.datum||'9999'));
+
+/* ---------- Oberfläche ---------- */
+let view=localStorage.getItem(VIEW_KEY)||null;
+const offen=new Set(JSON.parse(localStorage.getItem(OPEN_KEY)||'[]'));
+let dlgOpen=null;
+function rerender(){render();if(dlgOpen)dlgOpen()}
+function render(){
+  if(!D) return;
+  if(!view||!(KINDER.includes(view)||view==='lehrer'||view==='set')) view=KINDER.includes(me)?me:KINDER[0];
+  const n=k=>anstehend(k).filter(a=>{const d=daysTo(a.datum);return d!==null&&d>=0&&d<=7}).length;
+  $('#tabs').innerHTML=KINDER.map(k=>`<button class="${view===k?'on':''}" data-v="${k}">${k}${n(k)?`<span class="n">${n(k)}</span>`:''}</button>`).join('')
+    +`<button class="${view==='lehrer'?'on':''}" data-v="lehrer">Lehrkräfte</button><button class="ico ${view==='set'?'on':''}" data-v="set" aria-label="Einstellungen">⚙︎</button>`;
+  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{view=b.dataset.v;localStorage.setItem(VIEW_KEY,view);render();scrollTo(0,0)});
+  if(view==='lehrer') return renderLehrer();
+  if(view==='set') return renderSettings();
+  renderKind(view);
+}
+function arbeitItem(a,showFach=true){
+  const [z,c]=zustand(a), d=daysTo(a.datum), soon=a.status==='geplant'&&d!==null&&d>=0&&d<=7;
+  const nf=(a.dateien||[]).length, nt=(a.todos||[]).filter(t=>!t.done).length;
+  const cd=a.status==='geplant'&&d!==null&&d>=0?`<div class="cd"><b>${d}</b>${d===1?'Tag':'Tage'}</div>`:'';
+  return `<div class="item ${soon?'soon':''}" data-a="${a.id}">${cd}<div class="t">
+    <b>${showFach?esc(a.fach)+': ':''}${esc(a.thema||'Klassenarbeit')}</b>
+    <div class="meta"><span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(a.lehrer)}</span>`:''}${cd?'':`<span class="chip ${c}">${esc(z)}</span>`}${nf?`<span>📎 ${nf}</span>`:''}${nt?`<span>☐ ${nt}</span>`:''}</div></div></div>`;
+}
+function renderKind(k){
+  const next=anstehend(k);
+  const fs=faecherOf(k);
+  let h=`<h2><span class="sp">Nächste Klassenarbeiten</span><button id="bNew">+ Neue Arbeit</button></h2>
+    <div class="sec">${next.length?next.map(a=>arbeitItem(a)).join(''):'<div class="empty">Keine Arbeit geplant.</div>'}</div>
+    <h2><span class="sp">Fächer</span></h2>`;
+  for(const f of fs){
+    const key=k+'|'+f.name, open=offen.has(key);
+    const all=D.arbeiten.filter(a=>a.kind===k&&a.fach===f.name).sort((a,b)=>(b.datum||'').localeCompare(a.datum||''));
+    const nx=all.filter(a=>a.status==='geplant').sort((a,b)=>(a.datum||'9999').localeCompare(b.datum||'9999'))[0];
+    const noten=all.filter(a=>a.note).map(a=>a.note);
+    h+=`<div class="sec"><div class="fach" data-f="${esc(key)}"><span class="dot" style="background:${color(f.name)}"></span><div class="t"><b>${esc(f.name)}</b>
+      <div class="meta">${f.lehrer?`<span>${esc(f.lehrer)}</span>`:'<span>Lehrkraft fehlt</span>'}${nx?`<span class="hot">nächste: ${fmtDate(nx.datum)}</span>`:''}<span>${all.length} ${all.length===1?'Arbeit':'Arbeiten'}</span>${noten.length?`<span>Noten: ${noten.map(esc).join(', ')}</span>`:''}</div></div><span class="chev">${open?'▴':'▾'}</span></div>
+      ${open?`<div class="fbody">${all.map(a=>arbeitItem(a,false)).join('')||'<div class="empty" style="padding-left:34px">Noch keine Arbeiten.</div>'}
+        <div class="add"><button class="btn sm" data-new="${esc(f.name)}">+ Arbeit in ${esc(f.name)}</button></div></div>`:''}</div>`;
+  }
+  $('#main').innerHTML=h;
+  $('#bNew').onclick=()=>editArbeit(null,k);
+  $('#main').querySelectorAll('[data-a]').forEach(e=>e.onclick=()=>openArbeit(e.dataset.a));
+  $('#main').querySelectorAll('[data-f]').forEach(e=>e.onclick=()=>{const x=e.dataset.f;offen.has(x)?offen.delete(x):offen.add(x);localStorage.setItem(OPEN_KEY,JSON.stringify([...offen]));render()});
+  $('#main').querySelectorAll('[data-new]').forEach(e=>e.onclick=()=>editArbeit(null,k,e.dataset.new));
+}
+
+/* ---------- Arbeit anlegen / bearbeiten ---------- */
+function editArbeit(id,kind,fach){
+  const a=id?A(id):{kind,fach:fach||faecherOf(kind)[0]?.name||'',datum:'',thema:'',lehrer:''};
+  const dlg=$('#dlg'); dlgOpen=null;
+  const fs=faecherOf(a.kind).map(f=>f.name); if(a.fach&&!fs.includes(a.fach)) fs.push(a.fach);
+  dlg.innerHTML=`<div class="dhead"><h3>${id?'Arbeit bearbeiten':'Neue Klassenarbeit – '+esc(a.kind)}</h3><button id="x">✕</button></div>
+    <div class="grid2"><div><label>Fach</label><select id="eF">${fs.map(f=>`<option ${f===a.fach?'selected':''}>${esc(f)}</option>`).join('')}</select></div>
+    <div><label>Datum</label><input id="eD" type="date" value="${esc(a.datum||'')}"></div></div>
+    <label>Thema</label><input id="eT" value="${esc(a.thema||'')}" placeholder="z. B. Conditional sentences, City vs. country">
+    <label>Lehrkraft</label><input id="eL" list="lehrerList" value="${esc(a.lehrer||lehrerFor(a.kind,a.fach))}" placeholder="Name der Lehrkraft">
+    <datalist id="lehrerList">${D.lehrer.map(l=>`<option value="${esc(l.name)}">`).join('')}</datalist>
+    <button class="btn" id="eOk">${id?'Speichern':'Anlegen'}</button>
+    ${id&&(isParent||a.von===me)?'<button class="btn red" id="eDel">Arbeit löschen</button>':''}`;
+  dlg.showModal();
+  $('#x').onclick=()=>dlg.close();
+  $('#eF').onchange=()=>{if(!$('#eL').value||!id)$('#eL').value=lehrerFor(a.kind,$('#eF').value)};
+  $('#eOk').onclick=async()=>{
+    const v={fach:$('#eF').value,datum:$('#eD').value,thema:$('#eT').value.trim(),lehrer:$('#eL').value.trim()};
+    dlg.close();
+    if(v.lehrer) ensureLehrer(v.lehrer,v.fach,a.kind);
+    if(id){await change('✎ '+v.fach+' '+v.datum,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x)Object.assign(x,v,{ts:Date.now()})})}
+    else{const n={id:uid(),kind:a.kind,...v,status:'geplant',quelle:'manuell',todos:[],dateien:[],von:me,am:today(),ts:Date.now()};
+      await change('+ Arbeit '+a.kind+' '+v.fach+' '+v.datum,d=>{if(!d.arbeiten.some(z=>z.id===n.id))d.arbeiten.push({...n})});openArbeit(n.id)}
+  };
+  $('#eDel')&&($('#eDel').onclick=async()=>{
+    if(!confirm('Arbeit mit allen Dateien löschen?'))return; dlg.close();
+    for(const f of a.dateien||[]) await delFile(f.pfad).catch(()=>{});
+    await change('− Arbeit '+a.fach+' '+a.datum,d=>{d.arbeiten=d.arbeiten.filter(z=>z.id!==id)});
+  });
+}
+function ensureLehrer(name,fach,kind){
+  const l=L(name);
+  if(!l||!l.faecher?.includes(fach)||!l.kinder?.includes(kind)) change('Lehrkraft '+name,d=>{
+    let x=d.lehrer.find(z=>z.name===name); if(!x){x={id:uid(),name,faecher:[],kinder:[],stil:''};d.lehrer.push(x)}
+    x.faecher??=[];x.kinder??=[]; if(!x.faecher.includes(fach))x.faecher.push(fach); if(!x.kinder.includes(kind))x.kinder.push(kind);
+  });
+  if(!lehrerFor(kind,fach)) change('Lehrkraft für '+fach,d=>{const f=d.kinder[kind].faecher.find(z=>z.name===fach);if(f&&!f.lehrer)f.lehrer=name});
+}
+
+/* ---------- Arbeit ansehen ---------- */
+let upTarget=null;
+function openArbeit(id){
+  const dlg=$('#dlg');
+  const draw=()=>{
+    const a=A(id); if(!a){dlg.close();return}
+    const [z,c]=zustand(a), l=L(a.lehrer);
+    /* Lösungen: Eltern sehen alle und schalten sie einzeln für die Kinder frei; Kinder sehen nur freigeschaltete */
+    const sichtbar=f=>f.typ!=='loesung'||isParent||f.frei;
+    const typen=TYPEN.filter(([t])=>t!=='loesung'||isParent||(a.dateien||[]).some(f=>f.typ==='loesung'&&f.frei));
+    const fileRow=f=>`<div class="file"><button class="op" data-open="${f.id}"><span>${esc(f.name)}</span><small>${kb(f.groesse||0)}</small></button>${f.typ==='loesung'&&isParent?`<button class="del lock ${f.frei?'on':''}" data-frei="${f.id}" aria-label="${f.frei?'Für Kinder sperren':'Für Kinder freischalten'}" title="${f.frei?'Für die Kinder freigeschaltet – tippen zum Sperren':'Für die Kinder gesperrt – tippen zum Freischalten'}">${f.frei?'🔓':'🔒'}</button>`:''}${isParent||f.von===me?`<button class="del" data-del="${f.id}" aria-label="Löschen">🗑</button>`:''}</div><div id="pl-${f.id}"></div>`;
+    dlg.innerHTML=`<div class="dhead"><h3>${esc(a.fach)}: ${esc(a.thema||'Klassenarbeit')}</h3><button id="ed">✎</button><button id="x">✕</button></div>
+      <div class="meta" style="font-size:14px;margin-top:4px"><span>${esc(a.kind)}</span><span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(a.lehrer)}</span>`:''}<span class="chip ${c}">${esc(z)}</span>${a.quelle==='iserv'?'<span>aus IServ</span>':''}</div>
+      ${l?.stil?`<div class="box"><b>Stil von ${esc(l.name)}:</b> <span class="hint">${esc(l.stil.split('\n')[0].slice(0,160))}${l.stil.length>160||l.stil.includes('\n')?' …':''}</span></div>`:''}
+      ${a.status==='archiviert'?`<div class="box">📁 Archiviert auf dem Lenovo${a.ordner?':<br><code>'+esc(a.ordner)+'</code>':''}</div>`:''}
+      ${a.status!=='archiviert'?typen.map(([t,label,ic])=>{const fs=(a.dateien||[]).filter(f=>f.typ===t&&sichtbar(f));
+        const lo=t==='loesung', nFrei=fs.filter(f=>f.frei).length;
+        const head=lo&&!isParent?'':`<button data-up="${t}">+ Hinzufügen</button>`;
+        const alle=lo&&isParent&&fs.length>1?`<button data-alle="${nFrei===fs.length?'0':'1'}">${nFrei===fs.length?'Alle sperren':'Alle freischalten'}</button>`:'';
+        const info=lo&&isParent&&fs.length?`<div class="none">🔓 = für ${esc(a.kind)} sichtbar · 🔒 = nur für Eltern (${nFrei} von ${fs.length} freigeschaltet)</div>`:'';
+        return `<div class="ftype"><h4><span>${ic} ${label}</span>${alle}${head}</h4>${fs.map(fileRow).join('')||'<div class="none">Noch nichts.</div>'}${info}</div>`}).join(''):''}
+      <div class="prog" id="prog"></div>
+      ${a.status==='geplant'||a.status==='geschrieben'?`<div class="ftype"><h4><span>☐ Vorbereitung</span></h4>
+        ${(a.todos||[]).map(t=>`<div class="todo ${t.done?'done':''}"><input type="checkbox" data-td="${t.id}" ${t.done?'checked':''}><span>${esc(t.text)}</span><button data-tdx="${t.id}">✕</button></div>`).join('')}
+        <div class="addrow"><input id="tdNew" placeholder="z. B. Vokabeln S. 38 lernen"><button id="tdAdd">+</button></div></div>`:''}
+      ${a.status==='geplant'||a.status==='geschrieben'?`<div class="ftype"><h4><span>Nach der Arbeit</span></h4>
+        <div class="grid2"><div><label>Note</label><input id="aN" value="${esc(a.note||'')}" placeholder="z. B. 2-"></div><div><label>Punkte</label><input id="aP" value="${esc(a.punkte||'')}" placeholder="z. B. 55/64"></div></div>
+        <label>Notiz (was lief gut, was nicht?)</label><textarea id="aNo">${esc(a.notiz||'')}</textarea>
+        <button class="btn sec" id="aSave">Ergebnis speichern</button>
+        ${isParent?`<button class="btn" id="aArch">📁 Archivieren (auf den Lenovo, hier löschen)</button>`:''}</div>`:''}
+      ${a.status==='archivieren'?`<div class="box">⏳ Wartet auf Archivierung: Claude legt die Dateien unter <code>C:\\Users\\i-mue\\Claude\\${esc(a.kind)}\\Klassenarbeiten\\${esc(a.fach)}</code> ab und löscht sie danach hier.${isParent?'<button class="btn sec" id="aUnArch">Archivierung zurücknehmen</button>':''}</div>`:''}`;
+    $('#x').onclick=()=>dlg.close();
+    $('#ed').onclick=()=>editArbeit(id);
+    dlg.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>chooseUpload(id,b.dataset.up));
+    dlg.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openFile(a,b.dataset.open));
+    dlg.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const f=a.dateien.find(x=>x.id===b.dataset.del);if(!f||!confirm('„'+f.name+'“ löschen?'))return;
+      await delFile(f.pfad).catch(()=>{});await change('− '+f.name,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x)x.dateien=x.dateien.filter(y=>y.id!==f.id)})});
+    dlg.querySelectorAll('[data-frei]').forEach(b=>b.onclick=()=>{const f=a.dateien.find(x=>x.id===b.dataset.frei);if(!f)return;const v=!f.frei;
+      change((v?'🔓 ':'🔒 ')+f.name,d=>{const y=d.arbeiten.find(z=>z.id===id)?.dateien.find(q=>q.id===f.id);if(y){y.frei=v;y.freiVon=me;y.freiAm=today()}});setStatus(v?'Für '+a.kind+' freigeschaltet':'Für '+a.kind+' gesperrt')});
+    dlg.querySelectorAll('[data-alle]').forEach(b=>b.onclick=()=>{const v=b.dataset.alle==='1';
+      change((v?'🔓 alle Lösungen ':'🔒 alle Lösungen ')+a.fach,d=>{for(const y of d.arbeiten.find(z=>z.id===id)?.dateien||[])if(y.typ==='loesung'){y.frei=v;y.freiVon=me;y.freiAm=today()}});setStatus(v?'Alle Lösungen freigeschaltet':'Alle Lösungen gesperrt')});
+    dlg.querySelectorAll('[data-td]').forEach(b=>b.onchange=()=>change('☐ '+a.fach,d=>{const t=d.arbeiten.find(z=>z.id===id)?.todos.find(y=>y.id===b.dataset.td);if(t)t.done=b.checked}));
+    dlg.querySelectorAll('[data-tdx]').forEach(b=>b.onclick=()=>change('− Aufgabe',d=>{const x=d.arbeiten.find(z=>z.id===id);if(x)x.todos=x.todos.filter(y=>y.id!==b.dataset.tdx)}));
+    const addTd=()=>{const v=$('#tdNew').value.trim();if(!v)return;const t={id:uid(),text:v,done:false};change('+ '+v,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x){x.todos??=[];x.todos.push(t)}})};
+    $('#tdAdd')&&($('#tdAdd').onclick=addTd);$('#tdNew')&&($('#tdNew').onkeydown=e=>{if(e.key==='Enter')addTd()});
+    $('#aSave')&&($('#aSave').onclick=()=>{const v={note:$('#aN').value.trim(),punkte:$('#aP').value.trim(),notiz:$('#aNo').value.trim()};
+      change('Ergebnis '+a.fach,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x){Object.assign(x,v);if(v.note&&x.status==='geplant')x.status='geschrieben'}});setStatus('Gespeichert')});
+    $('#aArch')&&($('#aArch').onclick=()=>{if(!confirm('Zum Archivieren vormerken? Claude legt die Dateien auf dem Lenovo ab und löscht sie danach hier.'))return;
+      change('Archivieren: '+a.kind+' '+a.fach+' '+a.datum,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x){x.status='archivieren';x.archivierenAm=today()}})});
+    $('#aUnArch')&&($('#aUnArch').onclick=()=>change('Archivierung zurück',d=>{const x=d.arbeiten.find(z=>z.id===id);if(x)x.status=x.note?'geschrieben':'geplant'}));
+  };
+  dlgOpen=()=>{if(dlg.open)draw()};
+  dlg.onclose=()=>{dlgOpen=null};
+  draw(); if(!dlg.open) dlg.showModal();
+}
+function chooseUpload(id,typ){
+  upTarget={id,typ};
+  const dlg=$('#dlg');
+  const m=document.createElement('div');
+  m.className='box'; m.innerHTML=`<b>${TYPEN.find(t=>t[0]===typ)[1]} hinzufügen</b><div class="row" style="margin-top:8px"><button class="btn sm" id="uCam">📷 Foto aufnehmen</button><button class="btn sm" id="uPic">🖼 Bilder</button><button class="btn sm" id="uFile">📎 Datei</button></div>`;
+  $('#prog').replaceWith(m); m.insertAdjacentHTML('afterend','<div class="prog" id="prog"></div>');
+  $('#uCam').onclick=()=>$('#fCam').click(); $('#uPic').onclick=()=>$('#fPhoto').click(); $('#uFile').onclick=()=>$('#fFile').click();
+}
+async function uploadFiles(files){
+  if(!upTarget||!files.length) return;
+  const {id,typ}=upTarget, a=A(id); if(!a) return;
+  const prog=t=>{const p=$('#prog');if(p)p.textContent=t};
+  let i=0;
+  for(const file of files){
+    i++; prog(`Lade hoch … ${i}/${files.length}`);
+    try{
+      let bytes,name=file.name||'foto.jpg',mime=file.type||'';
+      if(mime.startsWith('image/')&&!/gif|svg/.test(mime)){bytes=await shrink(file);name=name.replace(/\.[^.]+$/,'')+'.jpg';mime='image/jpeg'}
+      else{if(file.size>20*1048576){setStatus('⚠︎ '+name+' ist größer als 20 MB');continue}bytes=new Uint8Array(await file.arrayBuffer())}
+      const fid=uid(), pfad=`dateien/${slug(a.kind)}/${a.id}/${typ}-${fid}-${slug(name.replace(/\.[^.]+$/,''))}${(name.match(/\.[^.]+$/)||[''])[0].toLowerCase()}`;
+      await putFile(pfad,bytes,'Datei: '+name);
+      const f={id:fid,typ,name,pfad,mime,groesse:bytes.length,von:me,am:today()};
+      await change('+ '+name,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x){x.dateien??=[];if(!x.dateien.some(y=>y.id===fid))x.dateien.push(f)}});
+    }catch(e){setStatus('⚠︎ '+e.message)}
+  }
+  prog(''); setStatus(files.length>1?files.length+' Dateien hochgeladen':'Hochgeladen');
+}
+['#fPhoto','#fCam','#fFile'].forEach(s=>$(s).onchange=e=>{const fs=[...e.target.files];e.target.value='';uploadFiles(fs)});
+async function openFile(a,fid){
+  const f=a.dateien.find(x=>x.id===fid); if(!f) return;
+  setStatus('Öffne …');
+  try{
+    const blob=await getFile(f.pfad), typ=f.mime||blob.type, url=URL.createObjectURL(typ?new Blob([blob],{type:typ}):blob);
+    if(typ.startsWith('image/')){const v=$('#imgView');v.querySelector('img').src=url;v.showModal();return}
+    if(typ.startsWith('audio/')||/\.(mp3|m4a|wav)$/i.test(f.name)){const p=$('#pl-'+fid);if(p)p.innerHTML=`<audio controls autoplay src="${url}"></audio>`;return}
+    const w=window.open(url,'_blank');
+    if(!w){const l=document.createElement('a');l.href=url;l.download=f.name;l.click()}
+  }catch(e){setStatus('⚠︎ '+e.message)}
+}
+
+/* ---------- Lehrkräfte ---------- */
+function renderLehrer(){
+  const ls=[...D.lehrer].sort((a,b)=>a.name.localeCompare(b.name));
+  $('#main').innerHTML=`<h2><span class="sp">Lehrkräfte</span>${isParent?'<button id="lNew">+ Lehrkraft</button>':''}</h2>
+    <div class="sec">${ls.map(l=>{const n=D.arbeiten.filter(a=>a.lehrer===l.name).length;
+      return `<div class="item" data-l="${esc(l.name)}"><div class="t"><b>${esc(l.name)}</b><div class="meta"><span>${esc((l.faecher||[]).join(', '))}</span><span>${esc((l.kinder||[]).join(', '))}</span><span>${n} ${n===1?'Arbeit':'Arbeiten'}</span>${l.stil?'<span class="ok">Stil beschrieben</span>':''}</div></div></div>`}).join('')||'<div class="empty">Noch keine Lehrkräfte. Sie entstehen beim Anlegen einer Arbeit.</div>'}</div>
+    <p class="hint" style="margin:10px 4px">Den Stil jeder Lehrkraft (Aufgabentypen, Punkte, Notenschlüssel) ergänzt Claude, sobald eine geschriebene Klassenarbeit hochgeladen ist. Daran orientieren sich die Übungsarbeiten.</p>`;
+  $('#main').querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>openLehrer(e.dataset.l));
+  $('#lNew')&&($('#lNew').onclick=()=>{const n=prompt('Name der Lehrkraft (z. B. Frau Mersi):');if(n&&n.trim()&&!L(n.trim()))change('+ Lehrkraft '+n,d=>d.lehrer.push({id:uid(),name:n.trim(),faecher:[],kinder:[],stil:''}))});
+}
+function openLehrer(name){
+  const l=L(name); if(!l) return; const dlg=$('#dlg'); dlgOpen=null;
+  const as=D.arbeiten.filter(a=>a.lehrer===name).sort((a,b)=>(b.datum||'').localeCompare(a.datum||''));
+  dlg.innerHTML=`<div class="dhead"><h3>${esc(l.name)}</h3><button id="x">✕</button></div>
+    <div class="meta" style="font-size:14px"><span>${esc((l.faecher||[]).join(', '))}</span><span>${esc((l.kinder||[]).join(', '))}</span></div>
+    <label>Stil der Klassenarbeiten</label>
+    ${isParent?`<textarea id="lS" style="min-height:180px" placeholder="Aufbau, Aufgabentypen, Punkte je Aufgabe, Notenschlüssel, typische Formulierungen …">${esc(l.stil||'')}</textarea><button class="btn" id="lOk">Speichern</button>`:`<div class="stil">${esc(l.stil||'Noch nicht beschrieben.')}</div>`}
+    <label style="margin-top:14px">Arbeiten</label>
+    <div class="sec" style="background:var(--bg)">${as.map(a=>arbeitItem(a)).join('')||'<div class="empty">Keine.</div>'}</div>
+    ${isParent?'<button class="btn red" id="lDel">Lehrkraft entfernen</button>':''}`;
+  dlg.showModal();
+  $('#x').onclick=()=>dlg.close();
+  dlg.querySelectorAll('[data-a]').forEach(e=>e.onclick=()=>openArbeit(e.dataset.a));
+  $('#lOk')&&($('#lOk').onclick=()=>{const v=$('#lS').value;dlg.close();change('Stil '+name,d=>{const x=d.lehrer.find(z=>z.name===name);if(x)x.stil=v})});
+  $('#lDel')&&($('#lDel').onclick=()=>{if(!confirm(name+' entfernen? Die Arbeiten bleiben.'))return;dlg.close();change('− Lehrkraft '+name,d=>{d.lehrer=d.lehrer.filter(z=>z.name!==name)})});
+}
+
+/* ---------- Einstellungen ---------- */
+function renderSettings(errText){
+  const inApp=!!(D&&me);
+  if(!inApp) $('#tabs').innerHTML='';
+  let h='';
+  if(!inApp){
+    h+=`<div class="setup"><h3>📝 Klassenarbeiten</h3>
+      <p class="hint" style="margin-top:0">Einladungslink einfügen – derselbe Schlüssel wie bei Einkaufsliste und To-do.</p>
+      <button class="btn" id="sPaste">📋 Einladungslink einfügen</button>
+      <input id="sInv" placeholder="…oder Link hier hineinkopieren" autocomplete="off" autocapitalize="off" style="margin-top:8px">
+      <div class="err" id="sInvErr"></div></div>
+      <div class="setup"><h3>Ohne Einladung</h3>
+      <label>Dein Name</label><input id="sName" value="${esc(cfg?.name||'')}" placeholder="z. B. Jette">
+      <label>Schlüssel</label><input id="sToken" type="password" autocapitalize="off" placeholder="github_pat_…">
+      <button class="btn" id="sGo">Verbinden</button><div class="err" id="sErr">${esc(errText||'')}</div></div>`;
+  }else{
+    if(isParent) for(const k of KINDER) h+=`<div class="setup"><h3>Fächer & Lehrkräfte – ${k}</h3>
+      ${faecherOf(k).map((f,i)=>`<div class="fr"><input data-fk="${k}" data-fi="${i}" data-ff="name" value="${esc(f.name)}"><input data-fk="${k}" data-fi="${i}" data-ff="lehrer" value="${esc(f.lehrer)}" placeholder="Lehrkraft" list="lehrerList2"><button data-fx="${k}|${i}" aria-label="Entfernen">✕</button></div>`).join('')}
+      <button class="btn sec sm" data-fadd="${k}">+ Fach</button></div>`;
+    h+=`<datalist id="lehrerList2">${D.lehrer.map(l=>`<option value="${esc(l.name)}">`).join('')}</datalist>
+      <div class="setup"><h3>Termine aus IServ</h3><p class="hint" style="margin:0">Die Verbindung zum IServ-Konto richten wir bei der Einrichtung ein. Bis dahin Termine mit „+ Neue Arbeit“ eintragen.</p></div>
+      <div class="setup"><h3>Dieses Gerät</h3><p style="margin:0 0 6px">Angemeldet als <b>${esc(me)}</b>${isAdmin?' (Administrator)':isParent?' (Eltern)':''}</p>
+      <button class="btn sec" id="sTheme">${{auto:'🌗 Design: Automatisch',light:'☀️ Design: Hell',dark:'🌙 Design: Dunkel'}[localStorage.getItem(THEME_KEY)||'auto']}</button>
+      <button class="btn sec" id="sReload">↻ Neu laden</button>
+      <button class="btn sec" id="sOut">Abmelden</button><div class="err">${esc(errText||'')}</div></div>`;
+  }
+  $('#main').innerHTML=h;
+  const connect=async c=>{cfg=c;try{await start();view=null;render();setStatus('Willkommen, '+me+'!')}catch(e){cfg=null;D=null;me=null;renderSettings(e.message)}};
+  $('#sGo')&&($('#sGo').onclick=()=>{const t=clean($('#sToken').value);if(!t){$('#sErr').textContent='Bitte Schlüssel eintragen';return}connect({name:$('#sName').value.trim()||undefined,token:t})});
+  const tryInv=str=>{const c=parseInvite(str);if(!c){$('#sInvErr').textContent=str?'Das ist kein gültiger Einladungslink.':'';return}$('#sInvErr').textContent='Verbinde …';connect(c)};
+  $('#sPaste')&&($('#sPaste').onclick=async()=>{try{tryInv(await navigator.clipboard.readText())}catch{$('#sInvErr').textContent='Kein Zugriff auf die Zwischenablage – bitte den Link unten hineinkopieren.'}});
+  $('#sInv')&&($('#sInv').oninput=()=>tryInv($('#sInv').value.trim()));
+  $('#sOut')&&($('#sOut').onclick=()=>{if(!confirm('Wirklich abmelden?'))return;localStorage.removeItem(LS);cfg=null;D=null;me=null;renderSettings()});
+  $('#sTheme')&&($('#sTheme').onclick=()=>{const n={auto:'light',light:'dark',dark:'auto'}[localStorage.getItem(THEME_KEY)||'auto'];localStorage.setItem(THEME_KEY,n);applyTheme(n);render()});
+  $('#sReload')&&($('#sReload').onclick=async()=>{await load();render();setStatus('Aktualisiert')});
+  $('#main').querySelectorAll('[data-fk]').forEach(inp=>inp.onchange=()=>{const k=inp.dataset.fk,i=+inp.dataset.fi,ff=inp.dataset.ff,v=inp.value.trim();
+    change('Fach '+k,d=>{const f=d.kinder[k].faecher[i];if(f)f[ff]=v}); if(ff==='lehrer'&&v) ensureLehrer(v,faecherOf(k)[i]?.name,k)});
+  $('#main').querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{const [k,i]=b.dataset.fx.split('|');if(confirm('Fach entfernen? Arbeiten bleiben erhalten.'))change('− Fach '+k,d=>d.kinder[k].faecher.splice(+i,1))});
+  $('#main').querySelectorAll('[data-fadd]').forEach(b=>b.onclick=()=>{const n=prompt('Neues Fach:');if(n&&n.trim())change('+ Fach '+n,d=>d.kinder[b.dataset.fadd].faecher.push({name:n.trim(),lehrer:''}))});
+}
+function parseInvite(str){
+  const m=String(str||'').match(/invite=([A-Za-z0-9+/=_-]+)/); if(!m) return null;
+  try{const v=JSON.parse(decodeURIComponent(escape(atob(m[1]))));return v.t?{name:v.n,token:v.t}:null}catch{return null}
+}
+
+/* ---------- Start ---------- */
+addEventListener('error',e=>setStatus('⚠︎ Fehler: '+(e.message||e.error)));
+addEventListener('unhandledrejection',e=>setStatus('⚠︎ Fehler: '+(e.reason?.message||e.reason)));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+(async()=>{
+  const m=location.hash.match(/invite=([^&]+)/);
+  if(m){const c=parseInvite(location.href);history.replaceState(null,'',location.pathname+location.search);if(c)cfg=c}
+  if(!cfg) return renderSettings();
+  try{await start();render()}
+  catch(e){D=null;me=null;renderSettings('⚠︎ '+e.message)}
+})();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
