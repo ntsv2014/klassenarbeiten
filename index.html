@@ -131,6 +131,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .ib{display:inline-flex;align-items:center;justify-content:center}
 .zbar{position:fixed;left:0;right:0;bottom:0;height:env(safe-area-inset-bottom);background:var(--hdr);z-index:6}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .zbar{display:none}}:root[data-theme=dark] .zbar{display:none}
+.rad.sp{display:flex;align-items:flex-start;gap:8px}.rad.sp span{flex:1}.rad.sp .x{border:0;background:none;color:var(--mute);font-size:15px;padding:0 4px}
 .pnav{color:var(--mute);font-size:16px;letter-spacing:6px}
 .std{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid var(--line)}.std:last-child{border-bottom:0}
 .std .zt{min-width:44px;color:var(--mute);font-variant-numeric:tabular-nums;font-size:14px}.std .sf{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
@@ -544,7 +545,8 @@ function lehrerOptionen(fach,sel){
 }
 const themenOf=a=>{const m=(a.items||[]).map(s=>s.trim()).filter(Boolean), an=(a.analyse?.items||[]).filter(x=>!m.some(y=>y.toLowerCase()===x.toLowerCase()));
   const r=[...m,...an];return r.length?r:String(a.thema||'').split(/\s*[,;]\s*/).map(s=>s.trim()).filter(Boolean)};
-const typenOf=a=>[...new Set([...(a.aufgabentypen||[]),...(a.analyse?.aufgabentypen||[])])];
+const typenOf=a=>a.typenFest?[...(a.aufgabentypen||[])]:[...new Set([...(a.aufgabentypen||[]),...(a.analyse?.aufgabentypen||[])])];
+const schwerpunkteOf=a=>themenOf(a).filter(t=>!(a.abgewaehlt||[]).includes(t));
 function editArbeit(id,kind,fach){
   const a=id?A(id):{kind,fach:fach||'',datum:'',thema:'',lehrer:'',items:[]};
   const dlg=$('#dlg'); dlgOpen=null;
@@ -641,6 +643,18 @@ function openArbeit(id){
         +(chk.length?`<button class="chk on" id="chkView">${ICO.check}<span>Checkliste</span></button>`
           :`<button class="chk" data-up="checkliste" data-q="file">${ICO.check}<span>Checkliste</span></button>`)
         +`<div class="tb">${stoff.filter(f=>f.typ!=='checkliste').map(stRow).join('')||'<div class="none">Noch nichts hochgeladen. Auch die zurückgegebene Klausur kommt hierher.</div>'}</div>`);
+      /* 1b. Inhalte & Schwerpunkte (aus der Analyse der Stoffsammlung) */
+      if(stoff.length||themenOf(a).length){
+        const th=themenOf(a), eig=(a.items||[]), ab=a.abgewaehlt||[], tt=typenOf(a), lauf=auf.some(x=>['stoff','auswertung','inhalte'].includes(x.art));
+        h+=card('inh','🎯 Inhalte & Schwerpunkte',
+          (lauf?'<div class="hint" style="margin-bottom:6px">⏳ Claude analysiert die Stoffsammlung …</div>':a.analyse?.am?`<div class="hint" style="margin-bottom:6px">Analyse der Stoffsammlung vom ${fmtDate(a.analyse.am)}${files.some(f=>f.typ==='checkliste')?' · nach der Checkliste der Lehrkraft':''}</div>`:'')
+          +(th.length?th.map(t=>`<label class="rad sp"><input type="checkbox" data-sp="${esc(t)}" ${ab.includes(t)?'':'checked'}><span>${esc(t)}${eig.includes(t)?' <small class="hint">· eigene</small>':''}</span>${eig.includes(t)?`<button class="x" data-spx="${esc(t)}" title="Entfernen">✕</button>`:''}</label>`).join(''):'<div class="none">Noch keine Inhalte – die Analyse läuft nach dem Hochladen.</div>')
+          +`<div class="addrow"><input id="spNeu" placeholder="Eigenen Punkt ergänzen"><button id="spAdd">+</button></div>
+          <label style="margin-top:10px">Aufgabentypen</label><div class="chips">${AUFGABENTYPEN.map(t=>`<label class="ck"><input type="checkbox" data-typ="${esc(t)}" ${tt.includes(t)?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div>
+          ${a.analyse?.hinweis?`<div class="hint" style="margin-top:6px">${esc(a.analyse.hinweis)}</div>`:''}
+          <div class="hint" style="margin-top:6px">Angehakt = Schwerpunkt für neue Übungen. Eigene Punkte bleiben bei jeder neuen Analyse erhalten.</div>
+          ${stoff.length&&!lauf?'<button class="btn sec sm" id="spAna" style="margin-top:8px">🔍 Neu analysieren</button>':''}`);
+      }
       /* 2. Vorbereitung */
       h+=card('todo','☐ Vorbereitung',(a.todos||[]).map(t=>`<div class="todo ${t.done?'done':''}"><input type="checkbox" data-td="${t.id}" ${t.done?'checked':''}><span>${esc(t.text)}</span><button data-tdx="${t.id}">✕</button></div>`).join('')
         +`<div class="addrow"><input id="tdNew" placeholder="z. B. Vokabeln S. 38 lernen"><button id="tdAdd">+</button></div>`);
@@ -666,6 +680,13 @@ function openArbeit(id){
     $('#lkSel')&&($('#lkSel').onchange=e=>{const n=e.target.value;if(!n)return;if(n==='__neu')return editArbeit(id);
       change('Lehrkraft '+a.fach+': '+n,d=>{for(const x of d.arbeiten)if(x.kind===a.kind&&x.fach===a.fach&&!x.lehrer&&(x.id===id||(x.datum||'')>=(a.datum||'')))x.lehrer=n});
       ensureLehrer(n,a.fach,a.kind);setStatus('Gespeichert')});
+    dlg.querySelectorAll('[data-sp]').forEach(b=>b.onchange=()=>{const t=b.dataset.sp,on=b.checked;upd((on?'Schwerpunkt: ':'Kein Schwerpunkt: ')+t,x=>{x.abgewaehlt=(x.abgewaehlt||[]).filter(y=>y!==t);if(!on)x.abgewaehlt.push(t)})});
+    dlg.querySelectorAll('[data-spx]').forEach(b=>b.onclick=ev=>{ev.preventDefault();const t=b.dataset.spx;upd('− Inhalt '+t,x=>{x.items=(x.items||[]).filter(y=>y!==t)})});
+    const spAdd=()=>{const v=$('#spNeu').value.trim();if(!v)return;upd('+ Inhalt '+v,x=>{x.items??=[];if(!x.items.includes(v))x.items.push(v)})};
+    $('#spAdd')&&($('#spAdd').onclick=spAdd);$('#spNeu')&&($('#spNeu').onkeydown=e=>{if(e.key==='Enter')spAdd()});
+    dlg.querySelectorAll('[data-typ]').forEach(b=>b.onchange=()=>{const tt=[...dlg.querySelectorAll('[data-typ]:checked')].map(x=>x.dataset.typ);upd('Aufgabentypen '+a.fach,x=>{x.aufgabentypen=tt;x.typenFest=true})});
+    $('#spAna')&&($('#spAna').onclick=()=>{const auf={id:uid(),art:'stoff',arbeit:id,kind:a.kind,fach:a.fach,von:me,am:today(),status:'offen'};
+      change('Auftrag an Claude: Stoffsammlung analysieren ('+a.kind+', '+a.fach+')',d=>{d.auftraege??=[];d.auftraege.push(auf)});setStatus('Claude analysiert die Stoffsammlung …')});
     $('#chkView')&&($('#chkView').onclick=()=>viewFile(files.find(f=>f.typ==='checkliste')));
     $('#nOk')&&($('#nOk').onclick=()=>upd('Note bestätigt '+a.fach,x=>{x.noteBestaetigt=true}));
     $('#nFix')&&($('#nFix').onclick=()=>{const n=prompt('Richtige Note:',a.note||'');if(n===null)return;const pk=prompt('Punkte (optional):',a.punkte||'');upd('Note korrigiert '+a.fach,x=>{x.note=n.trim();if(pk!==null)x.punkte=pk.trim();x.noteBestaetigt=true})});
@@ -707,7 +728,7 @@ function auftragDialog(id){
   dlg.innerHTML=`<div class="dhead"><h3>Neue Übung von Claude</h3><button id="x">✕</button></div>
     <p class="hint" style="margin-top:6px">${esc(a.fach)}: ${esc(a.thema||'')} – im Stil ${a.lehrer?'von '+esc(lehrerAnzeige(a.lehrer)):'der bisherigen Arbeiten'}.</p>
     <label>Inhalte dieser Übung <span class="hint">(an- und abwählen)</span></label>
-    <div class="radios">${th.map(t=>`<label class="rad"><input type="checkbox" class="it" value="${esc(t)}" checked><span>${esc(t)}</span></label>`).join('')}</div>
+    <div class="radios">${th.map(t=>`<label class="rad"><input type="checkbox" class="it" value="${esc(t)}" ${(a.abgewaehlt||[]).includes(t)?'':'checked'}><span>${esc(t)}</span></label>`).join('')}</div>
     ${th.length?'':'<p class="hint">Noch keine Inhalte – Claude füllt sie aus der Stoffsammlung, sobald dort etwas hochgeladen ist.</p>'}
     ${probeQuellen(a).length&&!(a.einheiten||[]).some(e=>e.art==='probearbeit')?`<label class="rad" style="margin-top:8px"><input type="checkbox" id="aufProbe"><span>📝 Als Probearbeit aus ${esc([...new Set(probeQuellen(a).map(q=>q.kind))].join(' / '))}s Arbeit (ohne ihre Antworten)</span></label>`:''}
     ${(a.dateien||[]).some(f=>f.typ==='checkliste')?'<p class="hint">✅ Die Checkliste der Lehrkraft bestimmt die Auswahl der Aufgaben am stärksten.</p>':''}
