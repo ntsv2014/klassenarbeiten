@@ -6,7 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Klausuren">
-<meta name="theme-color" content="#6d28d9">
+<meta name="theme-color" content="#0f766e" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#042f2e" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -26,6 +27,12 @@ nav{display:flex;gap:3px;max-width:656px;margin:0 auto}
 nav button{flex:1;border:0;border-radius:9px 9px 0 0;padding:10px 6px;font-size:14.5px;font-weight:600;background:var(--tab);color:var(--tabfg);white-space:nowrap;touch-action:manipulation}
 nav button.on{background:var(--bg);color:var(--fg)}
 nav button.ico{flex:0 0 auto;padding:6px 12px}
+nav.sub{background:var(--bg);margin:0 -8px;max-width:none;padding:8px 8px;gap:6px;justify-content:center}
+nav.sub button{flex:1;max-width:220px;border-radius:999px;padding:7px 10px;background:var(--btn2);color:var(--fg);font-size:14px}
+nav.sub button.on{background:var(--acc);color:#fff}nav.sub button.ico{flex:0 0 auto}
+.term{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.term:last-child{border-bottom:0}.term .dt{min-width:84px;color:var(--mute);font-variant-numeric:tabular-nums}.term.soon .dt{color:var(--soonc);font-weight:700}
+.kl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:10px;font-weight:600}
 nav .n{display:inline-block;min-width:20px;margin-left:4px;padding:0 6px;border-radius:10px;background:var(--soonc);color:#fff;font-size:12px}
 main{padding:12px;max-width:680px;margin:0 auto 60px}
 h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:18px 4px 6px;display:flex;align-items:center;gap:6px}
@@ -140,7 +147,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
-<header><nav id="tabs"></nav></header>
+<header><nav id="tabs"></nav><nav id="sub" class="sub" hidden></nav></header>
 <main id="main"><div class="empty">Lade …</div></main>
 <dialog id="dlg"></dialog>
 <dialog id="imgView"><button onclick="this.parentNode.close()">✕</button><img alt=""></dialog>
@@ -187,9 +194,12 @@ const ICO={
 const AUFGABENTYPEN=['Hörverständnis','Leseverständnis','Grammatik','Vokabeln','Text verfassen'];
 /* Beginn der Sommerferien in Hamburg (Ende des Schuljahres = Tag davor) */
 const SOMMERFERIEN={2026:'2026-07-09',2027:'2027-07-01',2028:'2028-07-03',2029:'2029-07-02',2030:'2030-07-04'};
-const schuljahr=ds=>{const d=new Date((ds||today())+'T00:00');return d.getMonth()>=7?d.getFullYear():d.getFullYear()-1};
+const plusTage=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return ymd(d)};
+const schuljahr=ds=>{ds=ds||today();const y=+ds.slice(0,4);return ds>=plusTage(SOMMERFERIEN[y]||y+'-07-10',7)?y:y-1};
 const zusammenfassenAb=sj=>{const s=SOMMERFERIEN[sj+1]||(sj+1)+'-07-15';const d=new Date(s+'T00:00');d.setDate(d.getDate()+13);return ymd(d)};
-function klasseVon(a){if(a.klasse)return +a.klasse;const k=D.kinder[a.kind]||{};if(!k.klasse)return null;return +k.klasse-((k.schuljahr||schuljahr())-schuljahr(a.datum||a.am))}
+function klasseIm(kind,sj){const k=D.kinder[kind]||{};if(!k.klasse)return null;return Math.min(12,+k.klasse+(sj-(k.schuljahr||sj)))}
+const klasseJetzt=kind=>klasseIm(kind,schuljahr());
+function klasseVon(a){return a.klasse?+a.klasse:klasseIm(a.kind,schuljahr(a.datum||a.am))}
 const STD_FAECHER=['Deutsch','Englisch','Mathematik','Französisch','Biologie','Physik','Geschichte','Geographie'];
 
 const $=s=>document.querySelector(s);
@@ -335,7 +345,7 @@ const anstehend=k=>D.arbeiten.filter(a=>a.kind===k&&a.status==='geplant').sort((
 
 /* ---------- Oberfläche ---------- */
 let view=localStorage.getItem(VIEW_KEY)||null;
-const offen=new Set(JSON.parse(localStorage.getItem(OPEN_KEY)||'[]'));
+const offen=new Set(); let sub=localStorage.getItem('ka.sub')||'aktuell';
 let dlgOpen=null;
 function rerender(){render();if(dlgOpen)dlgOpen()}
 
@@ -350,47 +360,64 @@ function lehrerAnzeige(name){
 }
 function render(){
   if(!D) return;
-  if(!view||!(KINDER.includes(view)||view==='set')) view=KINDER.includes(me)?me:KINDER[0];
-  const n=k=>anstehend(k).filter(a=>{const d=daysTo(a.datum);return d!==null&&d>=0&&d<=7}).length;
-  $('#tabs').innerHTML=KINDER.map(k=>`<button class="${view===k?'on':''}" data-v="${k}">${k}${n(k)?`<span class="n">${n(k)}</span>`:''}</button>`).join('')
-    +`<button class="ico ${view==='set'?'on':''}" data-v="set" aria-label="Einstellungen">⚙︎</button>`;
-  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{view=b.dataset.v;localStorage.setItem(VIEW_KEY,view);render();scrollTo(0,0)});
-  if(view==='set') return renderSettings();
-  renderKind(view);
+  if(!view||!KINDER.includes(view)) view=KINDER.includes(me)?me:KINDER[0];
+  if(!['aktuell','faecher','set'].includes(sub)) sub='aktuell';
+  $('#tabs').innerHTML=KINDER.map(k=>`<button class="${view===k?'on':''}" data-v="${k}">${k}</button>`).join('');
+  $('#sub').innerHTML=[['aktuell','Aktuell'],['faecher','Fächer'],['set','⚙︎']].map(([v,t])=>`<button class="${sub===v?'on':''} ${v==='set'?'ico':''}" data-s="${v}" ${v==='set'?'aria-label="Einstellungen"':''}>${t}</button>`).join('');
+  $('#sub').hidden=false;
+  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>zuKind(b.dataset.v));
+  $('#sub').querySelectorAll('button').forEach(b=>b.onclick=()=>{sub=b.dataset.s;localStorage.setItem('ka.sub',sub);render();scrollTo(0,0)});
+  if(sub==='set') return renderSettings();
+  sub==='faecher'?renderFaecher(view):renderAktuell(view);
 }
+function zuKind(k){if(!k||k===view)return;view=k;localStorage.setItem(VIEW_KEY,view);render();scrollTo(0,0)}
+/* Wischen wechselt zwischen den Kindern */
+(()=>{let x0=null,y0=null;
+  addEventListener('touchstart',e=>{if($('#dlg').open||e.touches.length>1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+  addEventListener('touchend',e=>{if(x0===null||!D||!me)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
+    if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*0.6)return;const i=KINDER.indexOf(view)+(dx<0?1:-1);if(KINDER[i])zuKind(KINDER[i])},{passive:true});
+})();
 function arbeitItem(a,showFach=true){
   const [z,c]=zustand(a), d=daysTo(a.datum), soon=a.status==='geplant'&&d!==null&&d>=0&&d<=7;
   const nt=(a.todos||[]).filter(t=>!t.done).length;
   const note=a.note?`<div class="note" title="Note">${esc(a.note)}</div>`:'';
   return `<div class="item ${soon?'soon':''}" data-a="${a.id}">${note}<div class="t">
     <b>${showFach?esc(a.fach)+': ':''}${esc(a.thema||'Klausur')}</b>
-    <div class="meta"><span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(lehrerAnzeige(a.lehrer))}</span>`:''}${a.note?'':`<span class="chip ${c}">${esc(z)}</span>`}${nt?`<span>☐ ${nt}</span>`:''}</div></div></div>`;
+    <div class="meta"><span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(lehrerAnzeige(a.lehrer))}</span>`:''}${a.note?'':`<span class="chip ${c}">${esc(z)}</span>`}</div></div></div>`;
 }
-function renderKind(k){
-  const next=anstehend(k);
-  /* nur Fächer, in denen es schon Arbeiten gibt */
-  const fs=[...new Set(D.arbeiten.filter(a=>a.kind===k).map(a=>a.fach))].sort((a,b)=>{const o=faecherOf(k).map(f=>f.name);return (o.indexOf(a)+1||99)-(o.indexOf(b)+1||99)||a.localeCompare(b)});
-  let h=`<h2><span class="sp">Nächste Klausuren</span><button id="bNew">+ Neue Arbeit</button></h2>
-    <div class="sec">${next.length?next.map(a=>arbeitItem(a)).join(''):'<div class="empty">Keine Arbeit geplant.</div>'}</div>`;
-  if(fs.length) h+=`<h2><span class="sp">Fächer</span></h2>`;
+function renderAktuell(k){
+  const bis=plusTage(today(),10);
+  const list=D.arbeiten.filter(a=>a.kind===k&&a.datum&&a.datum>=today()&&a.datum<=bis).sort((a,b)=>(a.datum+(a.zeit||'')).localeCompare(b.datum+(b.zeit||'')));
+  $('#main').innerHTML=`<h2><span class="sp">Nächste Klausuren</span></h2>
+    <div class="sec">${list.length?list.map(a=>{const d=daysTo(a.datum);return `<div class="term ${d<=3?'soon':''}" data-a="${a.id}"><span class="dt">${fmtDate(a.datum)}</span><b>${esc(a.fach)}</b></div>`}).join('')
+      :'<div class="empty">Keine Klausur in den nächsten 10 Tagen.</div>'}</div>`;
+  $('#main').querySelectorAll('[data-a]').forEach(e=>e.onclick=()=>openArbeit(e.dataset.a));
+}
+function renderFaecher(k){
+  const heute=today(), arb=D.arbeiten.filter(a=>a.kind===k);
+  const naechste=f=>arb.filter(a=>a.fach===f&&a.datum&&a.datum>=heute).map(a=>a.datum).sort()[0]||'';
+  const letzte=f=>arb.filter(a=>a.fach===f).map(a=>a.datum||'').sort().pop()||'';
+  /* Reihenfolge: nach der nächsten Arbeit, danach nach der zuletzt geschriebenen */
+  const fs=[...new Set(arb.map(a=>a.fach))].sort((a,b)=>{const na=naechste(a),nb=naechste(b);
+    if(na&&nb)return na.localeCompare(nb);if(na||nb)return na?-1:1;return letzte(b).localeCompare(letzte(a))||a.localeCompare(b)});
+  let h=`<h2><span class="sp">Fächer</span><button id="bNew">+ Neue Arbeit</button></h2>`;
+  if(!fs.length) h+=`<div class="sec"><div class="empty">Noch keine Arbeiten.</div></div>`;
   for(const f of fs){
     const key=k+'|'+f, open=offen.has(key);
-    const all=D.arbeiten.filter(a=>a.kind===k&&a.fach===f).sort((a,b)=>(b.datum||'').localeCompare(a.datum||''));
-    const nx=all.filter(a=>a.status==='geplant').sort((a,b)=>(a.datum||'9999').localeCompare(b.datum||'9999'))[0];
-    const noten=all.filter(a=>a.note).map(a=>a.note);
-    const lk=letzteLehrkraft(k,f);
+    const all=arb.filter(a=>a.fach===f).sort((a,b)=>(b.datum||'').localeCompare(a.datum||''));
+    const nx=naechste(f), noten=all.filter(a=>a.note).map(a=>a.note), lk=letzteLehrkraft(k,f);
     h+=`<div class="sec"><div class="fach" data-f="${esc(key)}"><span class="dot" style="background:${color(f)}"></span><div class="t"><b>${esc(f)}</b>
-      <div class="meta">${lk?`<span>${esc(lehrerAnzeige(lk))}</span>`:''}${nx?`<span class="hot">nächste: ${fmtDate(nx.datum)}</span>`:''}<span>${all.length} ${all.length===1?'Arbeit':'Arbeiten'}</span>${noten.length?`<span>Noten: ${noten.map(esc).join(', ')}</span>`:''}</div></div><span class="chev">${open?'▴':'▾'}</span></div>
-      ${open?`<div class="fbody">${(()=>{const heute=today(),akt=[],alt={};
+      <div class="meta">${lk?`<span>${esc(lehrerAnzeige(lk))}</span>`:''}${nx?`<span class="hot">nächste: ${fmtDate(nx)}</span>`:''}${noten.length?`<span>Noten: ${noten.map(esc).join(', ')}</span>`:''}</div></div></div>
+      ${open?`<div class="fbody">${(()=>{const akt=[],alt={};
           for(const a of all){const sj=schuljahr(a.datum||a.am);if(heute>=zusammenfassenAb(sj)){const kl=klasseVon(a)||sj;(alt[kl]??=[]).push(a)}else akt.push(a)}
           return akt.map(a=>arbeitItem(a,false)).join('')+Object.keys(alt).sort((x,y)=>y-x).map(kl=>{const gk=key+'|'+kl,o=offen.has(gk);
-            return `<div class="grp"><div class="fach sub" data-f="${esc(gk)}"><div class="t"><b>${kl<100?kl+'. Klasse':'Schuljahr '+kl}</b><div class="meta"><span>${alt[kl].length} ${alt[kl].length===1?'Arbeit':'Arbeiten'}</span>${alt[kl].some(a=>a.note)?`<span>Noten: ${alt[kl].filter(a=>a.note).map(a=>esc(a.note)).join(', ')}</span>`:''}</div></div><span class="chev">${o?'▴':'▾'}</span></div>${o?alt[kl].map(a=>arbeitItem(a,false)).join(''):''}</div>`}).join('')})()}
+            return `<div class="grp"><div class="fach sub" data-f="${esc(gk)}"><div class="t"><b>${kl<100?kl+'. Klasse':'Schuljahr '+kl}</b>${alt[kl].some(a=>a.note)?`<div class="meta"><span>Noten: ${alt[kl].filter(a=>a.note).map(a=>esc(a.note)).join(', ')}</span></div>`:''}</div></div>${o?alt[kl].map(a=>arbeitItem(a,false)).join(''):''}</div>`}).join('')})()}
         <div class="add"><button class="btn sm" data-new="${esc(f)}">+ Arbeit in ${esc(f)}</button></div></div>`:''}</div>`;
   }
   $('#main').innerHTML=h;
   $('#bNew').onclick=()=>editArbeit(null,k);
   $('#main').querySelectorAll('[data-a]').forEach(e=>e.onclick=()=>openArbeit(e.dataset.a));
-  $('#main').querySelectorAll('[data-f]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const x=e.dataset.f;offen.has(x)?offen.delete(x):offen.add(x);localStorage.setItem(OPEN_KEY,JSON.stringify([...offen]));render()});
+  $('#main').querySelectorAll('[data-f]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const x=e.dataset.f;offen.has(x)?offen.delete(x):offen.add(x);render()});
   $('#main').querySelectorAll('[data-new]').forEach(e=>e.onclick=()=>editArbeit(null,k,e.dataset.new));
 }
 
@@ -444,7 +471,7 @@ function editArbeit(id,kind,fach){
     if(!faecherOf(a.kind).some(x=>x.name===f)) change('+ Fach '+f+' ('+a.kind+')',d=>{d.kinder[a.kind].faecher??=[];if(!d.kinder[a.kind].faecher.some(x=>x.name===f))d.kinder[a.kind].faecher.push({name:f,lehrer:''})});
     if(v.lehrer) ensureLehrer(v.lehrer,v.fach,a.kind,anrede);
     if(id){await change('✎ '+v.fach+' '+v.datum,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x)Object.assign(x,v,{ts:Date.now()})});openArbeit(id)}
-    else{const n={id:uid(),kind:a.kind,...v,status:'geplant',quelle:'manuell',todos:[],dateien:[],einheiten:[],klasse:D.kinder[a.kind]?.klasse||undefined,von:me,am:today(),ts:Date.now()};
+    else{const n={id:uid(),kind:a.kind,...v,status:'geplant',quelle:'manuell',todos:[],dateien:[],einheiten:[],klasse:klasseIm(a.kind,schuljahr(v.datum))||undefined,von:me,am:today(),ts:Date.now()};
       await change('+ Arbeit '+a.kind+' '+v.fach+' '+v.datum,d=>{if(!d.arbeiten.some(z=>z.id===n.id))d.arbeiten.push({...n})});openArbeit(n.id)}
   };
   $('#eDel')&&($('#eDel').onclick=async()=>{
@@ -469,7 +496,7 @@ const openCards=new Set();
 const isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 function card(key,titel,body){
   const o=openCards.has(key);
-  return `<div class="card ${o?'open':''}"><div class="chead" data-card="${esc(key)}"><b>${titel}</b><span class="chev">${o?'▴':'▾'}</span></div>${o?`<div class="cbody">${body}<button class="zu" data-card="${esc(key)}">▴ Zuklappen</button></div>`:''}</div>`;
+  return `<div class="card ${o?'open':''}"><div class="chead" data-card="${esc(key)}"><b>${titel}</b></div>${o?`<div class="cbody">${body}<button class="zu" data-card="${esc(key)}">Zuklappen</button></div>`:''}</div>`;
 }
 function openArbeit(id){
   const dlg=$('#dlg');
@@ -743,7 +770,7 @@ function wireLink(link,titel){
 }
 async function renderSettings(errText){
   const inApp=!!(D&&me);
-  if(!inApp) $('#tabs').innerHTML='';
+  if(!inApp){$('#tabs').innerHTML='';$('#sub').hidden=true}
   let h='';
   if(!inApp){
     h+=`<div class="setup"><h3>📝 Klausuren</h3>
@@ -760,16 +787,17 @@ async function renderSettings(errText){
     if(isParent){
       const benutzt=[...D.lehrer].sort((a,b)=>a.name.localeCompare(b.name));
       const kol=(D.kollegium||[]).filter(k=>!L(k.name));
-      h+=`<div class="setup"><h3 class="tgl" id="lkT">Lehrkräfte <small class="hint">(${benutzt.length} benutzt · ${kol.length} im Kollegium)</small><span>${lkOffen?'▴':'▾'}</span></h3>
+      h+=`<div class="setup"><h3 class="tgl" id="lkT">Lehrkräfte <small class="hint">(${benutzt.length} benutzt · ${kol.length} im Kollegium)</small></h3>
         ${lkOffen?`<label>Schon benutzt – tippen für Stil und Anrede</label>
         ${benutzt.map(l=>`<div class="fam"><span class="lk" data-l="${esc(l.name)}">${esc(lehrerAnzeige(l.name))} <small class="hint">· ${esc(l.name)}${l.stil?' · Stil ✓':''}</small></span><button data-ldel="${esc(l.name)}" title="Entfernen">✕</button></div>`).join('')||'<div class="hint">Noch keine</div>'}
         <label style="margin-top:12px">Kollegium Bondenwald (Auswahlliste) · ${kol.length}</label>
-        <button class="btn sec sm" id="kolT">${kolOffen?'▴ Ausblenden':'▾ Liste zeigen'}</button>
+        <button class="btn sec sm" id="kolT">${kolOffen?'Ausblenden':'Liste zeigen'}</button>
         ${kolOffen?kol.map(k=>`<div class="fam"><span>${esc(k.name)} <small class="hint">${esc(k.kuerzel||'')} · ${esc((k.faecher||[]).join(', '))}</small></span><button data-an="${esc(k.name)}" title="Anrede wechseln">${k.anrede||'?'}</button><button data-kdel="${esc(k.name)}" title="Aus der Liste löschen">✕</button></div>`).join(''):''}`:''}</div>`;
     }
-    if(isParent) h+=`<div class="setup"><h3>Kinder</h3><p class="hint" style="margin-top:0">Klasse und was besonders geübt werden soll – Claude berücksichtigt das in jeder neuen Übung.</p>
-      ${KINDER.map(k=>`<label>${k} · Klasse <input data-kl="${k}" type="number" min="5" max="13" value="${esc(D.kinder[k]?.klasse||'')}" style="width:70px;display:inline-block;padding:4px 6px;margin-left:4px"> <span class="hint">(Schuljahr ${schuljahr()}/${String(schuljahr()+1).slice(2)})</span></label><textarea data-foe="${k}" style="min-height:56px" placeholder="z. B. freies Formulieren, Rechtschreibung">${esc(D.kinder[k]?.foerdern||'')}</textarea>`).join('')}</div>`;
-    h+=`<div class="setup"><h3>Termine aus IServ</h3><p class="hint" style="margin:0">Die Verbindung zum IServ-Konto richten wir noch ein. Bis dahin Termine mit „+ Neue Arbeit“ eintragen.</p></div>
+    if(isParent) h+=`<div class="setup"><h3>Kinder</h3><p class="hint" style="margin-top:0">Was besonders geübt werden soll – Claude berücksichtigt das in jeder neuen Übung. Die Klasse steigt eine Woche nach Beginn der Hamburger Sommerferien automatisch um eins.</p>
+      ${KINDER.map(k=>`<label class="kl"><span>${k}${klasseJetzt(k)?' · '+klasseJetzt(k)+'. Klasse':''}</span><span class="hint">Schuljahr ${schuljahr()}/${String(schuljahr()+1).slice(2)}</span></label><textarea data-foe="${k}" style="min-height:56px" placeholder="z. B. freies Formulieren, Rechtschreibung">${esc(D.kinder[k]?.foerdern||'')}</textarea>`).join('')}</div>`;
+    h+=`<div class="setup"><h3>Termine aus IServ</h3><p class="hint" style="margin:0 0 6px">Jeden Morgen werden die Klausuren aus dem IServ-Klausurplan übernommen (neue Termine und Verschiebungen). Weitere Arbeiten mit „+ Neue Arbeit“ unter Fächer eintragen.</p>
+      ${KINDER.map(k=>`<div class="kl"><span>${k}</span><span>${D.kinder[k]?.iserv?'<span style="color:var(--ok)">✓ verbunden</span>':'<span class="hint">noch nicht verbunden</span>'}</span></div>`).join('')}</div>
       <div class="setup"><h3>Dieses Gerät</h3><p style="margin:0 0 6px">Angemeldet als <b>${esc(me)}</b>${isAdmin?' (Administrator)':isParent?' (Eltern)':''}</p>
       <button class="btn sec" id="sLink">🔗 Auf einem anderen Gerät anmelden</button><div id="sLinkOut"></div>
       <button class="btn sec" id="sTheme">${{auto:'🌗 Design: Automatisch',light:'☀️ Design: Hell',dark:'🌙 Design: Dunkel'}[localStorage.getItem(THEME_KEY)||'auto']}</button>
@@ -789,7 +817,6 @@ async function renderSettings(errText){
   $('#sLink').onclick=()=>{const link=inviteLink(me,cfg.token);$('#sLinkOut').innerHTML=linkBox(link,'Klausuren – Anmeldung','Enthält deinen persönlichen Schlüssel – nur an dich selbst schicken.');wireLink(link,'Klausuren – Anmeldung')};
   $('#main').querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>openLehrer(e.dataset.l));
   $('#main').querySelectorAll('[data-ldel]').forEach(b=>b.onclick=()=>{const n=b.dataset.ldel;if(!confirm(lehrerAnzeige(n)+' aus „Schon benutzt“ entfernen? Die Arbeiten bleiben.'))return;change('− Lehrkraft '+n,d=>{d.lehrer=d.lehrer.filter(z=>z.name!==n)})});
-  $('#main').querySelectorAll('[data-kl]').forEach(t=>t.onchange=()=>{const k=t.dataset.kl,v=+t.value||null;change('Klasse '+k,d=>{d.kinder[k].klasse=v;d.kinder[k].schuljahr=schuljahr()});setStatus('Gespeichert')});
   $('#main').querySelectorAll('[data-foe]').forEach(t=>t.onchange=()=>{const k=t.dataset.foe,v=t.value.trim();change('Besonders üben: '+k,d=>{d.kinder[k].foerdern=v});setStatus('Gespeichert')});
   $('#lkT')&&($('#lkT').onclick=()=>{lkOffen=!lkOffen;renderSettings()});
   $('#kolT')&&($('#kolT').onclick=()=>{kolOffen=!kolOffen;renderSettings()});
