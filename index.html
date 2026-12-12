@@ -93,6 +93,19 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .ib{flex:none;border:1px solid var(--line);background:var(--card);border-radius:9px;width:38px;height:36px;font-size:15px;cursor:pointer}
 .ib.lock.on{background:var(--ok);border-color:var(--ok)}
 .pbox{display:flex;align-items:center;gap:6px;margin:2px 0 8px}.pbox audio{flex:1;min-width:0;height:40px}
+.chead b{flex:1;font-size:15.5px}
+.zu{display:block;width:100%;margin-top:10px;border:0;border-top:1px solid var(--line);background:none;color:var(--mute);padding:8px 0 0;font-size:13.5px;cursor:pointer}
+.unit{margin-top:10px;padding-top:6px;border-top:1px dashed var(--line)}.unit:first-child{border-top:0;margin-top:0}
+.uh{font-weight:700;font-size:15px;margin-bottom:2px}
+.upb{margin-top:6px!important}
+.radios{display:flex;flex-direction:column;gap:6px}
+.rad{display:flex;align-items:center;gap:10px;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;color:var(--fg)}
+.rad input{width:20px;height:20px;margin:0}
+.fam{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.fam span{flex:1;min-width:0}.fam button{flex:none;border:1px solid var(--line);background:var(--btn2);border-radius:8px;padding:6px 10px;font-size:13.5px}
+.lk{cursor:pointer}
+.qrbox{text-align:center;margin:8px 0}.qrbox input{width:100%;margin:6px 0;padding:8px;border:1px solid var(--line);border-radius:8px}
+.lnk{border:0;background:none;color:var(--acc);text-decoration:underline;font-size:13px;padding:0}
 .todo{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:15px}
 .todo input[type=checkbox]{width:20px;height:20px;margin:0;flex:none}
 .todo span{flex:1}.todo.done span{text-decoration:line-through;color:var(--mute)}
@@ -130,7 +143,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
      (C:\Users\i-mue\Claude\Klassenarbeiten <Kind>\<Fach>\<JJ-MM>) und löscht sie hier.
    ===================================================================== */
 const OWNER='ntsv2014', REPO='klassenarbeiten-daten', FILE='daten.json';
-const KINDER=['Jette','Johannes'], ELTERN=['Ingo','Barbara'];
+const KINDER=['Johannes','Jette'], ELTERN=['Ingo','Barbara'];
 const EINKAUF={repo:'einkaufsliste-daten',path:'liste.json'};
 const LS='ka.cfg', THEME_KEY='ka.theme', VIEW_KEY='ka.view', OPEN_KEY='ka.offen';
 const TYPEN=[
@@ -288,40 +301,51 @@ let view=localStorage.getItem(VIEW_KEY)||null;
 const offen=new Set(JSON.parse(localStorage.getItem(OPEN_KEY)||'[]'));
 let dlgOpen=null;
 function rerender(){render();if(dlgOpen)dlgOpen()}
+
+/* Anzeige einer Lehrkraft: „Frau Mersi“ / „Herr Gerdes“; ohne bekannte Anrede „Vorname Nachname“ */
+function lehrerInfo(name){return L(name)||(D.kollegium||[]).find(k=>k.name===name)||null}
+function lehrerAnzeige(name){
+  if(!name) return '';
+  const i=lehrerInfo(name), [nach,vor]=name.split(',').map(s=>s.trim());
+  const nachname=(vor&&/^Dr\.\s/.test(vor)?'Dr. ':'')+nach;
+  if(i?.anrede) return i.anrede+' '+nachname;
+  return vor?vor.replace(/^Dr\.\s*/,'')+' '+nach:name;
+}
 function render(){
   if(!D) return;
-  if(!view||!(KINDER.includes(view)||view==='lehrer'||view==='set')) view=KINDER.includes(me)?me:KINDER[0];
+  if(!view||!(KINDER.includes(view)||view==='set')) view=KINDER.includes(me)?me:KINDER[0];
   const n=k=>anstehend(k).filter(a=>{const d=daysTo(a.datum);return d!==null&&d>=0&&d<=7}).length;
   $('#tabs').innerHTML=KINDER.map(k=>`<button class="${view===k?'on':''}" data-v="${k}">${k}${n(k)?`<span class="n">${n(k)}</span>`:''}</button>`).join('')
-    +`<button class="${view==='lehrer'?'on':''}" data-v="lehrer">Lehrkräfte</button><button class="ico ${view==='set'?'on':''}" data-v="set" aria-label="Einstellungen">⚙︎</button>`;
+    +`<button class="ico ${view==='set'?'on':''}" data-v="set" aria-label="Einstellungen">⚙︎</button>`;
   $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{view=b.dataset.v;localStorage.setItem(VIEW_KEY,view);render();scrollTo(0,0)});
-  if(view==='lehrer') return renderLehrer();
   if(view==='set') return renderSettings();
   renderKind(view);
 }
 function arbeitItem(a,showFach=true){
   const [z,c]=zustand(a), d=daysTo(a.datum), soon=a.status==='geplant'&&d!==null&&d>=0&&d<=7;
-  const nf=(a.dateien||[]).length, nt=(a.todos||[]).filter(t=>!t.done).length;
+  const nt=(a.todos||[]).filter(t=>!t.done).length;
   const cd=a.status==='geplant'&&d!==null&&d>=0?`<div class="cd"><b>${d}</b>${d===1?'Tag':'Tage'}</div>`:'';
   return `<div class="item ${soon?'soon':''}" data-a="${a.id}">${cd}<div class="t">
     <b>${showFach?esc(a.fach)+': ':''}${esc(a.thema||'Klassenarbeit')}</b>
-    <div class="meta"><span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(a.lehrer)}</span>`:''}${cd?'':`<span class="chip ${c}">${esc(z)}</span>`}${nf?`<span>📎 ${nf}</span>`:''}${nt?`<span>☐ ${nt}</span>`:''}</div></div></div>`;
+    <div class="meta"><span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(lehrerAnzeige(a.lehrer))}</span>`:''}${cd?'':`<span class="chip ${c}">${esc(z)}</span>`}${nt?`<span>☐ ${nt}</span>`:''}</div></div></div>`;
 }
 function renderKind(k){
   const next=anstehend(k);
-  const fs=faecherOf(k);
+  /* nur Fächer, in denen es schon Arbeiten gibt */
+  const fs=[...new Set(D.arbeiten.filter(a=>a.kind===k).map(a=>a.fach))].sort((a,b)=>{const o=faecherOf(k).map(f=>f.name);return (o.indexOf(a)+1||99)-(o.indexOf(b)+1||99)||a.localeCompare(b)});
   let h=`<h2><span class="sp">Nächste Klassenarbeiten</span><button id="bNew">+ Neue Arbeit</button></h2>
-    <div class="sec">${next.length?next.map(a=>arbeitItem(a)).join(''):'<div class="empty">Keine Arbeit geplant.</div>'}</div>
-    <h2><span class="sp">Fächer</span></h2>`;
+    <div class="sec">${next.length?next.map(a=>arbeitItem(a)).join(''):'<div class="empty">Keine Arbeit geplant.</div>'}</div>`;
+  if(fs.length) h+=`<h2><span class="sp">Fächer</span></h2>`;
   for(const f of fs){
-    const key=k+'|'+f.name, open=offen.has(key);
-    const all=D.arbeiten.filter(a=>a.kind===k&&a.fach===f.name).sort((a,b)=>(b.datum||'').localeCompare(a.datum||''));
+    const key=k+'|'+f, open=offen.has(key);
+    const all=D.arbeiten.filter(a=>a.kind===k&&a.fach===f).sort((a,b)=>(b.datum||'').localeCompare(a.datum||''));
     const nx=all.filter(a=>a.status==='geplant').sort((a,b)=>(a.datum||'9999').localeCompare(b.datum||'9999'))[0];
     const noten=all.filter(a=>a.note).map(a=>a.note);
-    h+=`<div class="sec"><div class="fach" data-f="${esc(key)}"><span class="dot" style="background:${color(f.name)}"></span><div class="t"><b>${esc(f.name)}</b>
-      <div class="meta">${(()=>{const lk=letzteLehrkraft(k,f.name);return lk?`<span>${esc(lk)}</span>`:''})()}${nx?`<span class="hot">nächste: ${fmtDate(nx.datum)}</span>`:''}<span>${all.length} ${all.length===1?'Arbeit':'Arbeiten'}</span>${noten.length?`<span>Noten: ${noten.map(esc).join(', ')}</span>`:''}</div></div><span class="chev">${open?'▴':'▾'}</span></div>
-      ${open?`<div class="fbody">${all.map(a=>arbeitItem(a,false)).join('')||'<div class="empty" style="padding-left:34px">Noch keine Arbeiten.</div>'}
-        <div class="add"><button class="btn sm" data-new="${esc(f.name)}">+ Arbeit in ${esc(f.name)}</button></div></div>`:''}</div>`;
+    const lk=letzteLehrkraft(k,f);
+    h+=`<div class="sec"><div class="fach" data-f="${esc(key)}"><span class="dot" style="background:${color(f)}"></span><div class="t"><b>${esc(f)}</b>
+      <div class="meta">${lk?`<span>${esc(lehrerAnzeige(lk))}</span>`:''}${nx?`<span class="hot">nächste: ${fmtDate(nx.datum)}</span>`:''}<span>${all.length} ${all.length===1?'Arbeit':'Arbeiten'}</span>${noten.length?`<span>Noten: ${noten.map(esc).join(', ')}</span>`:''}</div></div><span class="chev">${open?'▴':'▾'}</span></div>
+      ${open?`<div class="fbody">${all.map(a=>arbeitItem(a,false)).join('')}
+        <div class="add"><button class="btn sm" data-new="${esc(f)}">+ Arbeit in ${esc(f)}</button></div></div>`:''}</div>`;
   }
   $('#main').innerHTML=h;
   $('#bNew').onclick=()=>editArbeit(null,k);
@@ -331,10 +355,9 @@ function renderKind(k){
 }
 
 /* ---------- Arbeit anlegen / bearbeiten ---------- */
-/* Lehrkraft der letzten Arbeit in diesem Fach (Lehrkräfte können im Schuljahr wechseln) */
 function letzteLehrkraft(kind,fach,ohneId){
   const a=D.arbeiten.filter(x=>x.kind===kind&&x.fach===fach&&x.id!==ohneId&&x.lehrer).sort((x,y)=>(y.datum||'').localeCompare(x.datum||''))[0];
-  return a?.lehrer||lehrerFor(kind,fach)||'';
+  return a?.lehrer||'';
 }
 function lehrerOptionen(fach,sel){
   const benutzt=[...new Set([...D.lehrer.map(l=>l.name),...D.arbeiten.map(a=>a.lehrer).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
@@ -348,31 +371,39 @@ function lehrerOptionen(fach,sel){
     +(rest.length?`<optgroup label="Kollegium – weitere">${rest.map(k=>o(k.name,lab(k))).join('')}</optgroup>`:'')
     +`<option value="__neu">+ Andere Lehrkraft eintragen …</option>`;
 }
+const themenOf=a=>(a.items&&a.items.length?a.items:String(a.thema||'').split(/\s*[,;]\s*/)).map(s=>s.trim()).filter(Boolean);
 function editArbeit(id,kind,fach){
-  const a=id?A(id):{kind,fach:fach||faecherOf(kind)[0]?.name||'',datum:'',thema:'',lehrer:''};
+  const a=id?A(id):{kind,fach:fach||'',datum:'',thema:'',lehrer:'',items:[]};
   const dlg=$('#dlg'); dlgOpen=null;
-  const fs=faecherOf(a.kind).map(f=>f.name); if(a.fach&&!fs.includes(a.fach)) fs.push(a.fach);
+  const fs=[...new Set([...D.arbeiten.filter(x=>x.kind===a.kind).map(x=>x.fach),...faecherOf(a.kind).map(f=>f.name),...STD_FAECHER])];
+  if(!a.fach) a.fach=fs[0]; if(!fs.includes(a.fach)) fs.unshift(a.fach);
   let lehrerBerührt=!!id;
   const startL=id?a.lehrer:letzteLehrkraft(a.kind,a.fach);
   dlg.innerHTML=`<div class="dhead"><h3>${id?'Arbeit bearbeiten':'Neue Klassenarbeit – '+esc(a.kind)}</h3><button id="x">✕</button></div>
-    <div class="grid2"><div><label>Fach</label><select id="eF">${fs.map(f=>`<option ${f===a.fach?'selected':''}>${esc(f)}</option>`).join('')}</select></div>
+    <div class="grid2"><div><label>Fach</label><select id="eF">${fs.map(f=>`<option ${f===a.fach?'selected':''}>${esc(f)}</option>`).join('')}<option value="__neu">+ Anderes Fach …</option></select>
+      <input id="eFneu" placeholder="Fach" style="margin-top:6px" hidden></div>
     <div><label>Datum</label><input id="eD" type="date" value="${esc(a.datum||'')}"></div></div>
-    <label>Thema</label><input id="eT" value="${esc(a.thema||'')}" placeholder="z. B. Conditional sentences, City vs. country">
+    <label>Thema</label><input id="eT" value="${esc(a.thema||'')}" placeholder="z. B. Unit 2 – Welcome to Wales">
+    <label>Inhalte der Arbeit (je Zeile ein Punkt)</label><textarea id="eI" placeholder="z. B.&#10;Conditional sentences type 1&#10;Conditional sentences type 2&#10;Textarbeit: City vs. country">${esc((a.items||[]).join('\n'))}</textarea>
     <label>Lehrkraft</label><select id="eL">${lehrerOptionen(a.fach,startL)}</select>
-    <input id="eLneu" placeholder="Name der Lehrkraft" style="margin-top:6px" hidden>
+    <div id="eLneu" class="grid2" style="margin-top:6px" hidden><select id="eLa"><option>Frau</option><option>Herr</option></select><input id="eLn" placeholder="Nachname, Vorname"></div>
     <div class="hint" style="margin-top:4px">Vorauswahl: Lehrkraft der letzten Arbeit in diesem Fach.</div>
     <button class="btn" id="eOk">${id?'Speichern':'Anlegen'}</button>
     ${id&&(isParent||a.von===me)?'<button class="btn red" id="eDel">Arbeit löschen</button>':''}`;
   dlg.showModal();
-  $('#x').onclick=()=>dlg.close();
-  const neuToggle=()=>{$('#eLneu').hidden=$('#eL').value!=='__neu';if(!$('#eLneu').hidden)$('#eLneu').focus()};
-  $('#eL').onchange=()=>{lehrerBerührt=true;neuToggle()};
-  $('#eF').onchange=()=>{const f=$('#eF').value,cur=$('#eL').value;$('#eL').innerHTML=lehrerOptionen(f,lehrerBerührt?cur:letzteLehrkraft(a.kind,f,id));neuToggle()};
+  $('#x').onclick=()=>{dlg.close();if(id)openArbeit(id)};
+  const neuL=()=>{$('#eLneu').hidden=$('#eL').value!=='__neu'};
+  const curF=()=>$('#eF').value==='__neu'?$('#eFneu').value.trim():$('#eF').value;
+  $('#eL').onchange=()=>{lehrerBerührt=true;neuL()};
+  $('#eF').onchange=()=>{$('#eFneu').hidden=$('#eF').value!=='__neu';const f=curF(),cur=$('#eL').value;$('#eL').innerHTML=lehrerOptionen(f,lehrerBerührt?cur:letzteLehrkraft(a.kind,f,id));neuL()};
   $('#eOk').onclick=async()=>{
-    const lv=$('#eL').value==='__neu'?$('#eLneu').value.trim():$('#eL').value;
-    const v={fach:$('#eF').value,datum:$('#eD').value,thema:$('#eT').value.trim(),lehrer:lv};
+    const f=curF(); if(!f){setStatus('⚠︎ Bitte Fach eintragen');return}
+    let lv=$('#eL').value, anrede=null;
+    if(lv==='__neu'){lv=$('#eLn').value.trim();anrede=$('#eLa').value}
+    const v={fach:f,datum:$('#eD').value,thema:$('#eT').value.trim(),items:$('#eI').value.split('\n').map(s=>s.trim()).filter(Boolean),lehrer:lv};
     dlg.close();
-    if(v.lehrer) ensureLehrer(v.lehrer,v.fach,a.kind);
+    if(!faecherOf(a.kind).some(x=>x.name===f)) change('+ Fach '+f+' ('+a.kind+')',d=>{d.kinder[a.kind].faecher??=[];if(!d.kinder[a.kind].faecher.some(x=>x.name===f))d.kinder[a.kind].faecher.push({name:f,lehrer:''})});
+    if(v.lehrer) ensureLehrer(v.lehrer,v.fach,a.kind,anrede);
     if(id){await change('✎ '+v.fach+' '+v.datum,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x)Object.assign(x,v,{ts:Date.now()})});openArbeit(id)}
     else{const n={id:uid(),kind:a.kind,...v,status:'geplant',quelle:'manuell',todos:[],dateien:[],einheiten:[],von:me,am:today(),ts:Date.now()};
       await change('+ Arbeit '+a.kind+' '+v.fach+' '+v.datum,d=>{if(!d.arbeiten.some(z=>z.id===n.id))d.arbeiten.push({...n})});openArbeit(n.id)}
@@ -383,11 +414,13 @@ function editArbeit(id,kind,fach){
     await change('− Arbeit '+a.fach+' '+a.datum,d=>{d.arbeiten=d.arbeiten.filter(z=>z.id!==id)});
   });
 }
-function ensureLehrer(name,fach,kind){
-  const l=L(name);
-  if(!l||!l.faecher?.includes(fach)||!l.kinder?.includes(kind)) change('Lehrkraft '+name,d=>{
+function ensureLehrer(name,fach,kind,anrede){
+  const k=(D.kollegium||[]).find(x=>x.name===name), l=L(name);
+  if(!l||!l.faecher?.includes(fach)||!l.kinder?.includes(kind)||(anrede&&l.anrede!==anrede)) change('Lehrkraft '+name,d=>{
     let x=d.lehrer.find(z=>z.name===name); if(!x){x={id:uid(),name,faecher:[],kinder:[],stil:''};d.lehrer.push(x)}
     x.faecher??=[];x.kinder??=[]; if(!x.faecher.includes(fach))x.faecher.push(fach); if(!x.kinder.includes(kind))x.kinder.push(kind);
+    if(anrede) x.anrede=anrede; else if(!x.anrede&&k?.anrede) x.anrede=k.anrede;
+    if(k?.kuerzel&&!x.kuerzel) x.kuerzel=k.kuerzel;
   });
 }
 
@@ -395,9 +428,9 @@ function ensureLehrer(name,fach,kind){
 let upTarget=null, cardsFor=null;
 const openCards=new Set();
 const isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-function card(key,titel,meta,body){
+function card(key,titel,body){
   const o=openCards.has(key);
-  return `<div class="card ${o?'open':''}"><div class="chead" data-card="${esc(key)}"><div class="t"><b>${titel}</b>${meta?`<div class="meta">${meta}</div>`:''}</div><span class="chev">${o?'▴':'▾'}</span></div>${o?`<div class="cbody">${body}</div>`:''}</div>`;
+  return `<div class="card ${o?'open':''}"><div class="chead" data-card="${esc(key)}"><b>${titel}</b><span class="chev">${o?'▴':'▾'}</span></div>${o?`<div class="cbody">${body}<button class="zu" data-card="${esc(key)}">▴ Zuklappen</button></div>`:''}</div>`;
 }
 function openArbeit(id){
   const dlg=$('#dlg');
@@ -406,46 +439,39 @@ function openArbeit(id){
     const a=A(id); if(!a){dlg.close();return}
     const [z,c]=zustand(a), l=L(a.lehrer), files=a.dateien||[], einh=a.einheiten||[];
     const sichtbar=f=>f.typ!=='loesung'||isParent||f.frei;
-    const kannLoeschen=f=>isParent||f.von===me;
     const ic={pdf:'📄',img:'🖼',audio:'🎧',other:'📎'};
     const art=f=>/^audio\//.test(f.mime)||/\.(mp3|m4a|wav|ogg)$/i.test(f.name)?'audio':/^image\//.test(f.mime)?'img':/pdf/.test(f.mime)||/\.pdf$/i.test(f.name)?'pdf':'other';
     const row=f=>{const k=art(f);return `<div class="file"><span class="fn" title="${esc(f.name)}">${ic[k]} ${esc(f.name)}</span>
-      ${k==='audio'?`<button class="ib" data-play="${f.id}" title="Abspielen">▶</button>`:`<button class="ib" data-view="${f.id}" title="Anschauen">👁</button>`}
-      ${k!=='audio'?`<button class="ib" data-print="${f.id}" title="Drucken">🖨</button>`:''}
-      ${f.typ==='loesung'&&isParent?`<button class="ib lock ${f.frei?'on':''}" data-frei="${f.id}" title="${f.frei?'Für '+esc(a.kind)+' freigeschaltet – tippen zum Sperren':'Gesperrt – tippen zum Freischalten'}">${f.frei?'🔓':'🔒'}</button>`:''}
-      ${kannLoeschen(f)?`<button class="ib" data-del="${f.id}" title="Löschen">🗑</button>`:''}</div><div class="player" id="pl-${f.id}"></div>`};
-    const typBlock=(label,list,typ,eid)=>{
-      const kannAdd=typ!=='loesung'||isParent;
-      return `<div class="tb"><div class="tbh"><span>${label}</span>${kannAdd?`<button data-up="${typ}" data-e="${eid||''}">+</button>`:''}</div>${list.map(row).join('')||'<div class="none">–</div>'}</div>`};
+      ${k==='audio'?`<button class="ib" data-play="${f.id}" title="Abspielen">▶</button>`:`<button class="ib" data-view="${f.id}" title="Anschauen">👁</button><button class="ib" data-print="${f.id}" title="Drucken">🖨</button>`}
+      ${f.typ==='loesung'&&isParent?`<button class="ib lock ${f.frei?'on':''}" data-frei="${f.id}" title="${f.frei?'Für '+esc(a.kind)+' freigeschaltet – tippen zum Sperren':'Gesperrt – tippen zum Freischalten'}">${f.frei?'🔓':'🔒'}</button>`:''}</div><div class="player" id="pl-${f.id}"></div>`};
+    const block=(label,list)=>list.length?`<div class="tb"><div class="tbh">${label}</div>${list.map(row).join('')}</div>`:'';
+    const upBtn=typ=>`<button class="btn sec sm upb" data-up="${typ}">📷 Foto / 📎 Datei hinzufügen</button>`;
     let h=`<div class="dhead"><h3>${esc(a.fach)}: ${esc(a.thema||'Klassenarbeit')}</h3><button id="ed" title="Bearbeiten">✎</button><button id="x">✕</button></div>
-      <div class="meta" style="font-size:14px;margin:4px 0 8px"><span>${esc(a.kind)}</span><span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(a.lehrer)}</span>`:''}<span class="chip ${c}">${esc(z)}</span>${a.quelle==='iserv'?'<span>aus IServ</span>':''}</div>
+      <div class="meta" style="font-size:14px;margin:4px 0 10px"><span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(lehrerAnzeige(a.lehrer))}</span>`:''}<span class="chip ${c}">${esc(z)}</span>${a.quelle==='iserv'?'<span>aus IServ</span>':''}</div>
       <div class="prog" id="prog"></div>`;
     if(a.status==='archiviert'){
       h+=`<div class="box">📁 Archiviert auf dem Lenovo${a.ordner?':<br><code>'+esc(a.ordner)+'</code>':''}</div>`;
       if(a.note||a.punkte||a.notiz) h+=`<div class="box">${a.note?'Note '+esc(a.note):''}${a.punkte?' · '+esc(a.punkte):''}${a.notiz?'<br>'+esc(a.notiz):''}</div>`;
     }else{
-      /* Übungseinheiten: Test, Hörtext, Lösungen in einer Karte */
+      /* Alle Übungseinheiten in einer Karte */
+      let ub='';
       for(const e of einh){
         const fe=files.filter(f=>f.einheit===e.id&&sichtbar(f));
-        const t=fe.filter(f=>f.typ==='uebung'), au=fe.filter(f=>f.typ==='audio'), lo=fe.filter(f=>f.typ==='loesung');
-        const alleLo=files.filter(f=>f.einheit===e.id&&f.typ==='loesung');
-        const meta=[t.length?'Test':'',au.length?'Hörtext':'',alleLo.length?(isParent?`Lösung ${alleLo.every(f=>f.frei)?'🔓':alleLo.some(f=>f.frei)?'◐':'🔒'}`:lo.length?'Lösung 🔓':''):''].filter(Boolean).map(s=>`<span>${s}</span>`).join('');
-        h+=card('e:'+e.id,'✏️ '+esc(e.name),meta||'<span>noch leer</span>',
-          typBlock('Test',t,'uebung',e.id)+typBlock('Hörtext',au,'audio',e.id)+((isParent||lo.length)?typBlock('Lösungen',lo,'loesung',e.id):'')
-          +(isParent?`<div class="row" style="margin-top:8px"><button class="btn sec sm" data-eren="${e.id}">Umbenennen</button><button class="btn sec sm" data-edel="${e.id}">Einheit löschen</button></div>`:''));
+        ub+=`<div class="unit"><div class="uh">${esc(e.name)}${e.schwerpunkt?` <small class="hint">· ${esc(e.schwerpunkt)}</small>`:''}</div>
+          ${block('Test',fe.filter(f=>f.typ==='uebung'))}${block('Hörtext',fe.filter(f=>f.typ==='audio'))}${block('Lösungen',fe.filter(f=>f.typ==='loesung'))}</div>`;
       }
       const lose=files.filter(f=>['uebung','audio','loesung'].includes(f.typ)&&!einh.some(e=>e.id===f.einheit)&&sichtbar(f));
-      if(lose.length) h+=card('lose','✏️ Weitere Übungen',`<span>${lose.length} Dateien</span>`,typBlock('Tests',lose.filter(f=>f.typ==='uebung'),'uebung')+typBlock('Hörtexte',lose.filter(f=>f.typ==='audio'),'audio')+((isParent||lose.some(f=>f.typ==='loesung'))?typBlock('Lösungen',lose.filter(f=>f.typ==='loesung'),'loesung'):''));
-      h+=`<button class="btn sec sm" id="eNeu" style="margin:2px 0 10px">+ Übungseinheit</button>`;
+      if(lose.length) ub+=`<div class="unit"><div class="uh">Weitere</div>${block('Tests',lose.filter(f=>f.typ==='uebung'))}${block('Hörtexte',lose.filter(f=>f.typ==='audio'))}${block('Lösungen',lose.filter(f=>f.typ==='loesung'))}</div>`;
+      const auf=(D.auftraege||[]).filter(x=>x.arbeit===id&&x.status!=='erledigt');
+      ub+=auf.map(x=>`<div class="box">⏳ Claude erstellt eine neue Übung – Schwerpunkt: <b>${esc(x.schwerpunkt)}</b>${x.hinweis?' · '+esc(x.hinweis):''} <span class="hint">(angefragt ${fmtDate(x.am)} von ${esc(x.von)})</span>${isParent||x.von===me?` <button class="lnk" data-aufx="${x.id}">zurückziehen</button>`:''}</div>`).join('');
+      ub+=`<button class="btn" id="eNeu">✨ Neue Übungseinheit von Claude erstellen lassen</button>`;
+      h+=card('uebungen','✏️ Übungen'+(einh.length?` (${einh.length})`:''),ub||'<div class="none">Noch keine Übungen.</div>');
       /* Vorbereitung */
-      const offenT=(a.todos||[]).filter(t=>!t.done).length;
-      h+=card('todo','☐ Vorbereitung',`<span>${(a.todos||[]).length?offenT+' offen von '+(a.todos||[]).length:'keine Punkte'}</span>`,
-        (a.todos||[]).map(t=>`<div class="todo ${t.done?'done':''}"><input type="checkbox" data-td="${t.id}" ${t.done?'checked':''}><span>${esc(t.text)}</span><button data-tdx="${t.id}">✕</button></div>`).join('')
+      h+=card('todo','☐ Vorbereitung',(a.todos||[]).map(t=>`<div class="todo ${t.done?'done':''}"><input type="checkbox" data-td="${t.id}" ${t.done?'checked':''}><span>${esc(t.text)}</span><button data-tdx="${t.id}">✕</button></div>`).join('')
         +`<div class="addrow"><input id="tdNew" placeholder="z. B. Vokabeln S. 38 lernen"><button id="tdAdd">+</button></div>`);
       /* Geschriebene Arbeit + Ergebnis */
       const ka=files.filter(f=>f.typ==='arbeit');
-      h+=card('arbeit','📝 Geschriebene Klassenarbeit',`<span>${ka.length?ka.length+' Seiten':'noch nicht hochgeladen'}</span>${a.note?`<span class="ok">Note ${esc(a.note)}</span>`:''}`,
-        typBlock('Fotos / Scans der zurückgegebenen Arbeit',ka,'arbeit')
+      h+=card('arbeit','📝 Geschriebene Klassenarbeit',(ka.length?ka.map(row).join(''):'<div class="none">Noch keine Fotos der zurückgegebenen Arbeit.</div>')+upBtn('arbeit')
         +`<div class="grid2"><div><label>Note</label><input id="aN" value="${esc(a.note||'')}" placeholder="z. B. 2-"></div><div><label>Punkte</label><input id="aP" value="${esc(a.punkte||'')}" placeholder="z. B. 55/64"></div></div>
         <label>Notiz (was lief gut, was nicht?)</label><textarea id="aNo">${esc(a.notiz||'')}</textarea>
         <button class="btn sec" id="aSave">Ergebnis speichern</button>
@@ -453,28 +479,23 @@ function openArbeit(id){
       if(a.status==='archivieren') h+=`<div class="box">⏳ Wartet auf Archivierung: Claude legt die Dateien unter <code>C:\\Users\\i-mue\\Claude\\Klassenarbeiten ${esc(a.kind)}\\${esc(a.fach)}\\${esc((a.datum||'').slice(2,7))}</code> ab und löscht sie danach hier.${isParent?'<button class="btn sec" id="aUnArch">Archivierung zurücknehmen</button>':''}</div>`;
       /* Hochgeladene Materialien zuletzt */
       const mat=files.filter(f=>f.typ==='material');
-      h+=card('mat','📄 Hochgeladene Materialien',`<span>${mat.length} ${mat.length===1?'Datei':'Dateien'}</span>`,typBlock('Material & Arbeitsblätter',mat,'material'));
-      if(l?.stil) h+=card('stil','👩‍🏫 Stil von '+esc(l.name),'',`<div class="stil">${esc(l.stil)}</div>`);
+      h+=card('mat','📄 Hochgeladene Materialien',(mat.length?mat.map(row).join(''):'<div class="none">Noch nichts hochgeladen.</div>')+upBtn('material'));
+      if(l?.stil) h+=card('stil','👩‍🏫 Stil von '+esc(lehrerAnzeige(l.name)),`<div class="stil">${esc(l.stil)}</div>`);
     }
     dlg.innerHTML=h;
     const upd=(msg,fn)=>change(msg,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x)fn(x)});
     $('#x').onclick=()=>dlg.close();
     $('#ed').onclick=()=>editArbeit(id);
     dlg.querySelectorAll('[data-card]').forEach(e=>e.onclick=()=>{const k=e.dataset.card;openCards.has(k)?openCards.delete(k):openCards.add(k);draw()});
-    dlg.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>chooseUpload(id,b.dataset.up,b.dataset.e||null));
+    dlg.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>chooseUpload(id,b.dataset.up,null));
     const fileOf=fid=>files.find(x=>x.id===fid);
     dlg.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>viewFile(fileOf(b.dataset.view)));
     dlg.querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>printFile(fileOf(b.dataset.print)));
     dlg.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>playFile(fileOf(b.dataset.play)));
-    dlg.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const f=fileOf(b.dataset.del);if(!f||!confirm('„'+f.name+'“ löschen?'))return;
-      await delFile(f.pfad).catch(()=>{});await upd('− '+f.name,x=>{x.dateien=x.dateien.filter(y=>y.id!==f.id)})});
     dlg.querySelectorAll('[data-frei]').forEach(b=>b.onclick=()=>{const f=fileOf(b.dataset.frei);if(!f)return;const v=!f.frei;
       upd((v?'🔓 ':'🔒 ')+f.name,x=>{const y=x.dateien.find(q=>q.id===f.id);if(y){y.frei=v;y.freiVon=me;y.freiAm=today()}});setStatus(v?'Für '+a.kind+' freigeschaltet':'Für '+a.kind+' gesperrt')});
-    $('#eNeu')&&($('#eNeu').onclick=()=>{const n=prompt('Name der Übungseinheit:','Übung '+(einh.length+1));if(!n||!n.trim())return;const e={id:uid(),name:n.trim()};openCards.add('e:'+e.id);upd('+ Übungseinheit '+e.name,x=>{x.einheiten??=[];x.einheiten.push(e)})});
-    dlg.querySelectorAll('[data-eren]').forEach(b=>b.onclick=()=>{const e=einh.find(q=>q.id===b.dataset.eren);const n=prompt('Neuer Name:',e?.name);if(n&&n.trim())upd('Einheit umbenannt',x=>{const y=x.einheiten.find(q=>q.id===e.id);if(y)y.name=n.trim()})});
-    dlg.querySelectorAll('[data-edel]').forEach(b=>b.onclick=async()=>{const e=einh.find(q=>q.id===b.dataset.edel);const fe=files.filter(f=>f.einheit===e.id);
-      if(!confirm(`„${e.name}“ mit ${fe.length} Dateien löschen?`))return;for(const f of fe)await delFile(f.pfad).catch(()=>{});
-      upd('− Einheit '+e.name,x=>{x.einheiten=x.einheiten.filter(q=>q.id!==e.id);x.dateien=x.dateien.filter(f=>f.einheit!==e.id)})});
+    $('#eNeu')&&($('#eNeu').onclick=()=>auftragDialog(id));
+    dlg.querySelectorAll('[data-aufx]').forEach(b=>b.onclick=()=>{if(confirm('Auftrag zurückziehen?'))change('Auftrag zurückgezogen',d=>{d.auftraege=(d.auftraege||[]).filter(x=>x.id!==b.dataset.aufx)})});
     dlg.querySelectorAll('[data-td]').forEach(b=>b.onchange=()=>upd('☐ '+a.fach,x=>{const t=x.todos.find(y=>y.id===b.dataset.td);if(t)t.done=b.checked}));
     dlg.querySelectorAll('[data-tdx]').forEach(b=>b.onclick=()=>upd('− Aufgabe',x=>{x.todos=x.todos.filter(y=>y.id!==b.dataset.tdx)}));
     const addTd=()=>{const v=$('#tdNew').value.trim();if(!v)return;const t={id:uid(),text:v,done:false};upd('+ '+v,x=>{x.todos??=[];x.todos.push(t)})};
@@ -484,19 +505,38 @@ function openArbeit(id){
     $('#aArch')&&($('#aArch').onclick=()=>{if(!confirm('Zum Archivieren vormerken? Claude legt die Dateien auf dem Lenovo ab und löscht sie danach hier.'))return;
       upd('Archivieren: '+a.kind+' '+a.fach+' '+a.datum,x=>{x.status='archivieren';x.archivierenAm=today()})});
     $('#aUnArch')&&($('#aUnArch').onclick=()=>upd('Archivierung zurück',x=>{x.status=x.note?'geschrieben':'geplant'}));
-    /* laufende Player nach dem Neuzeichnen wieder einsetzen */
     for(const [fid,el] of players){const p=$('#pl-'+fid);if(p)p.appendChild(el);else{el.querySelector('audio')?.pause();players.delete(fid)}}
   };
   dlgOpen=()=>{if(dlg.open)draw()};
   dlg.onclose=()=>{dlgOpen=null;for(const el of players.values())el.querySelector('audio')?.pause();players.clear()};
   draw(); if(!dlg.open) dlg.showModal();
 }
-function chooseUpload(id,typ,einheit){
-  upTarget={id,typ,einheit};
-  if(typ==='audio'||typ==='uebung'||typ==='loesung'){$('#fFile').accept=typ==='audio'?'audio/*':'application/pdf,image/*';$('#fFile').click();return}
-  $('#fFile').accept='';
+/* Auftrag an Claude: neue Übungseinheit mit Schwerpunkt */
+function auftragDialog(id){
+  const a=A(id), dlg=$('#dlg'); dlgOpen=null;
+  const th=themenOf(a);
+  dlg.innerHTML=`<div class="dhead"><h3>Neue Übung von Claude</h3><button id="x">✕</button></div>
+    <p class="hint" style="margin-top:6px">${esc(a.fach)}: ${esc(a.thema||'')} – im Stil ${a.lehrer?'von '+esc(lehrerAnzeige(a.lehrer)):'der bisherigen Arbeiten'}.</p>
+    <label>Schwerpunkt</label>
+    <div class="radios">${['Alle',...th].map((t,i)=>`<label class="rad"><input type="radio" name="sp" value="${esc(t)}" ${i===0?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div>
+    ${th.length?'':'<p class="hint">Tipp: Unter ✎ „Inhalte der Arbeit“ eintragen, dann kann hier ein Schwerpunkt gewählt werden.</p>'}
+    <label>Hinweis an Claude (optional)</label><input id="aufH" placeholder="z. B. mehr Verneinungen, kürzerer Lesetext">
+    <button class="btn" id="aufOk">✨ Auftrag an Claude senden</button>
+    <p class="hint">Claude prüft regelmäßig auf neue Aufträge und legt die Übung (Test, Hörtext, Lösungen) hier ab.</p>`;
+  dlg.showModal();
+  $('#x').onclick=()=>openArbeit(id);
+  $('#aufOk').onclick=async()=>{
+    const sp=dlg.querySelector('input[name=sp]:checked')?.value||'Alle';
+    const auf={id:uid(),arbeit:id,kind:a.kind,fach:a.fach,schwerpunkt:sp,hinweis:$('#aufH').value.trim(),von:me,am:today(),status:'offen'};
+    await change('Auftrag an Claude: '+a.fach+' – '+sp,d=>{d.auftraege??=[];d.auftraege.push(auf)});
+    setStatus('Auftrag an Claude gesendet'); openCards.add('uebungen'); openArbeit(id);
+  };
+}
+function chooseUpload(id,typ){
+  upTarget={id,typ,einheit:null};
   const m=$('#prog');
   m.innerHTML=`<div class="box"><b>${TYPEN.find(t=>t[0]===typ)[1]} hinzufügen</b><div class="row" style="margin-top:8px"><button class="btn sm" id="uCam">📷 Foto</button><button class="btn sm" id="uPic">🖼 Bilder</button><button class="btn sm" id="uFile">📎 Datei</button><button class="btn sec sm" id="uX">✕</button></div></div>`;
+  m.scrollIntoView({block:'nearest'});
   $('#uCam').onclick=()=>$('#fCam').click(); $('#uPic').onclick=()=>$('#fPhoto').click(); $('#uFile').onclick=()=>$('#fFile').click(); $('#uX').onclick=()=>m.innerHTML='';
 }
 async function uploadFiles(files){
@@ -563,35 +603,51 @@ async function playFile(f){
   }catch(e){setStatus('⚠︎ '+e.message)}
 }
 
-/* ---------- Lehrkräfte ---------- */
-function renderLehrer(){
-  const ls=[...D.lehrer].sort((a,b)=>a.name.localeCompare(b.name));
-  $('#main').innerHTML=`<h2><span class="sp">Lehrkräfte</span>${isParent?'<button id="lNew">+ Lehrkraft</button>':''}</h2>
-    <div class="sec">${ls.map(l=>{const n=D.arbeiten.filter(a=>a.lehrer===l.name).length;
-      return `<div class="item" data-l="${esc(l.name)}"><div class="t"><b>${esc(l.name)}</b><div class="meta"><span>${esc((l.faecher||[]).join(', '))}</span><span>${esc((l.kinder||[]).join(', '))}</span><span>${n} ${n===1?'Arbeit':'Arbeiten'}</span>${l.stil?'<span class="ok">Stil beschrieben</span>':''}</div></div></div>`}).join('')||'<div class="empty">Noch keine Lehrkräfte. Sie entstehen beim Anlegen einer Arbeit.</div>'}</div>
-    <p class="hint" style="margin:10px 4px">Den Stil jeder Lehrkraft (Aufgabentypen, Punkte, Notenschlüssel) ergänzt Claude, sobald eine geschriebene Klassenarbeit hochgeladen ist. Daran orientieren sich die Übungsarbeiten.</p>`;
-  $('#main').querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>openLehrer(e.dataset.l));
-  $('#lNew')&&($('#lNew').onclick=()=>{const n=prompt('Name der Lehrkraft (z. B. Frau Mersi):');if(n&&n.trim()&&!L(n.trim()))change('+ Lehrkraft '+n,d=>d.lehrer.push({id:uid(),name:n.trim(),faecher:[],kinder:[],stil:''}))});
-}
+/* ---------- Lehrkraft (Stil) ---------- */
 function openLehrer(name){
   const l=L(name); if(!l) return; const dlg=$('#dlg'); dlgOpen=null;
   const as=D.arbeiten.filter(a=>a.lehrer===name).sort((a,b)=>(b.datum||'').localeCompare(a.datum||''));
-  dlg.innerHTML=`<div class="dhead"><h3>${esc(l.name)}</h3><button id="x">✕</button></div>
-    <div class="meta" style="font-size:14px"><span>${esc((l.faecher||[]).join(', '))}</span><span>${esc((l.kinder||[]).join(', '))}</span></div>
-    <label>Stil der Klassenarbeiten</label>
-    ${isParent?`<textarea id="lS" style="min-height:180px" placeholder="Aufbau, Aufgabentypen, Punkte je Aufgabe, Notenschlüssel, typische Formulierungen …">${esc(l.stil||'')}</textarea><button class="btn" id="lOk">Speichern</button>`:`<div class="stil">${esc(l.stil||'Noch nicht beschrieben.')}</div>`}
+  dlg.innerHTML=`<div class="dhead"><h3>${esc(lehrerAnzeige(name))}</h3><button id="x">✕</button></div>
+    <div class="meta" style="font-size:14px"><span>${esc(l.name)}</span><span>${esc((l.faecher||[]).join(', '))}</span><span>${esc((l.kinder||[]).join(', '))}</span></div>
+    <label>Anrede</label><select id="lA"><option value="">–</option><option ${l.anrede==='Frau'?'selected':''}>Frau</option><option ${l.anrede==='Herr'?'selected':''}>Herr</option></select>
+    <label>Stil der Klassenarbeiten <span class="hint">(Claude lernt aus allen bisherigen Arbeiten)</span></label>
+    <textarea id="lS" style="min-height:160px" placeholder="Aufbau, Aufgabentypen, Punkte je Aufgabe, Notenschlüssel …">${esc(l.stil||'')}</textarea>
+    <button class="btn" id="lOk">Speichern</button>
     <label style="margin-top:14px">Arbeiten</label>
-    <div class="sec" style="background:var(--bg)">${as.map(a=>arbeitItem(a)).join('')||'<div class="empty">Keine.</div>'}</div>
-    ${isParent?'<button class="btn red" id="lDel">Lehrkraft entfernen</button>':''}`;
+    <div class="sec" style="background:var(--bg)">${as.map(a=>arbeitItem(a)).join('')||'<div class="empty">Keine.</div>'}</div>`;
   dlg.showModal();
-  $('#x').onclick=()=>dlg.close();
+  $('#x').onclick=()=>{dlg.close();render()};
   dlg.querySelectorAll('[data-a]').forEach(e=>e.onclick=()=>openArbeit(e.dataset.a));
-  $('#lOk')&&($('#lOk').onclick=()=>{const v=$('#lS').value;dlg.close();change('Stil '+name,d=>{const x=d.lehrer.find(z=>z.name===name);if(x)x.stil=v})});
-  $('#lDel')&&($('#lDel').onclick=()=>{if(!confirm(name+' entfernen? Die Arbeiten bleiben.'))return;dlg.close();change('− Lehrkraft '+name,d=>{d.lehrer=d.lehrer.filter(z=>z.name!==name)})});
+  $('#lOk').onclick=()=>{const v=$('#lS').value,an=$('#lA').value;dlg.close();change('Lehrkraft '+name,d=>{const x=d.lehrer.find(z=>z.name===name);if(x){x.stil=v;x.anrede=an||undefined}})};
 }
 
 /* ---------- Einstellungen ---------- */
-function renderSettings(errText){
+const APP_URL=location.protocol==='https:'?location.origin+location.pathname.replace(/index\.html$/,''):'https://ntsv2014.github.io/klassenarbeiten/';
+const b64u=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+const unb64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+/* gleiche Verschlüsselung wie bei der Einkaufsliste: nur mit dem Administrator-Schlüssel lesbar */
+async function adminKey(){const raw=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('einkauf-einladung|'+cfg.token));return crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])}
+async function encTok(t){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await adminKey(),new TextEncoder().encode(t));return{iv:b64u(iv),ct:b64u(ct)}}
+async function decTok(x){try{return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(x.iv)},await adminKey(),unb64(x.ct)))}catch{return null}}
+const inviteLink=(n,t)=>APP_URL+'#invite='+btoa(unescape(encodeURIComponent(JSON.stringify({n,t}))));
+async function qrInto(sel,text){
+  try{
+    await new Promise((ok,no)=>{if(window.qrcode)return ok();const sc=document.createElement('script');sc.src='qrcode.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
+    const q=qrcode(0,'M'); q.addData(text); q.make(); const el=$(sel); if(!el) return; el.innerHTML=q.createSvgTag({cellSize:4,margin:2});
+    const s=el.querySelector('svg'); if(s){s.style.width='100%';s.style.maxWidth='240px';s.style.height='auto';s.style.background='#fff'}
+  }catch{}
+}
+let showInv=null, addingMember=false, kolOffen=false;
+function linkBox(link,titel,hinweis){
+  return `<div class="qrbox"><div id="qrBox"></div><input readonly value="${esc(link)}" style="font-size:12px">
+    <div class="row"><button class="btn sec sm" id="lkCopy">Link kopieren</button><button class="btn sec sm" id="lkShare">↗︎ Teilen</button></div><p class="hint">${hinweis}</p></div>`;
+}
+function wireLink(link,titel){
+  qrInto('#qrBox',link);
+  $('#lkCopy')&&($('#lkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(link);setStatus('Link kopiert')}catch{prompt('Bitte kopieren:',link)}});
+  $('#lkShare')&&($('#lkShare').onclick=async()=>{try{if(navigator.share)await navigator.share({title:titel,url:link});else{await navigator.clipboard.writeText(link);setStatus('Link kopiert')}}catch{}});
+}
+async function renderSettings(errText){
   const inApp=!!(D&&me);
   if(!inApp) $('#tabs').innerHTML='';
   let h='';
@@ -606,16 +662,23 @@ function renderSettings(errText){
       <label>Schlüssel</label><input id="sToken" type="password" autocomplete="off" autocapitalize="off" placeholder="github_pat_…">
       <button class="btn" id="sGo">Verbinden</button><div class="err" id="sErr">${esc(errText||'')}</div></div>`;
   }else{
-    if(isParent) for(const k of KINDER) h+=`<div class="setup"><h3>Fächer – ${k}</h3>
-      ${faecherOf(k).map((f,i)=>`<div class="fr"><input data-fk="${k}" data-fi="${i}" data-ff="name" value="${esc(f.name)}"><button data-fx="${k}|${i}" aria-label="Entfernen">✕</button></div>`).join('')}
-      <button class="btn sec sm" data-fadd="${k}">+ Fach</button></div>`;
-    h+=`<datalist id="lehrerList2">${D.lehrer.map(l=>`<option value="${esc(l.name)}">`).join('')}</datalist>
-      <div class="setup"><h3>Termine aus IServ</h3><p class="hint" style="margin:0">Die Verbindung zum IServ-Konto richten wir bei der Einrichtung ein. Bis dahin Termine mit „+ Neue Arbeit“ eintragen.</p></div>
+    if(isAdmin) h+=`<div class="setup" id="fam"><div class="hint">Lade …</div></div>`;
+    if(isParent){
+      const benutzt=[...D.lehrer].sort((a,b)=>a.name.localeCompare(b.name));
+      const kol=(D.kollegium||[]).filter(k=>!L(k.name));
+      h+=`<div class="setup"><h3>Lehrkräfte</h3>
+        <label>Schon benutzt – tippen für Stil und Anrede</label>
+        ${benutzt.map(l=>`<div class="fam"><span class="lk" data-l="${esc(l.name)}">${esc(lehrerAnzeige(l.name))} <small class="hint">· ${esc(l.name)}${l.stil?' · Stil ✓':''}</small></span><button data-ldel="${esc(l.name)}" title="Entfernen">✕</button></div>`).join('')||'<div class="hint">Noch keine</div>'}
+        <label style="margin-top:12px">Kollegium Bondenwald (Auswahlliste) · ${kol.length}</label>
+        <button class="btn sec sm" id="kolT">${kolOffen?'▴ Ausblenden':'▾ Liste zeigen'}</button>
+        ${kolOffen?kol.map(k=>`<div class="fam"><span>${esc(k.name)} <small class="hint">${esc(k.kuerzel||'')} · ${esc((k.faecher||[]).join(', '))}</small></span><button data-an="${esc(k.name)}" title="Anrede wechseln">${k.anrede||'?'}</button><button data-kdel="${esc(k.name)}" title="Aus der Liste löschen">✕</button></div>`).join(''):''}</div>`;
+    }
+    h+=`<div class="setup"><h3>Termine aus IServ</h3><p class="hint" style="margin:0">Die Verbindung zum IServ-Konto richten wir noch ein. Bis dahin Termine mit „+ Neue Arbeit“ eintragen.</p></div>
       <div class="setup"><h3>Dieses Gerät</h3><p style="margin:0 0 6px">Angemeldet als <b>${esc(me)}</b>${isAdmin?' (Administrator)':isParent?' (Eltern)':''}</p>
       <button class="btn sec" id="sLink">🔗 Auf einem anderen Gerät anmelden</button><div id="sLinkOut"></div>
       <button class="btn sec" id="sTheme">${{auto:'🌗 Design: Automatisch',light:'☀️ Design: Hell',dark:'🌙 Design: Dunkel'}[localStorage.getItem(THEME_KEY)||'auto']}</button>
-      <button class="btn sec" id="sReload">↻ Neu laden</button>
-      <button class="btn sec" id="sOut">Abmelden</button><div class="err">${esc(errText||'')}</div></div>`;
+      <button class="btn sec" id="sReload">⟳ Jetzt neu laden</button>
+      <button class="btn sec" id="sOut">Abmelden (Schlüssel von diesem Gerät entfernen)</button><div class="err">${esc(errText||'')}</div></div>`;
   }
   $('#main').innerHTML=h;
   const connect=async c=>{cfg=c;try{await start();view=null;render();setStatus('Willkommen, '+me+'!')}catch(e){cfg=null;D=null;me=null;renderSettings(e.message)}};
@@ -623,20 +686,55 @@ function renderSettings(errText){
   const tryInv=str=>{const c=parseInvite(str);if(!c){$('#sInvErr').textContent=str?'Das ist kein gültiger Einladungslink.':'';return}$('#sInvErr').textContent='Verbinde …';connect(c)};
   $('#sPaste')&&($('#sPaste').onclick=async()=>{try{tryInv(await navigator.clipboard.readText())}catch{$('#sInvErr').textContent='Kein Zugriff auf die Zwischenablage – bitte den Link unten hineinkopieren.'}});
   $('#sInv')&&($('#sInv').oninput=()=>tryInv($('#sInv').value.trim()));
-  $('#sOut')&&($('#sOut').onclick=()=>{if(!confirm('Wirklich abmelden?'))return;localStorage.removeItem(LS);cfg=null;D=null;me=null;renderSettings()});
-  $('#sLink')&&($('#sLink').onclick=()=>{
-    const link=location.origin+location.pathname+'#invite='+btoa(unescape(encodeURIComponent(JSON.stringify({n:me,t:cfg.token}))));
-    $('#sLinkOut').innerHTML=`<p class="hint" style="margin:8px 0 4px">Diesen Link auf dem anderen Gerät öffnen (z. B. per Mail an dich selbst). Er enthält deinen persönlichen Schlüssel – nur an dich selbst schicken.</p>
-      <input readonly value="${esc(link)}" style="font-size:12px"><div class="row"><button class="btn sm" id="sLinkShare">Teilen</button><button class="btn sec sm" id="sLinkCopy">Kopieren</button></div>`;
-    $('#sLinkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(link);setStatus('Link kopiert')}catch{prompt('Bitte kopieren:',link)}};
-    $('#sLinkShare').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Klassenarbeiten – Anmeldung',url:link});else{await navigator.clipboard.writeText(link);setStatus('Link kopiert')}}catch{}};
+  if(!inApp) return;
+  $('#sOut').onclick=()=>{if(!confirm('Wirklich abmelden?'))return;localStorage.removeItem(LS);cfg=null;D=null;me=null;renderSettings()};
+  $('#sTheme').onclick=()=>{const n={auto:'light',light:'dark',dark:'auto'}[localStorage.getItem(THEME_KEY)||'auto'];localStorage.setItem(THEME_KEY,n);applyTheme(n);render()};
+  $('#sReload').onclick=async()=>{await load();render();setStatus('Aktualisiert')};
+  $('#sLink').onclick=()=>{const link=inviteLink(me,cfg.token);$('#sLinkOut').innerHTML=linkBox(link,'Klassenarbeiten – Anmeldung','Enthält deinen persönlichen Schlüssel – nur an dich selbst schicken.');wireLink(link,'Klassenarbeiten – Anmeldung')};
+  $('#main').querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>openLehrer(e.dataset.l));
+  $('#main').querySelectorAll('[data-ldel]').forEach(b=>b.onclick=()=>{const n=b.dataset.ldel;if(!confirm(lehrerAnzeige(n)+' aus „Schon benutzt“ entfernen? Die Arbeiten bleiben.'))return;change('− Lehrkraft '+n,d=>{d.lehrer=d.lehrer.filter(z=>z.name!==n)})});
+  $('#kolT')&&($('#kolT').onclick=()=>{kolOffen=!kolOffen;renderSettings()});
+  $('#main').querySelectorAll('[data-kdel]').forEach(b=>b.onclick=()=>{const n=b.dataset.kdel;if(!confirm(n+' aus der Auswahlliste löschen?'))return;change('− Kollegium '+n,d=>{d.kollegium=(d.kollegium||[]).filter(z=>z.name!==n)})});
+  $('#main').querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>{const n=b.dataset.an;change('Anrede '+n,d=>{const k=(d.kollegium||[]).find(z=>z.name===n);if(k)k.anrede=k.anrede==='Frau'?'Herr':k.anrede==='Herr'?'':'Frau'})});
+  if(isAdmin) renderFamily();
+}
+/* Familie: Nutzer und Einladungen (Administrator) */
+async function renderFamily(){
+  const box=$('#fam'); if(!box) return;
+  let reg=[], invE=[];
+  try{
+    const r=await fetch(capi(EINKAUF.repo,EINKAUF.path)+'?t='+Date.now(),{headers:hdr()});
+    if(r.ok){const d=JSON.parse(b64dec((await r.json()).content));const g=d.geraete||{};
+      reg=[...new Map(Object.values(g).map(x=>[x.name,x])).values()].sort((a,b)=>(a.rolle==='admin'?-1:1)-(b.rolle==='admin'?-1:1)||a.name.localeCompare(b.name,'de'));
+      invE=(d.einladungen||[]).map(x=>({...x,quelle:'einkauf'}))}
+  }catch{}
+  const all=[...(D.einladungen||[]).map(x=>({...x,quelle:'ka'})),...invE.filter(x=>!(D.einladungen||[]).some(y=>y.h===x.h))];
+  const inv=(await Promise.all(all.map(async x=>({...x,t:await decTok(x)})))).filter(x=>x.t);
+  if(!$('#fam')) return;
+  box.innerHTML=`<h3>Familie (nur für dich)</h3>
+    <label>Nutzer</label>
+    ${reg.map(x=>`<div class="fam"><span>${esc(x.name)} <small class="hint">${x.rolle==='admin'?'· Administrator':''}</small></span>${inv.find(i=>i.n===x.name)?`<button data-qr="${esc(inv.find(i=>i.n===x.name).id)}">${showInv===inv.find(i=>i.n===x.name).id?'Ausblenden':'Einladung zeigen'}</button>`:''}</div>`).join('')||'<div class="hint">Keine gefunden</div>'}
+    ${inv.filter(i=>!reg.some(x=>x.name===i.n)).map(x=>`<div class="fam"><span>${esc(x.n)} <small class="hint">· noch nicht angemeldet</small></span><button data-qr="${x.id}">${showInv===x.id?'Ausblenden':'Einladung zeigen'}</button>${x.quelle==='ka'?`<button data-rm="${x.id}" title="Einladung löschen">✕</button>`:''}</div>`).join('')}
+    <div id="invOut"></div>
+    ${addingMember?`<div class="box"><label>Name</label><input id="invName" autocomplete="off" data-1p-ignore placeholder="z. B. Johannes">
+      <label>Schlüssel dieser Person</label><input id="invTok" autocomplete="off" data-1p-ignore autocapitalize="off" placeholder="github_pat_…" style="-webkit-text-security:disc">
+      <div class="row" style="margin-top:8px"><button class="btn sec sm" id="invX">Abbrechen</button><button class="btn sm" id="invGo">Anlegen</button></div></div>`
+      :`<button class="btn sec" id="invAdd">＋ Nutzer einladen</button>`}
+    <p class="hint">Einladungen der Einkaufsliste werden hier mit angezeigt und führen direkt in die Klassenarbeiten-App.</p>`;
+  const cur=inv.find(x=>x.id===showInv);
+  if(cur){const link=inviteLink(cur.n,cur.t);$('#invOut').innerHTML=linkBox(link,'Klassenarbeiten – Einladung für '+cur.n,`Enthält den Schlüssel von ${esc(cur.n)} – nur an diese Person schicken.`);wireLink(link,'Klassenarbeiten – Einladung für '+cur.n)}
+  box.querySelectorAll('[data-qr]').forEach(b=>b.onclick=()=>{const k=b.dataset.qr;showInv=showInv===k?null:k;renderFamily()});
+  box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const k=b.dataset.rm;if(!confirm('Einladung löschen?'))return;showInv=null;change('Einladung gelöscht',d=>{d.einladungen=(d.einladungen||[]).filter(y=>y.id!==k)}).then(renderFamily)});
+  $('#invAdd')&&($('#invAdd').onclick=()=>{addingMember=true;renderFamily()});
+  $('#invX')&&($('#invX').onclick=()=>{addingMember=false;renderFamily()});
+  $('#invGo')&&($('#invGo').onclick=async()=>{
+    const n=$('#invName').value.trim(), t=clean($('#invTok').value);
+    if(!n||!t){setStatus('⚠︎ Bitte Name und Schlüssel eintragen');return}
+    const h=await tokHash(t), e=await encTok(t), id='i'+Date.now().toString(36);
+    addingMember=false; showInv=id;
+    await change('Einladung angelegt: '+n,d=>{d.einladungen??=[];if(!d.einladungen.some(x=>x.h===h))d.einladungen.push({id,n,h,...e,am:today()})});
+    renderFamily();
   });
-  $('#sTheme')&&($('#sTheme').onclick=()=>{const n={auto:'light',light:'dark',dark:'auto'}[localStorage.getItem(THEME_KEY)||'auto'];localStorage.setItem(THEME_KEY,n);applyTheme(n);render()});
-  $('#sReload')&&($('#sReload').onclick=async()=>{await load();render();setStatus('Aktualisiert')});
-  $('#main').querySelectorAll('[data-fk]').forEach(inp=>inp.onchange=()=>{const k=inp.dataset.fk,i=+inp.dataset.fi,ff=inp.dataset.ff,v=inp.value.trim();
-    change('Fach '+k,d=>{const f=d.kinder[k].faecher[i];if(f)f[ff]=v})});
-  $('#main').querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{const [k,i]=b.dataset.fx.split('|');if(confirm('Fach entfernen? Arbeiten bleiben erhalten.'))change('− Fach '+k,d=>d.kinder[k].faecher.splice(+i,1))});
-  $('#main').querySelectorAll('[data-fadd]').forEach(b=>b.onclick=()=>{const n=prompt('Neues Fach:');if(n&&n.trim())change('+ Fach '+n,d=>d.kinder[b.dataset.fadd].faecher.push({name:n.trim(),lehrer:''}))});
 }
 function parseInvite(str){
   const m=String(str||'').match(/invite=([A-Za-z0-9+/=_-]+)/); if(!m) return null;
