@@ -704,7 +704,7 @@ function openArbeit(id){
       if(a.auswertung?.feedback) h+=`<div class="box fb">${esc(a.auswertung.feedback)}</div>`;
       if(a.note&&!a.noteBestaetigt) h+=`<div class="box">Erkannt: <b>Note ${esc(a.note)}</b>${a.punkte?' · '+esc(a.punkte):''}. Stimmt das?<div class="row" style="margin-top:8px"><button class="btn sm" id="nOk">Ja, stimmt</button><button class="btn sec sm" id="nFix">Korrigieren</button></div></div>`;
       if(auf.some(x=>x.art==='stoff'||x.art==='auswertung'||x.art==='inhalte')) h+=`<div class="box">⏳ Claude sieht sich die Stoffsammlung an …</div>`;
-      if(a.klausurAm) h+=`<div class="hint" style="margin:0 2px 8px">Wird am ${fmtDate(plusTage(a.klausurAm,7))} automatisch auf dem Lenovo archiviert.</div>`;
+      if(a.klausurAm){const ab=plusTage(a.klausurAm,7),so=plusTage(ab,(7-new Date(ab+'T00:00').getDay())%7);h+=`<div class="hint" style="margin:0 2px 8px">Wird am Sonntag, ${fmtDate(so)}, automatisch auf dem Lenovo archiviert.</div>`}
       /* 1. Stoffsammlung */
       const stoff=files.filter(f=>['material','checkliste','arbeit'].includes(f.typ)), chk=files.filter(f=>f.typ==='checkliste');
       const stRow=f=>f.typ==='arbeit'?row({...f,name:'Klausur – '+f.name}):row(f);
