@@ -135,6 +135,11 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .seiten{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.seite{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--btn2)}
 .seite img{width:100%;height:120px;object-fit:cover;display:block}.seite span{display:block;font-size:12px;text-align:center;padding:2px}
 .seite button{position:absolute;top:4px;right:4px;border:0;border-radius:50%;width:24px;height:24px;background:rgba(0,0,0,.55);color:#fff}
+.lmsf{padding:8px 14px 2px;font-size:12.5px;font-weight:700;color:var(--dg);text-transform:uppercase;letter-spacing:.3px}
+.lmsz{display:flex;gap:10px;padding:7px 14px;border-top:1px solid var(--line)}.lmsz .lt{flex:1;min-width:0;cursor:pointer}.lmsz .lt b{font-weight:600}
+.lmsz.erl b{text-decoration:line-through;color:var(--mute)}.lmsk input{width:20px;height:20px;margin-top:2px}
+.ltx{font-size:13px;color:var(--mute);margin-top:4px;white-space:normal}.dring{color:var(--warn);font-weight:700}
+small.lb.neu{background:var(--acc);color:#fff;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700}.neuz{color:var(--acc);font-weight:700}
 .pnav{display:flex;align-items:center;gap:4px}
 .pnav button{border:0;background:var(--btn2);color:var(--dg);width:38px;height:34px;border-radius:10px;font-size:26px;line-height:1;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 0 3px}
 .pnav button:disabled{opacity:.3}
@@ -300,7 +305,10 @@ async function pushUmschalten(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D)ladePlan()});
 setInterval(()=>{if(!document.hidden&&D)ladePlan()},10*60*1000);
-async function ladePlan(){try{const r=await fetch(capi(REPO,'stundenplan.json')+'?t='+Date.now(),{headers:hdr()});if(!r.ok)return;const j=await r.json();const neu=JSON.parse(b64dec(j.content));
+let LMS=null;
+async function ladeLms(){try{const r=await fetch(capi(REPO,'lms_aufgaben.json')+'?t='+Date.now(),{headers:hdr()});if(!r.ok)return;const j=await r.json();const neu=JSON.parse(b64dec(j.content));
+  const alt=JSON.stringify(LMS);LMS=neu;if(alt!==JSON.stringify(LMS)&&D&&me)rerender()}catch{}}
+async function ladePlan(){ladeLms();try{const r=await fetch(capi(REPO,'stundenplan.json')+'?t='+Date.now(),{headers:hdr()});if(!r.ok)return;const j=await r.json();const neu=JSON.parse(b64dec(j.content));
   const alt=JSON.stringify(SP);SP=neu;if(alt!==JSON.stringify(SP)&&D&&me)rerender()}catch{}}
 function planHtml(k){
   const tage=SP?.kinder?.[k]; if(!tage) return '';
@@ -495,8 +503,24 @@ function arbeitItem(a,showFach=true){
     <b>${showFach?esc(a.fach)+': ':''}${esc(a.thema||'Klausur')}</b>
     <div class="meta"><span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(lehrerAnzeige(a.lehrer))}</span>`:''}${a.note?'':`<span class="chip ${c}">${esc(z)}</span>`}</div></div></div>`;
 }
+let lmsOffen=false, lmsZu=new Set();
+function lmsHtml(k){
+  const L=LMS?.kinder?.[k]; if(!L) return '';
+  const erl=D.kinder[k]?.lmsErledigt||[], heute=today(), bald=plusTage(heute,2), neuAb=plusTage(heute,-3);
+  const offen=L.filter(x=>!erl.includes(x.uid)&&x.faellig>=heute), fertig=L.filter(x=>erl.includes(x.uid)||x.faellig<heute);
+  const nNeu=offen.filter(x=>x.gesehen>=neuAb).length;
+  const zeile=x=>{const e=erl.includes(x.uid),dr=!e&&x.faellig<=bald;return `<div class="lmsz ${e?'erl':''}"><label class="lmsk"><input type="checkbox" data-lmsx="${esc(x.uid)}" ${e?'checked':''}></label>
+    <div class="lt" data-lmst="${esc(x.uid)}"><b>${esc(x.titel)}</b>${!e&&x.gesehen>=neuAb?' <small class="lb neu">neu</small>':''}
+    <div class="meta"><span class="${dr?'dring':''}">bis ${fmtDate(x.faellig)}${x.zeit&&x.zeit!=='23:59'?' '+x.zeit:''}</span></div>
+    ${lmsZu.has(x.uid)&&x.text?`<div class="ltx">${esc(x.text).replace(/\n/g,'<br>')}</div>`:''}</div></div>`};
+  const nachFach=arr=>{const g={};for(const x of arr)(g[x.fach]??=[]).push(x);return Object.keys(g).sort((a,b)=>g[a][0].faellig.localeCompare(g[b][0].faellig)).map(f=>`<div class="lmsf">${esc(f)}</div>`+g[f].map(zeile).join('')).join('')};
+  return `<div class="sec"><div class="fach row1" id="lmsKopf"><b>LMS-Aufgaben</b><span class="lk">${offen.length} offen${nNeu?` · <span class="neuz">${nNeu} neu</span>`:''}</span><span class="nx"></span></div>
+    ${lmsOffen?`<div class="fbody">${offen.length?nachFach(offen):'<div class="none" style="padding:8px 14px">Keine offenen Aufgaben.</div>'}
+      ${fertig.length?`<div class="lmsf">Erledigt / vorbei</div>${fertig.slice(-5).map(zeile).join('')}`:''}
+      <div class="hint" style="padding:6px 14px 10px">Aus dem LMS-Kalender. Abgegeben? Haken setzen. <a href="https://lms.lernen.hamburg/my/" target="_blank" rel="noopener">LMS öffnen</a></div></div>`:''}</div>`;
+}
 function aktuellHtml(k){
-  return planHtml(k)+klausurenHtml(k);
+  return planHtml(k)+lmsHtml(k)+klausurenHtml(k);
 }
 function klausurenHtml(k){
   const bis=plusTage(today(),10);
@@ -540,6 +564,9 @@ function lehrerKuerzen(){
 }
 addEventListener('resize',()=>{if($('#main .fach.row1'))lehrerKuerzen()});
 function wireMain(k){
+  $('#lmsKopf')&&($('#lmsKopf').onclick=()=>{lmsOffen=!lmsOffen;render()});
+  $('#main').querySelectorAll('[data-lmst]').forEach(e=>e.onclick=()=>{const u=e.dataset.lmst;lmsZu.has(u)?lmsZu.delete(u):lmsZu.add(u);render()});
+  $('#main').querySelectorAll('[data-lmsx]').forEach(e=>e.onchange=()=>{const u=e.dataset.lmsx,on=e.checked;change((on?'LMS erledigt: ':'LMS offen: ')+u,d=>{const kk=d.kinder[k];kk.lmsErledigt=(kk.lmsErledigt||[]).filter(x=>x!==u);if(on)kk.lmsErledigt.push(u)})});
   $('#main').querySelectorAll('[data-pn]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const d=+b.dataset.pn;
     if(d) return planGo(d);
     const tl=planTage(view), cur=$('#plan')?.dataset.tag, neu=autoTag(view); if(!neu||neu===cur) return;
