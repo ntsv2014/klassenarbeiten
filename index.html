@@ -143,8 +143,7 @@ small.lb.neu{background:var(--acc);color:#fff;border-radius:6px;padding:1px 6px;
 .pnav{display:flex;align-items:center;gap:4px}
 .pnav button{border:0;background:var(--btn2);color:var(--dg);width:38px;height:34px;border-radius:10px;font-size:26px;line-height:1;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 0 3px}
 .pnav button:disabled{opacity:.3}
-.pnav button.heute{width:34px;background:none;padding:0}.pnav button.heute::after{content:'';width:14px;height:14px;border-radius:50%;border:2.5px solid var(--dg)}
-.pnav button.heute.on::after{background:var(--dg)}
+.pnav button.heute{padding:0}.pnav button.heute::after{content:'';width:13px;height:13px;border-radius:50%;border:2.5px solid var(--dg)}
 #plan h2{align-items:center}
 .std{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid var(--line)}.std:last-child{border-bottom:0}
 .std .zt{min-width:44px;color:var(--mute);font-variant-numeric:tabular-nums;font-size:14px}.std .sf{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
@@ -152,7 +151,7 @@ small.lb.neu{background:var(--acc);color:#fff;border-radius:6px;padding:1px 6px;
 .std small.tx{flex-basis:100%;color:var(--mute);font-size:12.5px}.std small.lb{font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 6px;background:var(--soonc);color:#fff}
 .std.entfall b{text-decoration:line-through;color:var(--mute)}.std.entfall small.lb{background:var(--warn)}.std.raum small.lb,.std.zusatz small.lb{background:var(--acc)}
 .std.vorbei{opacity:.45}
-.std.lms{cursor:pointer;align-items:baseline}.std small.lb.neu{background:var(--acc)}.std.lms .zt{min-width:64px}.std.lms.erl b{text-decoration:line-through;color:var(--mute)}.std.lms small.tx .btn{display:inline-block;width:auto;margin:6px 8px 0 0}
+.std.lms{cursor:pointer;align-items:baseline}.std.lms .sf>b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.std small.lb.neu{background:var(--acc)}.std.lms .zt{min-width:64px}.std.lms.erl b{text-decoration:line-through;color:var(--mute)}.std.lms small.tx .btn{display:inline-block;width:auto;margin:6px 8px 0 0}
 .ups{display:flex;gap:8px;margin-top:8px}.lkfehlt select{margin:6px 0 4px}.lkfehlt{border:2px solid var(--soonc)}
 .ups.top{margin:0 0 10px}
 .up{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--acc);border-radius:12px;padding:11px 8px;font-size:15px;font-weight:600;cursor:pointer}
@@ -511,7 +510,7 @@ function lmsHtml(k){
   const offen=L.filter(x=>!erl.includes(x.uid)&&x.faellig>=heute), fertig=L.filter(x=>erl.includes(x.uid)||x.faellig<heute);
   const kurz=d=>fmtDate(d).replace(/\.\d{4}$/,'.');
   const zeile=x=>{const e=erl.includes(x.uid),dr=!e&&x.faellig<=bald,auf=lmsZu.has(x.uid);
-    return `<div class="std lms ${e?'erl':''}" data-lmst="${esc(x.uid)}"><span class="zt ${dr?'dring':''}">${kurz(x.faellig)}</span><span class="sf"><b>${esc(x.titel)}</b>${!e&&x.gesehen>=neuAb?'<small class="lb neu">neu</small>':''}${auf?`${x.text?`<small class="tx">${esc(x.text).replace(/\n/g,'<br>')}</small>`:''}<small class="tx"><button class="btn sec sm" data-lmsx="${esc(x.uid)}">${e?'↺ Wieder offen':'✓ Erledigt'}</button> <a href="https://lms.lernen.hamburg/my/" target="_blank" rel="noopener">LMS öffnen</a></small>`:''}</span><span class="rm">${esc(x.fach)}</span></div>`};
+    return `<div class="std lms ${e?'erl':''}" data-lmst="${esc(x.uid)}"><span class="zt ${dr?'dring':''}">${kurz(x.faellig)}</span><span class="sf"><b title="${esc(x.volltitel||x.titel)}">${esc(x.titel)}</b>${!e&&x.gesehen>=neuAb?'<small class="lb neu">neu</small>':''}${auf?`${x.volltitel&&x.volltitel!==x.titel?`<small class="tx"><i>${esc(x.volltitel)}</i></small>`:''}${x.text?`<small class="tx">${esc(x.text).replace(/\n/g,'<br>')}</small>`:''}<small class="tx"><button class="btn sec sm" data-lmsx="${esc(x.uid)}">${e?'↺ Wieder offen':'✓ Erledigt'}</button> <a href="https://lms.lernen.hamburg/my/" target="_blank" rel="noopener">LMS öffnen</a></small>`:''}</span><span class="rm">${esc(x.fach)}</span></div>`};
   return `<h2><span class="sp">LMS</span>${fertig.length?`<button id="lmsErl">${lmsErlZeigen?'Erledigte ausblenden':'Erledigte ('+fertig.length+')'}</button>`:''}</h2>
     <div class="sec">${offen.length?offen.map(zeile).join(''):'<div class="empty">Keine offenen Aufgaben.</div>'}${lmsErlZeigen?fertig.map(zeile).join(''):''}</div>`;
 }
