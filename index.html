@@ -521,7 +521,15 @@ function faecherHtml(k){
       <div class="hint" style="margin-top:6px">Zeugnisse, Bescheinigungen, Urkunden, Zertifikate. Mehrere Fotos auf einmal = Seiten eines Dokuments. Es wird gerade gerückt, randlos zugeschnitten und als PDF gespeichert; den Titel liest Claude aus dem Dokument.</div></div></div>`:''}</div>`;
   return h;
 }
+/* Fachzeile: Wird es eng, „Frau/Herr“ zu „Fr./Hr.“ kürzen */
+function lehrerKuerzen(){
+  $('#main').querySelectorAll('.fach.row1').forEach(r=>{const b=r.querySelector('b'),l=r.querySelector('.lk');if(!b||!l)return;
+    l.dataset.voll??=l.innerHTML;l.innerHTML=l.dataset.voll;
+    if(b.scrollWidth>b.clientWidth+1)l.innerHTML=l.dataset.voll.replace(/^Frau /,'Fr. ').replace(/^Herr /,'Hr. ')});
+}
+addEventListener('resize',()=>{if($('#main .fach.row1'))lehrerKuerzen()});
 function wireMain(k){
+  lehrerKuerzen();
   $('#main').querySelectorAll('[data-lw]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();lehrerWahl(k,e.dataset.lw)});
   const zf=id=>{const z=(D.kinder[k]?.zeugnisse||[]).find(x=>x.id===id);return z&&{...z,name:z.name+'.pdf'}};
   $('#main').querySelectorAll('[data-zv]').forEach(b=>b.onclick=()=>viewFile(zf(b.dataset.zv)));
