@@ -135,7 +135,12 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .seiten{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.seite{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--btn2)}
 .seite img{width:100%;height:120px;object-fit:cover;display:block}.seite span{display:block;font-size:12px;text-align:center;padding:2px}
 .seite button{position:absolute;top:4px;right:4px;border:0;border-radius:50%;width:24px;height:24px;background:rgba(0,0,0,.55);color:#fff}
-.pnav{color:var(--mute);font-size:16px;letter-spacing:6px}
+.pnav{display:flex;align-items:center;gap:4px}
+.pnav button{border:0;background:var(--btn2);color:var(--dg);width:38px;height:34px;border-radius:10px;font-size:26px;line-height:1;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 0 3px}
+.pnav button:disabled{opacity:.3}
+.pnav button.heute{width:34px;background:none;padding:0}.pnav button.heute::after{content:'';width:14px;height:14px;border-radius:50%;border:2.5px solid var(--dg)}
+.pnav button.heute.on::after{background:var(--dg)}
+#plan h2{align-items:center}
 .std{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid var(--line)}.std:last-child{border-bottom:0}
 .std .zt{min-width:44px;color:var(--mute);font-variant-numeric:tabular-nums;font-size:14px}.std .sf{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
 .std .sf b{font-weight:600}.std .rm{color:var(--mute);font-size:14px;text-align:right}.std .rm small{display:block;font-size:11.5px}
@@ -300,20 +305,26 @@ async function ladePlan(){try{const r=await fetch(capi(REPO,'stundenplan.json')+
 function planHtml(k){
   const tage=SP?.kinder?.[k]; if(!tage) return '';
   const jetzt=new Date(), hm=String(jetzt.getHours()).padStart(2,'0')+':'+String(jetzt.getMinutes()).padStart(2,'0');
-  const tl=planTage(k), auto=tl.find(t=>t>today()||tage[t].some(x=>x.bis>hm&&x.status!=='entfall'));
+  const tl=planTage(k), auto=autoTag(k);
   const tag=planTag&&tl.includes(planTag)?planTag:auto;
   if(!tag) return '';
   const L=tage[tag], titel=tag===today()?'Heute':tag===plusTage(today(),1)?'Morgen · '+fmtDate(tag):fmtDate(tag);
   const lab={entfall:'Entfall',vertretung:'Vertretung',raum:'Raumänderung',zusatz:'Zusätzlich',verlegt:'Verlegt',pruefung:'Prüfung'};
   const i=tl.indexOf(tag);
-  return `<div id="plan" data-tag="${tag}"><h2><span class="sp">Stundenplan · ${titel}</span><span class="pnav">${i>0?'‹':''} ${i<tl.length-1?'›':''}</span></h2><div class="sec">${L.map(x=>`<div class="std ${x.status} ${tag===today()&&x.bis<=hm?'vorbei':''}"><span class="zt">${x.von}</span><span class="sf"><b>${esc((x.lang||x.fach).replace(/(\D)\d+$/,"$1"))}</b>${x.status?`<small class="lb">${lab[x.status]||''}</small>`:''}${x.text&&x.text!==x.lang?`<small class="tx">${esc(x.text)}</small>`:''}</span><span class="rm">${esc(x.raum)}${x.vorher?`<small>statt ${esc(x.vorher)}</small>`:''}</span></div>`).join('')}</div></div>`;
+  return `<div id="plan" data-tag="${tag}"><h2><span class="sp">Stundenplan · ${titel}</span><span class="pnav"><button data-pn="1" ${i>0?'':'disabled'} aria-label="Vorheriger Tag">‹</button><button data-pn="0" class="heute ${tag===auto?'on':''}" aria-label="Heute"></button><button data-pn="-1" ${i<tl.length-1?'':'disabled'} aria-label="Nächster Tag">›</button></span></h2><div class="sec">${L.map(x=>`<div class="std ${x.status} ${tag===today()&&x.bis<=hm?'vorbei':''}"><span class="zt">${x.von}</span><span class="sf"><b>${esc((x.lang||x.fach).replace(/(\D)\d+$/,"$1"))}</b>${x.status?`<small class="lb">${lab[x.status]||''}</small>`:''}${x.text&&x.text!==x.lang?`<small class="tx">${esc(x.text)}</small>`:''}</span><span class="rm">${esc(x.raum)}${x.vorher?`<small>statt ${esc(x.vorher)}</small>`:''}</span></div>`).join('')}</div></div>`;
 }
 let planTag=null;
+function autoTag(k){const tage=SP?.kinder?.[k]||{},n=new Date(),hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+  return planTage(k).find(t=>t>today()||tage[t].some(x=>x.bis>hm&&x.status!=='entfall'))}
 const planTage=k=>{const t=SP?.kinder?.[k]||{};return Object.keys(t).filter(d=>d>=today()&&t[d].length).sort()};
 /* Wischen im Stundenplan: nächster / vorheriger Schultag */
 function planGo(dir){
-  const k=view, tl=planTage(k), el=$('#plan'); if(!el) return;
-  const cur=planTag&&tl.includes(planTag)?planTag:(el.dataset.tag||tl[0]), t=tl[tl.indexOf(cur)-dir];
+  const tl=planTage(view), el=$('#plan'); if(!el) return;
+  const cur=planTag&&tl.includes(planTag)?planTag:(el.dataset.tag||tl[0]);
+  planZu(tl[tl.indexOf(cur)-dir],dir);
+}
+function planZu(t,dir){
+  const el=$('#plan'); if(!el) return;
   const zurueck=()=>{el.style.transition='transform .2s ease, opacity .2s ease';el.style.transform='';el.style.opacity=''};
   if(!t||wBusy) return zurueck();
   wBusy=true; el.style.transition='transform .13s ease-in, opacity .13s ease-in'; el.style.transform=`translateX(${dir*40}%)`; el.style.opacity='0';
@@ -529,6 +540,10 @@ function lehrerKuerzen(){
 }
 addEventListener('resize',()=>{if($('#main .fach.row1'))lehrerKuerzen()});
 function wireMain(k){
+  $('#main').querySelectorAll('[data-pn]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const d=+b.dataset.pn;
+    if(d) return planGo(d);
+    const tl=planTage(view), cur=$('#plan')?.dataset.tag, neu=autoTag(view); if(!neu||neu===cur) return;
+    planZu(neu, tl.indexOf(neu)>tl.indexOf(cur)?-1:1)});
   lehrerKuerzen();
   $('#main').querySelectorAll('[data-lw]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();lehrerWahl(k,e.dataset.lw)});
   const zf=id=>{const z=(D.kinder[k]?.zeugnisse||[]).find(x=>x.id===id);return z&&{...z,name:z.name+'.pdf'}};
@@ -696,7 +711,7 @@ function openArbeit(id){
     const upd=(msg,fn)=>change(msg,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x)fn(x)});
     $('#x').onclick=()=>dlg.close();
     $('#ed').onclick=()=>editArbeit(id);
-    dlg.querySelectorAll('[data-card]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const k=e.dataset.card;openCards.has(k)?openCards.delete(k):openCards.add(k);draw()});
+    dlg.querySelectorAll('[data-card]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const k=e.dataset.card;if(openCards.has(k)){openCards.delete(k);if(k==='uebungen')[...openCards].filter(x=>x.startsWith('e:')||x==='lose').forEach(x=>openCards.delete(x))}else openCards.add(k);draw()});
     dlg.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{upTarget={id,typ:b.dataset.up,einheit:null};const fi=b.dataset.q==='cam'?$('#fCam'):$('#fFile');fi.accept=b.dataset.q==='cam'?'image/*':'image/*,application/pdf,.pdf,.doc,.docx,audio/*';fi.click()});
     $('#lkSel')&&($('#lkSel').onchange=e=>{const n=e.target.value;if(!n)return;if(n==='__neu')return editArbeit(id);
       change('Lehrkraft '+a.fach+': '+n,d=>{for(const x of d.arbeiten)if(x.kind===a.kind&&x.fach===a.fach&&!x.lehrer&&(x.id===id||(x.datum||'')>=(a.datum||'')))x.lehrer=n});
@@ -739,7 +754,7 @@ function openArbeit(id){
     for(const [fid,el] of players){const p=$('#pl-'+fid);if(p)p.appendChild(el);else{el.querySelector('audio')?.pause();players.delete(fid)}}
   };
   dlgOpen=()=>{if(dlg.open)draw()};
-  dlg.onclose=()=>{dlgOpen=null;for(const el of players.values())el.querySelector('audio')?.pause();players.clear()};
+  dlg.onclose=()=>{dlgOpen=null;cardsFor=null;for(const el of players.values())el.querySelector('audio')?.pause();players.clear()};
   draw(); if(!dlg.open) dlg.showModal();
 }
 /* Auftrag an Claude: neue Übungseinheit mit Schwerpunkt */
