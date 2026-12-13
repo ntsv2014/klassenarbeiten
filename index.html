@@ -152,6 +152,7 @@ small.lb.neu{background:var(--acc);color:#fff;border-radius:6px;padding:1px 6px;
 .std small.tx{flex-basis:100%;color:var(--mute);font-size:12.5px}.std small.lb{font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 6px;background:var(--soonc);color:#fff}
 .std.entfall b{text-decoration:line-through;color:var(--mute)}.std.entfall small.lb{background:var(--warn)}.std.raum small.lb,.std.zusatz small.lb{background:var(--acc)}
 .std.vorbei{opacity:.45}
+.std.lms{cursor:pointer;align-items:baseline}.std small.lb.neu{background:var(--acc)}.std.lms .zt{min-width:64px}.std.lms.erl b{text-decoration:line-through;color:var(--mute)}.std.lms small.tx .btn{display:inline-block;width:auto;margin:6px 8px 0 0}
 .ups{display:flex;gap:8px;margin-top:8px}.lkfehlt select{margin:6px 0 4px}.lkfehlt{border:2px solid var(--soonc)}
 .ups.top{margin:0 0 10px}
 .up{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--acc);border-radius:12px;padding:11px 8px;font-size:15px;font-weight:600;cursor:pointer}
@@ -316,10 +317,10 @@ function planHtml(k){
   const tl=planTage(k), auto=autoTag(k);
   const tag=planTag&&tl.includes(planTag)?planTag:auto;
   if(!tag) return '';
-  const L=tage[tag], titel=tag===today()?'Heute':tag===plusTage(today(),1)?'Morgen · '+fmtDate(tag):fmtDate(tag);
+  const L=tage[tag], titel=tag===today()?'Heute · '+fmtDate(tag):tag===plusTage(today(),1)?'Morgen · '+fmtDate(tag):fmtDate(tag);
   const lab={entfall:'Entfall',vertretung:'Vertretung',raum:'Raumänderung',zusatz:'Zusätzlich',verlegt:'Verlegt',pruefung:'Prüfung'};
   const i=tl.indexOf(tag);
-  return `<div id="plan" data-tag="${tag}"><h2><span class="sp">Stundenplan · ${titel}</span><span class="pnav"><button data-pn="1" ${i>0?'':'disabled'} aria-label="Vorheriger Tag">‹</button><button data-pn="0" class="heute ${tag===auto?'on':''}" aria-label="Heute"></button><button data-pn="-1" ${i<tl.length-1?'':'disabled'} aria-label="Nächster Tag">›</button></span></h2><div class="sec">${L.map(x=>`<div class="std ${x.status} ${tag===today()&&x.bis<=hm?'vorbei':''}"><span class="zt">${x.von}</span><span class="sf"><b>${esc((x.lang||x.fach).replace(/(\D)\d+$/,"$1"))}</b>${x.status?`<small class="lb">${lab[x.status]||''}</small>`:''}${x.text&&x.text!==x.lang?`<small class="tx">${esc(x.text)}</small>`:''}</span><span class="rm">${esc(x.raum)}${x.vorher?`<small>statt ${esc(x.vorher)}</small>`:''}</span></div>`).join('')}</div></div>`;
+  return `<div id="plan" data-tag="${tag}"><h2><span class="sp">${titel}</span><span class="pnav"><button data-pn="1" ${i>0?'':'disabled'} aria-label="Vorheriger Tag">‹</button><button data-pn="0" class="heute ${tag===auto?'on':''}" aria-label="Heute"></button><button data-pn="-1" ${i<tl.length-1?'':'disabled'} aria-label="Nächster Tag">›</button></span></h2><div class="sec">${L.map(x=>`<div class="std ${x.status} ${tag===today()&&x.bis<=hm?'vorbei':''}"><span class="zt">${x.von}</span><span class="sf"><b>${esc((x.lang||x.fach).replace(/(\D)\d+$/,"$1"))}</b>${x.status?`<small class="lb">${lab[x.status]||''}</small>`:''}${x.text&&x.text!==x.lang?`<small class="tx">${esc(x.text)}</small>`:''}</span><span class="rm">${esc(x.raum)}${x.vorher?`<small>statt ${esc(x.vorher)}</small>`:''}</span></div>`).join('')}</div></div>`;
 }
 let planTag=null;
 function autoTag(k){const tage=SP?.kinder?.[k]||{},n=new Date(),hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
@@ -503,21 +504,16 @@ function arbeitItem(a,showFach=true){
     <b>${showFach?esc(a.fach)+': ':''}${esc(a.thema||'Klausur')}</b>
     <div class="meta"><span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(lehrerAnzeige(a.lehrer))}</span>`:''}${a.note?'':`<span class="chip ${c}">${esc(z)}</span>`}</div></div></div>`;
 }
-let lmsOffen=false, lmsZu=new Set();
+let lmsZu=new Set(), lmsErlZeigen=false;
 function lmsHtml(k){
   const L=LMS?.kinder?.[k]; if(!L) return '';
   const erl=D.kinder[k]?.lmsErledigt||[], heute=today(), bald=plusTage(heute,2), neuAb=plusTage(heute,-3);
   const offen=L.filter(x=>!erl.includes(x.uid)&&x.faellig>=heute), fertig=L.filter(x=>erl.includes(x.uid)||x.faellig<heute);
-  const nNeu=offen.filter(x=>x.gesehen>=neuAb).length;
-  const zeile=x=>{const e=erl.includes(x.uid),dr=!e&&x.faellig<=bald;return `<div class="lmsz ${e?'erl':''}"><label class="lmsk"><input type="checkbox" data-lmsx="${esc(x.uid)}" ${e?'checked':''}></label>
-    <div class="lt" data-lmst="${esc(x.uid)}"><b>${esc(x.titel)}</b>${!e&&x.gesehen>=neuAb?' <small class="lb neu">neu</small>':''}
-    <div class="meta"><span class="${dr?'dring':''}">bis ${fmtDate(x.faellig)}${x.zeit&&x.zeit!=='23:59'?' '+x.zeit:''}</span></div>
-    ${lmsZu.has(x.uid)&&x.text?`<div class="ltx">${esc(x.text).replace(/\n/g,'<br>')}</div>`:''}</div></div>`};
-  const nachFach=arr=>{const g={};for(const x of arr)(g[x.fach]??=[]).push(x);return Object.keys(g).sort((a,b)=>g[a][0].faellig.localeCompare(g[b][0].faellig)).map(f=>`<div class="lmsf">${esc(f)}</div>`+g[f].map(zeile).join('')).join('')};
-  return `<div class="sec"><div class="fach row1" id="lmsKopf"><b>LMS-Aufgaben</b><span class="lk">${offen.length} offen${nNeu?` · <span class="neuz">${nNeu} neu</span>`:''}</span><span class="nx"></span></div>
-    ${lmsOffen?`<div class="fbody">${offen.length?nachFach(offen):'<div class="none" style="padding:8px 14px">Keine offenen Aufgaben.</div>'}
-      ${fertig.length?`<div class="lmsf">Erledigt / vorbei</div>${fertig.slice(-5).map(zeile).join('')}`:''}
-      <div class="hint" style="padding:6px 14px 10px">Aus dem LMS-Kalender. Abgegeben? Haken setzen. <a href="https://lms.lernen.hamburg/my/" target="_blank" rel="noopener">LMS öffnen</a></div></div>`:''}</div>`;
+  const kurz=d=>fmtDate(d).replace(/\.\d{4}$/,'.');
+  const zeile=x=>{const e=erl.includes(x.uid),dr=!e&&x.faellig<=bald,auf=lmsZu.has(x.uid);
+    return `<div class="std lms ${e?'erl':''}" data-lmst="${esc(x.uid)}"><span class="zt ${dr?'dring':''}">${kurz(x.faellig)}</span><span class="sf"><b>${esc(x.titel)}</b>${!e&&x.gesehen>=neuAb?'<small class="lb neu">neu</small>':''}${auf?`${x.text?`<small class="tx">${esc(x.text).replace(/\n/g,'<br>')}</small>`:''}<small class="tx"><button class="btn sec sm" data-lmsx="${esc(x.uid)}">${e?'↺ Wieder offen':'✓ Erledigt'}</button> <a href="https://lms.lernen.hamburg/my/" target="_blank" rel="noopener">LMS öffnen</a></small>`:''}</span><span class="rm">${esc(x.fach)}</span></div>`};
+  return `<h2><span class="sp">LMS</span>${fertig.length?`<button id="lmsErl">${lmsErlZeigen?'Erledigte ausblenden':'Erledigte ('+fertig.length+')'}</button>`:''}</h2>
+    <div class="sec">${offen.length?offen.map(zeile).join(''):'<div class="empty">Keine offenen Aufgaben.</div>'}${lmsErlZeigen?fertig.map(zeile).join(''):''}</div>`;
 }
 function aktuellHtml(k){
   return planHtml(k)+lmsHtml(k)+klausurenHtml(k);
@@ -564,9 +560,9 @@ function lehrerKuerzen(){
 }
 addEventListener('resize',()=>{if($('#main .fach.row1'))lehrerKuerzen()});
 function wireMain(k){
-  $('#lmsKopf')&&($('#lmsKopf').onclick=()=>{lmsOffen=!lmsOffen;render()});
-  $('#main').querySelectorAll('[data-lmst]').forEach(e=>e.onclick=()=>{const u=e.dataset.lmst;lmsZu.has(u)?lmsZu.delete(u):lmsZu.add(u);render()});
-  $('#main').querySelectorAll('[data-lmsx]').forEach(e=>e.onchange=()=>{const u=e.dataset.lmsx,on=e.checked;change((on?'LMS erledigt: ':'LMS offen: ')+u,d=>{const kk=d.kinder[k];kk.lmsErledigt=(kk.lmsErledigt||[]).filter(x=>x!==u);if(on)kk.lmsErledigt.push(u)})});
+  $('#lmsErl')&&($('#lmsErl').onclick=()=>{lmsErlZeigen=!lmsErlZeigen;render()});
+  $('#main').querySelectorAll('[data-lmst]').forEach(e=>e.onclick=ev=>{if(ev.target.closest('a,button'))return;const u=e.dataset.lmst;lmsZu.has(u)?lmsZu.delete(u):lmsZu.add(u);render()});
+  $('#main').querySelectorAll('[data-lmsx]').forEach(e=>e.onclick=()=>{const u=e.dataset.lmsx,on=!(D.kinder[k]?.lmsErledigt||[]).includes(u);change((on?'LMS erledigt: ':'LMS offen: ')+u,d=>{const kk=d.kinder[k];kk.lmsErledigt=(kk.lmsErledigt||[]).filter(x=>x!==u);if(on)kk.lmsErledigt.push(u)})});
   $('#main').querySelectorAll('[data-pn]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const d=+b.dataset.pn;
     if(d) return planGo(d);
     const tl=planTage(view), cur=$('#plan')?.dataset.tag, neu=autoTag(view); if(!neu||neu===cur) return;
