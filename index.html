@@ -23,9 +23,9 @@ input,select,textarea{background:var(--card)}
 body{margin:0;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg);padding-bottom:env(safe-area-inset-bottom)}
 header{position:sticky;top:0;z-index:5;background:var(--hdr);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 8px 0}
 nav{display:flex;gap:3px;max-width:656px;margin:0 auto}
-nav button{flex:1;border:0;border-radius:9px 9px 0 0;padding:10px 6px;font-size:14.5px;font-weight:600;background:var(--tab);color:var(--tabfg);white-space:nowrap;touch-action:manipulation}
+nav button{flex:1;border:0;border-radius:9px 9px 0 0;height:42px;padding:0 6px;display:flex;align-items:center;justify-content:center;line-height:1;font-size:14.5px;font-weight:600;background:var(--tab);color:var(--tabfg);white-space:nowrap;touch-action:manipulation}
 nav button.on{background:var(--bg);color:var(--fg)}
-nav button.ico{flex:0 0 auto;padding:6px 12px}
+nav button.ico{flex:0 0 auto;padding:0 12px}nav button svg{display:block}
 nav.sub{background:var(--bg);margin:0 -8px;max-width:none;padding:8px 8px;gap:6px;justify-content:center}
 nav.sub button{flex:1;max-width:220px;border-radius:999px;padding:7px 10px;background:var(--btn2);color:var(--fg);font-size:14px}
 nav.sub button.on{background:var(--acc);color:#fff}nav.sub button.ico{flex:0 0 auto}
@@ -72,6 +72,8 @@ html,body{overflow-x:hidden}@media (max-width:700px){html,body{touch-action:pan-
 .row{display:flex;gap:8px}.row>*{flex:1}
 .setup{background:var(--card);border-radius:12px;padding:16px;margin-bottom:12px}
 .setup h3{margin-top:0}
+.setup.karte{padding:0}.setup .khead,.setup h3.tgl{margin:0;padding:15px 16px;cursor:pointer;font-size:16px}.setup.karte .sbody{padding:0 16px 16px}
+.setup:has(h3.tgl){padding:0}.setup:has(h3.tgl)>:not(h3){margin-left:16px;margin-right:16px}.setup:has(h3.tgl)>:last-child{margin-bottom:16px}
 label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 .setup input,.setup select,.setup textarea,dialog input,dialog select,dialog textarea{width:100%;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px}
 textarea{min-height:70px;resize:vertical}
@@ -1071,7 +1073,20 @@ async function renderSettings(errText){
   $('#kolT')&&($('#kolT').onclick=()=>{kolOffen=!kolOffen;renderSettings()});
   $('#main').querySelectorAll('[data-kdel]').forEach(b=>b.onclick=()=>{const n=b.dataset.kdel;if(!confirm(n+' aus der Auswahlliste löschen?'))return;change('− Kollegium '+n,d=>{d.kollegium=(d.kollegium||[]).filter(z=>z.name!==n)})});
   $('#main').querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>{const n=b.dataset.an;change('Anrede '+n,d=>{const k=(d.kollegium||[]).find(z=>z.name===n);if(k)k.anrede=k.anrede==='Frau'?'Herr':k.anrede==='Herr'?'':'Frau'})});
-  if(isAdmin) renderFamily();
+  karten();
+  if(isAdmin){const box=$('#fam');if(box)new MutationObserver(()=>karten()).observe(box,{childList:true});renderFamily()}
+}
+/* Einstellungen: jede Kategorie als zuklappbare Karte (standardmäßig zu) */
+const setOffen=new Set();
+function karten(){
+  $('#main').querySelectorAll('.setup').forEach(sec=>{
+    const h=sec.firstElementChild; if(!h||h.tagName!=='H3'||h.classList.contains('tgl')||sec.querySelector(':scope>.sbody')) return;
+    const key=h.childNodes[0].textContent.trim(); const body=document.createElement('div'); body.className='sbody';
+    while(h.nextSibling) body.appendChild(h.nextSibling);
+    sec.appendChild(body); sec.classList.add('karte'); h.classList.add('khead');
+    const zeig=()=>{body.hidden=!setOffen.has(key);sec.classList.toggle('auf',setOffen.has(key))}; zeig();
+    h.onclick=()=>{setOffen.has(key)?setOffen.delete(key):setOffen.add(key);zeig()};
+  });
 }
 /* Familie: Nutzer und Einladungen (Administrator) */
 async function renderFamily(){
