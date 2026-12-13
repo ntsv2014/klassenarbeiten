@@ -140,6 +140,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .lmsz.erl b{text-decoration:line-through;color:var(--mute)}.lmsk input{width:20px;height:20px;margin-top:2px}
 .ltx{font-size:13px;color:var(--mute);margin-top:4px;white-space:normal}.dring{color:var(--warn);font-weight:700}
 small.lb.neu{background:var(--acc);color:#fff;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700}.neuz{color:var(--acc);font-weight:700}
+ #vbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:20;display:flex;align-items:center;gap:8px;background:var(--hdr);color:#fff;border-radius:999px;padding:6px 8px 6px 14px;box-shadow:0 4px 16px rgba(0,0,0,.25);font-size:14px;white-space:nowrap}
+#vbar[hidden]{display:none}#vbar svg{width:18px;height:18px}#vbar button{border:0;border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.18);color:#fff;font-weight:600;font-size:13.5px}#vbar button:last-child{background:#fff;color:var(--hdr)}
 .pnav{display:flex;align-items:center;gap:4px}
 .pnav button{border:0;background:var(--btn2);color:var(--dg);width:32px;height:28px;border-radius:8px;font-size:22px;line-height:1;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 0 3px}
 .pnav button:disabled{opacity:.3}
@@ -180,6 +182,7 @@ main>h2:first-child{margin-top:6px}main>#plan:first-child h2{margin-top:-2px}
 <header><nav id="tabs"></nav><nav id="sub" class="sub" hidden></nav></header>
 <main id="main"><div class="empty">Lade …</div></main>
 <div class="zbar"></div>
+<div id="vbar" hidden></div>
 <dialog id="dlg"></dialog>
 <dialog id="imgView"><button onclick="this.parentNode.close()">✕</button><img alt=""></dialog>
 <input type="file" id="fPhoto" accept="image/*" multiple hidden>
@@ -395,6 +398,10 @@ async function shrink(file,max=2000){
 
 /* ---------- Identität ---------- */
 let me=null, isAdmin=false, isParent=false;
+/* Eltern können die Ansicht eines Kindes ansehen (Lösungen nur, wenn freigeschaltet – wie beim Kind) */
+let vorschau=null, echteRolle=null;
+function vorschauStart(k){if(vorschau||!isParent)return;echteRolle={isParent,isAdmin};vorschau=k;isParent=false;isAdmin=false;sub='aktuell';planTag=null;render();scrollTo(0,0)}
+function vorschauEnde(){if(!vorschau)return;isParent=echteRolle.isParent;isAdmin=echteRolle.isAdmin;view=vorschau;vorschau=null;$('#dlg').open&&$('#dlg').close();render();scrollTo(0,0)}
 async function identify(){
   if(!cfg.name||cfg.rolle===undefined){
     try{
@@ -449,17 +456,20 @@ function lehrerAnzeige(name){
 function render(){
   if(!D) return;
   $('#sub').hidden=true;
+  if(!vorschau)$('#vbar').hidden=true;
   if(isParent){
     /* Eltern: Kinder + Zahnrad wie bisher */
     if(!view||!(KINDER.includes(view)||view==='set')) view=KINDER[0];
     $('#tabs').innerHTML=KINDER.map(k=>`<button class="${view===k?'on':''}" data-v="${k}">${k}</button>`).join('')
-      +`<button class="ico ${view==='set'?'on':''}" data-v="set" aria-label="Einstellungen">⚙︎</button>`;
-    $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=b.dataset.v;if(KINDER.includes(t)&&KINDER.includes(view)&&t!==view)return zuKind(t);view=t;localStorage.setItem(VIEW_KEY,view);render();scrollTo(0,0)});
+      +`<button class="ico" data-v="vorschau" aria-label="Ansicht des Kindes" title="So sieht es ${KINDER.includes(view)?esc(view):'das Kind'}">${ICO.eye}</button><button class="ico ${view==='set'?'on':''}" data-v="set" aria-label="Einstellungen">⚙︎</button>`;
+    $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=b.dataset.v;if(t==='vorschau')return vorschauStart(KINDER.includes(view)?view:KINDER[0]);if(KINDER.includes(t)&&KINDER.includes(view)&&t!==view)return zuKind(t);view=t;localStorage.setItem(VIEW_KEY,view);render();scrollTo(0,0)});
     if(view==='set') return renderSettings();
     $('#main').innerHTML=aktuellHtml(view)+faecherHtml(view); return wireMain(view);
   }
   /* Kinder: Aktuell / Fächer / Zahnrad */
-  view=KINDER.includes(me)?me:KINDER[0];
+  view=vorschau||(KINDER.includes(me)?me:KINDER[0]);
+  $('#vbar').hidden=!vorschau; if(vorschau){$('#vbar').innerHTML=`${ICO.eye}<span>Ansicht von <b>${esc(vorschau)}</b></span>${KINDER.filter(x=>x!==vorschau).map(x=>`<button data-vk="${x}">${x}</button>`).join('')}<button data-vk="">Beenden</button>`;
+    $('#vbar').querySelectorAll('[data-vk]').forEach(b=>b.onclick=()=>{const x=b.dataset.vk;if(!x)return vorschauEnde();vorschau=x;planTag=null;render()})}
   if(!['aktuell','faecher','set'].includes(sub)) sub='aktuell';
   $('#tabs').innerHTML=[['aktuell','Aktuell'],['faecher','Fächer'],['set','⚙︎']].map(([v,t])=>`<button class="${sub===v?'on':''} ${v==='set'?'ico':''}" data-s="${v}" ${v==='set'?'aria-label="Einstellungen"':''}>${t}</button>`).join('');
   $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=b.dataset.s,f=['aktuell','faecher'];if(f.includes(t)&&f.includes(sub)&&t!==sub)return wischGo(f.indexOf(t)>f.indexOf(sub)?-1:1);sub=t;localStorage.setItem('ka.sub',sub);render();scrollTo(0,0)});
@@ -1039,7 +1049,7 @@ async function renderSettings(errText){
       <button class="btn sec" id="sPush">🔔 Mitteilungen auf diesem Gerät …</button>
       <button class="btn sec" id="sTheme">${{auto:'🌗 Design: Automatisch',light:'☀️ Design: Hell',dark:'🌙 Design: Dunkel'}[localStorage.getItem(THEME_KEY)||'auto']}</button>
       <button class="btn sec" id="sReload">⟳ Jetzt neu laden</button>
-      <button class="btn sec" id="sOut">Abmelden (Schlüssel von diesem Gerät entfernen)</button><div class="err">${esc(errText||'')}</div></div>`;
+      ${vorschau?'<p class="hint">Vorschau – Abmelden ist hier ausgeblendet.</p>':'<button class="btn sec" id="sOut">Abmelden (Schlüssel von diesem Gerät entfernen)</button>'}<div class="err">${esc(errText||'')}</div></div>`;
   }
   $('#main').innerHTML=h;
   const connect=async c=>{cfg=c;try{await start();view=null;render();setStatus('Willkommen, '+me+'!')}catch(e){cfg=null;D=null;me=null;renderSettings(e.message)}};
@@ -1048,7 +1058,7 @@ async function renderSettings(errText){
   $('#sPaste')&&($('#sPaste').onclick=async()=>{try{tryInv(await navigator.clipboard.readText())}catch{$('#sInvErr').textContent='Kein Zugriff auf die Zwischenablage – bitte den Link unten hineinkopieren.'}});
   $('#sInv')&&($('#sInv').oninput=()=>tryInv($('#sInv').value.trim()));
   if(!inApp) return;
-  $('#sOut').onclick=()=>{if(!confirm('Wirklich abmelden?'))return;localStorage.removeItem(LS);cfg=null;D=null;me=null;renderSettings()};
+  $('#sOut')&&($('#sOut').onclick=()=>{if(!confirm('Wirklich abmelden?'))return;localStorage.removeItem(LS);cfg=null;D=null;me=null;renderSettings()});
   $('#sTheme').onclick=()=>{const n={auto:'light',light:'dark',dark:'auto'}[localStorage.getItem(THEME_KEY)||'auto'];localStorage.setItem(THEME_KEY,n);applyTheme(n);render()};
   pushStatus().then(sub=>{const b=$('#sPush');if(b)b.textContent=sub?'🔔 Mitteilungen: an (tippen zum Ausschalten)':'🔕 Mitteilungen einschalten (Stundenplanänderungen)'});
   $('#sPush').onclick=pushUmschalten;
