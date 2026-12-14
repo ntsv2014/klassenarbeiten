@@ -29,12 +29,12 @@ nav button.ico{flex:0 0 auto;padding:0 12px}nav button svg{display:block}
 nav.sub{background:var(--bg);margin:0 -8px;max-width:none;padding:8px 8px;gap:6px;justify-content:center}
 nav.sub button{flex:1;max-width:220px;border-radius:999px;padding:7px 10px;background:var(--btn2);color:var(--fg);font-size:14px}
 nav.sub button.on{background:var(--acc);color:#fff}nav.sub button.ico{flex:0 0 auto}
-.term{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
-.term:last-child{border-bottom:0}.term .dt{min-width:84px;color:var(--mute);font-variant-numeric:tabular-nums}.term.soon .dt{color:var(--soonc);font-weight:700}
+.term{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.term:last-child{border-bottom:0}.term .dt{min-width:64px;color:var(--mute);font-variant-numeric:tabular-nums;font-size:14px}.term b{flex:1;min-width:0;font-weight:600}.term small.lb{font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 6px;background:var(--soonc);color:#fff}
 .kl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:10px;font-weight:600}
 nav .n{display:inline-block;min-width:20px;margin-left:4px;padding:0 6px;border-radius:10px;background:var(--soonc);color:#fff;font-size:12px}
 main{padding:12px;max-width:680px;margin:0 auto 60px}
-h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:18px 4px 6px;display:flex;align-items:center;gap:6px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--dg);margin:18px 4px 6px;display:flex;align-items:center;gap:6px}
 h2 .sp{flex:1}
 h2 button{border:0;background:none;color:var(--acc);font-weight:700;font-size:13px;text-transform:none;letter-spacing:0}
 .sec{background:var(--card);border-radius:12px;margin-bottom:6px;overflow:hidden}
@@ -45,10 +45,10 @@ h2 button{border:0;background:none;color:var(--acc);font-weight:700;font-size:13
 .item.soon{background:var(--soon);border-left:5px solid var(--soonc)}
 .meta{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:12.5px;color:var(--mute);margin-top:2px}
 .meta .hot{color:var(--dg);font-weight:700}
-.fach b,.term b,.term .dt,.term.soon .dt,.fach .nx{color:var(--dg)}
+
 .fach.row1{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;align-items:center;gap:8px;padding:13px 14px}
-.fach.row1 b{white-space:nowrap}.fach.row1 .nt{color:var(--mute);font-weight:600;font-size:13px}
-.fach.row1 .lk{cursor:pointer;color:var(--mute);font-size:14px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fach.row1 .nx{text-align:right;font-weight:700;font-size:14.5px;white-space:nowrap}
+.fach.row1 b{white-space:nowrap;font-weight:600}.fach.row1 .nt{color:var(--mute);font-weight:600;font-size:13px}
+.fach.row1 .lk{cursor:pointer;color:var(--mute);font-size:14px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fach.row1 .nx{text-align:right;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
 html,body{overflow-x:hidden}@media (max-width:700px){html,body{touch-action:pan-y}}
 .zrow{display:flex;align-items:center;gap:6px;padding:8px 12px;border-top:1px solid var(--line)}.zrow .fn{flex:1;font-weight:600}
 .meta .ok{color:var(--ok);font-weight:600}
@@ -57,7 +57,7 @@ html,body{overflow-x:hidden}@media (max-width:700px){html,body{touch-action:pan-
 .item.soon .cd{background:var(--soonc);color:#fff}.item.soon .cd b{color:#fff}
 .fach{display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer}
 .fach .dot{width:12px;height:12px;border-radius:50%;flex:none}
-.fach .t{flex:1;min-width:0}.fach b{font-size:16.5px}
+.fach .t{flex:1;min-width:0}.fach b{font-size:16px}
 .fach .chev{color:var(--mute);font-size:20px}
 .fbody{border-top:1px solid var(--line)}
 .fbody .item{padding-left:34px}
@@ -534,7 +534,7 @@ function klausurenHtml(k){
   const bis=plusTage(today(),10);
   const list=D.arbeiten.filter(a=>a.kind===k&&a.datum&&a.datum>=today()&&a.datum<=bis).sort((a,b)=>(a.datum+(a.zeit||'')).localeCompare(b.datum+(b.zeit||'')));
   return `<h2><span class="sp">Nächste Klausuren</span>${isParent?'<button id="bNew">+ Neue Arbeit</button>':''}</h2>
-    <div class="sec">${list.length?list.map(a=>{const d=daysTo(a.datum);return `<div class="term ${d<=3?'soon':''}" data-a="${a.id}"><span class="dt">${fmtDate(a.datum)}</span><b>${esc(a.fach)}</b></div>`}).join('')
+    <div class="sec">${list.length?list.map(a=>{const d=daysTo(a.datum);return `<div class="term ${d<=3?'soon':''}" data-a="${a.id}"><span class="dt">${fmtDate(a.datum).replace(/\.\d{4}$/,'.')}</span><b>${esc(a.fach)}</b>${d<=3?`<small class="lb">${d<=0?'heute':d===1?'morgen':'in '+d+' Tagen'}</small>`:''}</div>`}).join('')
       :'<div class="empty">Keine Klausur in den nächsten 10 Tagen.</div>'}</div>`;
 }
 function faecherHtml(k){
