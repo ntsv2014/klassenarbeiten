@@ -519,11 +519,11 @@ function arbeitItem(a,showFach=true){
 let lmsZu=new Set(), lmsErlZeigen=false;
 function lmsHtml(k){
   const L=LMS?.kinder?.[k]; if(!L) return '';
-  const erl=D.kinder[k]?.lmsErledigt||[], heute=today(), bald=plusTage(heute,2), neuAb=plusTage(heute,-3);
+  const erl=D.kinder[k]?.lmsErledigt||[], heute=today(), bald=plusTage(heute,2), neuAb=plusTage(heute,-1), gel=D.kinder[k]?.lmsGelesen||[];
   const offen=L.filter(x=>!erl.includes(x.uid)&&x.faellig>=heute), fertig=L.filter(x=>erl.includes(x.uid)||x.faellig<heute);
   const kurz=d=>fmtDate(d).replace(/\.\d{4}$/,'.');
   const zeile=x=>{const e=erl.includes(x.uid)||x.faellig<heute,dr=!e&&x.faellig<=bald,auf=lmsZu.has(x.uid);
-    return `<div class="std lms ${e?'erl':''}" data-lmst="${esc(x.uid)}"><span class="zt ${dr?'dring':''}">${kurz(x.faellig)}</span><span class="sf"><b title="${esc(x.volltitel||x.titel)}">${esc(x.titel)}</b>${!e&&x.gesehen>=neuAb?'<small class="lb neu">neu</small>':''}${auf?`${x.volltitel&&x.volltitel!==x.titel?`<small class="tx"><i>${esc(x.volltitel)}</i></small>`:''}${x.text?`<small class="tx">${esc(x.text).replace(/\n/g,'<br>')}</small>`:''}<small class="tx"><button class="btn sec sm" data-lmsx="${esc(x.uid)}">${e?'↺ Wieder offen':'✓ Erledigt'}</button> <a href="https://lms.lernen.hamburg/my/" target="_blank" rel="noopener">LMS öffnen</a></small>`:''}</span><span class="rm">${esc(x.fach)}</span></div>`};
+    return `<div class="std lms ${e?'erl':''}" data-lmst="${esc(x.uid)}"><span class="zt ${dr?'dring':''}">${kurz(x.faellig)}</span><span class="sf"><b title="${esc(x.volltitel||x.titel)}">${esc(x.titel)}</b>${!e&&x.gesehen>=neuAb&&!gel.includes(x.uid)?'<small class="lb neu">neu</small>':''}${auf?`${x.volltitel&&x.volltitel!==x.titel?`<small class="tx"><i>${esc(x.volltitel)}</i></small>`:''}${x.text?`<small class="tx">${esc(x.text).replace(/\n/g,'<br>')}</small>`:''}<small class="tx"><button class="btn sec sm" data-lmsx="${esc(x.uid)}">${e?'↺ Wieder offen':'✓ Erledigt'}</button> <a href="https://lms.lernen.hamburg/my/" target="_blank" rel="noopener">LMS öffnen</a></small>`:''}</span><span class="rm">${esc(x.fach)}</span></div>`};
   return `<h2><span class="sp">LMS</span>${fertig.length?`<button id="lmsErl">${lmsErlZeigen?'Erledigte ausblenden':'Erledigte ('+fertig.length+')'}</button>`:''}</h2>
     <div class="sec">${offen.length?offen.map(zeile).join(''):'<div class="empty">Keine offenen Aufgaben.</div>'}${lmsErlZeigen?fertig.map(zeile).join(''):''}</div>`;
 }
@@ -573,7 +573,8 @@ function lehrerKuerzen(){
 addEventListener('resize',()=>{if($('#main .fach.row1'))lehrerKuerzen()});
 function wireMain(k){
   $('#lmsErl')&&($('#lmsErl').onclick=()=>{lmsErlZeigen=!lmsErlZeigen;render()});
-  $('#main').querySelectorAll('[data-lmst]').forEach(e=>e.onclick=ev=>{if(ev.target.closest('a,button'))return;const u=e.dataset.lmst;lmsZu.has(u)?lmsZu.delete(u):lmsZu.add(u);render()});
+  $('#main').querySelectorAll('[data-lmst]').forEach(e=>e.onclick=ev=>{if(ev.target.closest('a,button'))return;const u=e.dataset.lmst;lmsZu.has(u)?lmsZu.delete(u):lmsZu.add(u);render();
+    if(me===k&&!(D.kinder[k]?.lmsGelesen||[]).includes(u)) change('LMS gelesen: '+u,d=>{const kk=d.kinder[k];kk.lmsGelesen=[...(kk.lmsGelesen||[]),u].slice(-200)})});
   $('#main').querySelectorAll('[data-lmsx]').forEach(e=>e.onclick=()=>{const u=e.dataset.lmsx,on=!(D.kinder[k]?.lmsErledigt||[]).includes(u);change((on?'LMS erledigt: ':'LMS offen: ')+u,d=>{const kk=d.kinder[k];kk.lmsErledigt=(kk.lmsErledigt||[]).filter(x=>x!==u);if(on)kk.lmsErledigt.push(u)})});
   $('#main').querySelectorAll('[data-pn]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const d=+b.dataset.pn;
     if(d) return planGo(d);
