@@ -530,16 +530,18 @@ function lmsHtml(k){
 function aktuellHtml(k){
   return planHtml(k)+lmsHtml(k)+klausurenHtml(k);
 }
+/* Ab 12 Uhr gilt die Klausur des Tages als geschrieben: raus aus „Nächste Klausuren“, nur noch in den Fächern */
+const abKlausur=()=>new Date().getHours()>=12?plusTage(today(),1):today();
 function klausurenHtml(k){
   const bis=plusTage(today(),10);
-  const list=D.arbeiten.filter(a=>a.kind===k&&a.datum&&a.datum>=today()&&a.datum<=bis).sort((a,b)=>(a.datum+(a.zeit||'')).localeCompare(b.datum+(b.zeit||'')));
+  const list=D.arbeiten.filter(a=>a.kind===k&&a.datum&&a.datum>=abKlausur()&&a.datum<=bis).sort((a,b)=>(a.datum+(a.zeit||'')).localeCompare(b.datum+(b.zeit||'')));
   return `<h2><span class="sp">Nächste Klausuren</span>${isParent?'<button id="bNew">+ Neue Arbeit</button>':''}</h2>
     <div class="sec">${list.length?list.map(a=>{const d=daysTo(a.datum);return `<div class="term ${d<=3?'soon':''}" data-a="${a.id}"><span class="dt">${fmtDate(a.datum).replace(/\.\d{4}$/,'.')}</span><b>${esc(a.fach)}</b>${d<=3?`<small class="lb">${d<=0?'heute':d===1?'morgen':'in '+d+' Tagen'}</small>`:''}</div>`}).join('')
       :'<div class="empty">Keine Klausur in den nächsten 10 Tagen.</div>'}</div>`;
 }
 function faecherHtml(k){
   const heute=today(), arb=D.arbeiten.filter(a=>a.kind===k);
-  const naechste=f=>arb.filter(a=>a.fach===f&&a.datum&&a.datum>=heute).map(a=>a.datum).sort()[0]||'';
+  const naechste=f=>arb.filter(a=>a.fach===f&&a.datum&&a.datum>=abKlausur()).map(a=>a.datum).sort()[0]||'';
   const letzte=f=>arb.filter(a=>a.fach===f).map(a=>a.datum||'').sort().pop()||'';
   /* Reihenfolge: nach der nächsten Arbeit, danach nach der zuletzt geschriebenen */
   const fs=[...new Set(arb.map(a=>a.fach))].sort((a,b)=>{const na=naechste(a),nb=naechste(b);
