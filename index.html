@@ -152,7 +152,7 @@ small.lb.neu{background:var(--acc);color:#fff;border-radius:6px;padding:1px 6px;
 main>h2:first-child{margin-top:6px}main>#plan:first-child h2{margin-top:-2px}
 .std{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid var(--line)}.std:last-child{border-bottom:0}
 .std .zt{min-width:44px;color:var(--mute);font-variant-numeric:tabular-nums;font-size:14px}.std .sf{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
-.std .sf b{font-weight:600}.std .rm{color:var(--mute);font-size:14px;text-align:right}.std .rm small{display:block;font-size:11.5px}
+.std .sf b{font-weight:600}.std .sf s.alt{color:var(--mute);font-size:14px}.std .rm{color:var(--mute);font-size:14px;text-align:right}.std .rm small{display:block;font-size:11.5px}
 .std small.tx{flex-basis:100%;color:var(--mute);font-size:12.5px}.std small.lb{font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 6px;background:var(--soonc);color:#fff}
 .std.entfall b{text-decoration:line-through;color:var(--mute)}.std.entfall small.lb{background:var(--warn)}.std.raum small.lb,.std.zusatz small.lb{background:var(--acc)}
 .std.vorbei{opacity:.45}
@@ -325,7 +325,11 @@ function planHtml(k){
   const L=tage[tag], titel=tag===today()?'Heute · '+fmtDate(tag):tag===plusTage(today(),1)?'Morgen · '+fmtDate(tag):fmtDate(tag);
   const lab={entfall:'Entfall',vertretung:'Vertretung',raum:'Raumänderung',zusatz:'Zusätzlich',verlegt:'Verlegt',pruefung:'Prüfung'};
   const i=tl.indexOf(tag);
-  return `<div id="plan" data-tag="${tag}"><h2><span class="sp">${titel}</span><span class="pnav"><button data-pn="1" ${i>0?'':'disabled'} aria-label="Vorheriger Tag">‹</button><button data-pn="0" class="heute ${tag===auto?'on':''}" aria-label="Heute"></button><button data-pn="-1" ${i<tl.length-1?'':'disabled'} aria-label="Nächster Tag">›</button></span></h2><div class="sec">${L.map(x=>`<div class="std ${x.status} ${tag===today()&&x.bis<=hm?'vorbei':''}"><span class="zt">${x.von}</span><span class="sf"><b>${esc((x.lang||x.fach).replace(/(\D)\d+$/,"$1"))}</b>${x.status?`<small class="lb">${lab[x.status]||''}</small>`:''}${x.text&&x.text!==x.lang?`<small class="tx">${esc(x.text)}</small>`:''}</span><span class="rm">${esc(x.raum)}${x.vorher?`<small>statt ${esc(x.vorher)}</small>`:''}</span></div>`).join('')}</div></div>`;
+  /* „Statt 5.“: die Stunde aus der genannten Stunde wird vorgezogen – die dortige Stunde fällt aus (durchgestrichen) */
+  const raster=[...new Set(Object.values(tage).flat().map(x=>x.von))].sort(), aus=new Map();
+  L.forEach(x=>{const m=/statt\s*(\d+)\s*\./i.exec(x.text||'');if(!m)return;const v=raster[+m[1]-1];
+    L.forEach(y=>{if(y!==x&&y.von===v&&y.status!=='entfall')aus.set(y,raster.indexOf(x.von)+1)})});
+  return `<div id="plan" data-tag="${tag}"><h2><span class="sp">${titel}</span><span class="pnav"><button data-pn="1" ${i>0?'':'disabled'} aria-label="Vorheriger Tag">‹</button><button data-pn="0" class="heute ${tag===auto?'on':''}" aria-label="Heute"></button><button data-pn="-1" ${i<tl.length-1?'':'disabled'} aria-label="Nächster Tag">›</button></span></h2><div class="sec">${L.map(x=>`<div class="std ${aus.has(x)?'entfall':x.status} ${tag===today()&&x.bis<=hm?'vorbei':''}"><span class="zt">${x.von}</span><span class="sf">${x.statt&&x.statt!==x.lang?`<s class="alt">${esc(x.statt.replace(/(\D)\d+$/,"$1"))}</s>`:''}<b>${esc((x.lang||x.fach).replace(/(\D)\d+$/,"$1"))}</b>${aus.has(x)?`<small class="lb">Entfall</small>`:x.status?`<small class="lb">${lab[x.status]||''}</small>`:''}${x.text&&x.text!==x.lang?`<small class="tx">${esc(x.text)}</small>`:''}</span><span class="rm">${esc(x.raum)}${x.vorher?`<small>statt ${esc(x.vorher)}</small>`:''}</span></div>`).join('')}</div></div>`;
 }
 let planTag=null;
 function autoTag(k){const tage=SP?.kinder?.[k]||{},n=new Date(),hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
