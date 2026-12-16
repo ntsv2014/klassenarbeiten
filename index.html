@@ -34,6 +34,10 @@ nav.sub button.on{background:var(--acc);color:#fff}nav.sub button.ico{flex:0 0 a
 .kl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:10px;font-weight:600}
 nav .n{display:inline-block;min-width:20px;margin-left:4px;padding:0 6px;border-radius:10px;background:var(--soonc);color:#fff;font-size:12px}
 main{padding:12px;max-width:680px;margin:0 auto 60px}
+/* Breite Bildschirme (Desktop, iPad Pro quer/hoch): Aktuell, Fächer und To do nebeneinander */
+main.breit{max-width:1500px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+main.breit>.spalte>h2:first-child{margin-top:-4px;margin-bottom:4px;min-height:30px}
+body.breit nav{max-width:1500px}
 h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--dg);margin:18px 4px 6px;display:flex;align-items:center;gap:6px}
 h2 .sp{flex:1}
 h2 button{border:0;background:none;color:var(--acc);font-weight:700;font-size:13px;text-transform:none;letter-spacing:0}
@@ -471,8 +475,11 @@ function lehrerAnzeige(name){
   if(i?.anrede) return i.anrede+' '+nachname;
   return vor?vor.replace(/^Dr\.\s*/,'')+' '+nach:name;
 }
+const BREIT=matchMedia('(min-width: 960px)'), breit=()=>BREIT.matches&&!isParent;
+BREIT.addEventListener?.('change',()=>{if(D&&me&&!$('#dlg').open)render()});
 function render(){
   if(!D) return;
+  $('#main').classList.remove('breit'); document.body.classList.toggle('breit',breit());
   $('#sub').hidden=true;
   if(!vorschau)$('#vbar').hidden=true;
   if(isParent){
@@ -489,14 +496,17 @@ function render(){
   $('#vbar').hidden=!vorschau; if(vorschau){$('#vbar').innerHTML=`${ICO.eye}<span>Ansicht von <b>${esc(vorschau)}</b></span>${KINDER.filter(x=>x!==vorschau).map(x=>`<button data-vk="${x}">${x}</button>`).join('')}<button data-vk="">Beenden</button>`;
     $('#vbar').querySelectorAll('[data-vk]').forEach(b=>b.onclick=()=>{const x=b.dataset.vk;if(!x)return vorschauEnde();vorschau=x;planTag=null;render()})}
   if(!['aktuell','faecher','todo','set'].includes(sub)) sub='aktuell';
-  $('#tabs').innerHTML=[['aktuell','Aktuell'],['faecher','Fächer'],['todo','To do'],['set','⚙︎']].map(([v,t])=>`<button class="${sub===v?'on':''} ${v==='set'?'ico':''}" data-s="${v}" ${v==='set'?'aria-label="Einstellungen"':''}>${t}</button>`).join('');
-  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=b.dataset.s,f=['aktuell','faecher','todo'];if(f.includes(t)&&f.includes(sub)&&t!==sub)return wischGo(f.indexOf(t)>f.indexOf(sub)?-1:1);sub=t;localStorage.setItem('ka.sub',sub);render();scrollTo(0,0)});
+  $('#tabs').innerHTML=(breit()?[['aktuell','Aktuell · Fächer · To do'],['set','⚙︎']]:[['aktuell','Aktuell'],['faecher','Fächer'],['todo','To do'],['set','⚙︎']]).map(([v,t])=>`<button class="${sub===v||(breit()&&v==='aktuell'&&sub!=='set')?'on':''} ${v==='set'?'ico':''}" data-s="${v}" ${v==='set'?'aria-label="Einstellungen"':''}>${t}</button>`).join('');
+  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=b.dataset.s,f=breit()?[]:['aktuell','faecher','todo'];if(f.includes(t)&&f.includes(sub)&&t!==sub)return wischGo(f.indexOf(t)>f.indexOf(sub)?-1:1);sub=t;localStorage.setItem('ka.sub',sub);render();scrollTo(0,0)});
   if(sub==='set') return renderSettings();
+  if(breit()&&sub!=='set'){$('#main').classList.add('breit');
+    $('#main').innerHTML=`<div class="spalte">${aktuellHtml(view)}</div><div class="spalte">${faecherHtml(view)}</div><div class="spalte"><h2>To do</h2>${todoHtml(view)}</div>`;
+    wireMain(view); return wireTodo(view)}
   if(sub==='todo'){$('#main').innerHTML=todoHtml(view);return wireTodo(view)}
   $('#main').innerHTML=sub==='faecher'?faecherHtml(view):aktuellHtml(view); wireMain(view);
 }
 /* Wischen: Ansicht folgt dem Finger und blendet über (wie in der NTSV-App) */
-const wischFolge=()=>isParent?(view==='set'?[]:KINDER):['aktuell','faecher','todo'];
+const wischFolge=()=>isParent?(view==='set'?[]:KINDER):breit()?[]:['aktuell','faecher','todo'];
 const wischAktiv=()=>isParent?view:sub;
 let wBusy=false;
 function wischGo(dir){
