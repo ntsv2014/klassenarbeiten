@@ -83,7 +83,6 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 textarea{min-height:70px;resize:vertical}
 .hint{font-size:13px;color:var(--mute)}
 /* To do: schlanke Liste wie in der Einkaufsliste */
-.tdnew{display:flex;gap:8px;margin-bottom:8px}.tdnew .btn{margin:0}
 .tr{display:flex;align-items:center;gap:10px;padding:10px 8px 10px 14px;border-bottom:1px solid var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent}.tr:last-child{border-bottom:0}
 .tr .tt{flex:1;min-width:0}.tr .tt b{font-weight:600;font-size:16px}.tr .tt .dt{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tr .ff{font-size:12px;font-weight:700;margin-right:6px}.tr .fs{color:#f59e0b;margin-left:4px}
@@ -500,7 +499,7 @@ function render(){
   $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=b.dataset.s,f=breit()?[]:['aktuell','faecher','todo'];if(f.includes(t)&&f.includes(sub)&&t!==sub)return wischGo(f.indexOf(t)>f.indexOf(sub)?-1:1);sub=t;localStorage.setItem('ka.sub',sub);render();scrollTo(0,0)});
   if(sub==='set') return renderSettings();
   if(breit()&&sub!=='set'){$('#main').classList.add('breit');
-    $('#main').innerHTML=`<div class="spalte">${aktuellHtml(view)}</div><div class="spalte">${faecherHtml(view)}</div><div class="spalte"><h2>To do</h2>${todoHtml(view)}</div>`;
+    $('#main').innerHTML=`<div class="spalte">${aktuellHtml(view)}</div><div class="spalte">${faecherHtml(view)}</div><div class="spalte">${todoHtml(view)}</div>`;
     wireMain(view); return wireTodo(view)}
   if(sub==='todo'){$('#main').innerHTML=todoHtml(view);return wireTodo(view)}
   $('#main').innerHTML=sub==='faecher'?faecherHtml(view):aktuellHtml(view); wireMain(view);
@@ -643,7 +642,7 @@ function tdRow(x){
 function todoHtml(k){
   const all=todosOf(k), off=all.filter(x=>!x.erledigt).sort(tdSort), erl=all.filter(x=>x.erledigt).sort((a,b)=>String(b.erledigtAm||'').localeCompare(String(a.erledigtAm||'')));
   const warte=(D.auftraege||[]).filter(a=>a.art==='todofoto'&&a.kind===k&&a.status!=='erledigt'&&a.status!=='fehler');
-  return `<div class="tdnew"><button class="btn" id="tdNeu">＋ Neue Erinnerung</button></div>
+  return `<h2><span class="sp">To do</span><button id="tdNeu">+ Neue Erinnerung</button></h2>
     ${warte.length?`<div class="sec"><div class="tr wait"><div class="tt"><b><span style="display:inline-flex;vertical-align:-3px;margin-right:4px">${ICO.cam}</span>Foto wird ausgewertet …</b><span class="dt">Die Aufgaben erscheinen hier in wenigen Minuten.</span></div></div></div>`:''}
     ${(D.auftraege||[]).filter(a=>a.art==='todofoto'&&a.kind===k&&a.status==='fehler').map(a=>`<div class="sec"><div class="tr wait"><div class="tt"><b><span style="display:inline-flex;vertical-align:-3px;margin-right:4px">${ICO.cam}</span>Foto nicht erkannt</b><span class="dt" style="white-space:normal">${esc(a.hinweis||'Bitte ein schärferes Foto aufnehmen.')}</span></div><button class="ed" data-tdfx="${a.id}" aria-label="Hinweis schließen">✕</button></div></div>`).join('')}
     <div class="sec">${off.length?off.map(tdRow).join(''):'<p class="hint" style="padding:12px 14px;margin:0">Keine offenen Aufgaben.</p>'}</div>
