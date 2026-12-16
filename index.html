@@ -158,8 +158,9 @@ small.lb.neu{background:var(--acc);color:#fff;border-radius:6px;padding:1px 6px;
  #vbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:20;display:flex;align-items:center;gap:8px;background:var(--hdr);color:#fff;border-radius:999px;padding:6px 8px 6px 14px;box-shadow:0 4px 16px rgba(0,0,0,.25);font-size:14px;white-space:nowrap}
 #vbar[hidden]{display:none}#vbar svg{width:18px;height:18px}#vbar button{border:0;border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.18);color:#fff;font-weight:600;font-size:13.5px}#vbar button:last-child{background:#fff;color:var(--hdr)}
 .pnav{display:flex;align-items:center;gap:4px}
-.pnav button{border:0;background:var(--btn2);color:var(--dg);width:32px;height:28px;border-radius:8px;font-size:22px;line-height:1;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 0 3px}
+.pnav button{border:0;background:none;color:var(--dg);width:32px;height:28px;border-radius:8px;font-size:22px;line-height:1;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 0 3px}
 .pnav button:disabled{opacity:.3}
+h2 button.plus{width:32px;height:28px;padding:0;display:flex;align-items:center;justify-content:center;color:var(--dg);margin-left:auto;cursor:pointer}
 .pnav button.heute{padding:0}.pnav button.heute::after{content:'';width:11px;height:11px;border-radius:50%;border:2.5px solid var(--dg)}
 #plan h2{align-items:center;margin-top:-4px;margin-bottom:4px}
 main>h2:first-child{margin-top:6px}main>#plan:first-child h2{margin-top:-2px}
@@ -227,6 +228,8 @@ const TYPEN=[
   ['arbeit','Geschriebene Klassenarbeit','📝'],
   ['checkliste','Checkliste der Lehrkraft','✅']];
 const FARBEN={Deutsch:'#dc2626',Englisch:'#2563eb',Mathematik:'#16a34a',Französisch:'#9333ea',Latein:'#a16207',Spanisch:'#ea580c',Biologie:'#65a30d',Physik:'#0891b2',Chemie:'#db2777',Geschichte:'#92400e',Geographie:'#0d9488',PGW:'#4f46e5',Religion:'#7c3aed',Philosophie:'#7c3aed',Informatik:'#475569'};
+/* Kreis mit Plus – gleiche Größe wie der Heute-Kreis im Stundenplan (11 px + 2,5 px Rand) */
+const PLUSKREIS='<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.75"/><path d="M8 5.3v5.4M5.3 8h5.4" stroke-width="1.8"/></svg>';
 const SV=(d,w=20)=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICO={
   cam:SV('<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.7"/>'),
@@ -561,7 +564,7 @@ const abKlausur=()=>new Date().getHours()>=12?plusTage(today(),1):today();
 function klausurenHtml(k){
   const bis=plusTage(today(),10);
   const list=D.arbeiten.filter(a=>a.kind===k&&a.datum&&a.datum>=abKlausur()&&a.datum<=bis).sort((a,b)=>(a.datum+(a.zeit||'')).localeCompare(b.datum+(b.zeit||'')));
-  return `<h2><span class="sp">Nächste Klausuren</span>${isParent?'<button id="bNew">+ Neue Arbeit</button>':''}</h2>
+  return `<h2><span class="sp">Nächste Klausuren</span>${isParent?'<button id="bNew" class="plus" aria-label="Neue Arbeit" title="Neue Arbeit">'+PLUSKREIS+'</button>':''}</h2>
     <div class="sec">${list.length?list.map(a=>{const d=daysTo(a.datum);return `<div class="term ${d<=3?'soon':''}" data-a="${a.id}"><span class="dt">${fmtDate(a.datum).replace(/\.\d{4}$/,'.')}</span><b>${esc(a.fach)}</b>${d<=3?`<small class="lb">${d<=0?'heute':d===1?'morgen':'in '+d+' Tagen'}</small>`:''}</div>`}).join('')
       :'<div class="empty">Keine Klausur in den nächsten 10 Tagen.</div>'}</div>`;
 }
@@ -572,7 +575,7 @@ function faecherHtml(k){
   /* Reihenfolge: nach der nächsten Arbeit, danach nach der zuletzt geschriebenen */
   const fs=[...new Set(arb.map(a=>a.fach))].sort((a,b)=>{const na=naechste(a),nb=naechste(b);
     if(na&&nb)return na.localeCompare(nb);if(na||nb)return na?-1:1;return letzte(b).localeCompare(letzte(a))||a.localeCompare(b)});
-  let h=`<h2><span class="sp">Fächer</span>${isParent?'':'<button id="bNew">+ Neue Arbeit</button>'}</h2>`;
+  let h=`<h2><span class="sp">Fächer</span>${isParent?'':'<button id="bNew" class="plus" aria-label="Neue Arbeit" title="Neue Arbeit">'+PLUSKREIS+'</button>'}</h2>`;
   if(!fs.length) h+=`<div class="sec"><div class="empty">Noch keine Arbeiten.</div></div>`;
   for(const f of fs){
     const key=k+'|'+f, open=offen.has(key);
@@ -642,7 +645,7 @@ function tdRow(x){
 function todoHtml(k){
   const all=todosOf(k), off=all.filter(x=>!x.erledigt).sort(tdSort), erl=all.filter(x=>x.erledigt).sort((a,b)=>String(b.erledigtAm||'').localeCompare(String(a.erledigtAm||'')));
   const warte=(D.auftraege||[]).filter(a=>a.art==='todofoto'&&a.kind===k&&a.status!=='erledigt'&&a.status!=='fehler');
-  return `<h2><span class="sp">To do</span><button id="tdNeu">+ Neue Erinnerung</button></h2>
+  return `<h2><span class="sp">To do</span><button id="tdNeu" class="plus" aria-label="Neue Erinnerung" title="Neue Erinnerung">${PLUSKREIS}</button></h2>
     ${warte.length?`<div class="sec"><div class="tr wait"><div class="tt"><b><span style="display:inline-flex;vertical-align:-3px;margin-right:4px">${ICO.cam}</span>Foto wird ausgewertet …</b><span class="dt">Die Aufgaben erscheinen hier in wenigen Minuten.</span></div></div></div>`:''}
     ${(D.auftraege||[]).filter(a=>a.art==='todofoto'&&a.kind===k&&a.status==='fehler').map(a=>`<div class="sec"><div class="tr wait"><div class="tt"><b><span style="display:inline-flex;vertical-align:-3px;margin-right:4px">${ICO.cam}</span>Foto nicht erkannt</b><span class="dt" style="white-space:normal">${esc(a.hinweis||'Bitte ein schärferes Foto aufnehmen.')}</span></div><button class="ed" data-tdfx="${a.id}" aria-label="Hinweis schließen">✕</button></div></div>`).join('')}
     <div class="sec">${off.length?off.map(tdRow).join(''):'<p class="hint" style="padding:12px 14px;margin:0">Keine offenen Aufgaben.</p>'}</div>
