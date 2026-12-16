@@ -226,7 +226,7 @@ const TYPEN=[
 const FARBEN={Deutsch:'#dc2626',Englisch:'#2563eb',Mathematik:'#16a34a',Französisch:'#9333ea',Latein:'#a16207',Spanisch:'#ea580c',Biologie:'#65a30d',Physik:'#0891b2',Chemie:'#db2777',Geschichte:'#92400e',Geographie:'#0d9488',PGW:'#4f46e5',Religion:'#7c3aed',Philosophie:'#7c3aed',Informatik:'#475569'};
 const SV=(d,w=20)=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICO={
-  cam:SV('<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>'),
+  cam:SV('<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.7"/>'),
   file:SV('<path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z"/><path d="M14 3v4h4"/><path d="M9.5 13h5M9.5 16.5h5"/>'),
   check:SV('<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 9l1.6 1.6L12.5 7.7M8 15l1.6 1.6 2.9-2.9M14.5 9.5h2M14.5 15.5h2"/>'),
   eye:SV('<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',18),
@@ -634,8 +634,8 @@ function todoHtml(k){
   const all=todosOf(k), off=all.filter(x=>!x.erledigt).sort(tdSort), erl=all.filter(x=>x.erledigt).sort((a,b)=>String(b.erledigtAm||'').localeCompare(String(a.erledigtAm||'')));
   const warte=(D.auftraege||[]).filter(a=>a.art==='todofoto'&&a.kind===k&&a.status!=='erledigt'&&a.status!=='fehler');
   return `<div class="tdnew"><button class="btn" id="tdNeu">＋ Neue Erinnerung</button></div>
-    ${warte.length?`<div class="sec"><div class="tr wait"><div class="tt"><b>📷 Foto wird ausgewertet …</b><span class="dt">Die Aufgaben erscheinen hier in wenigen Minuten.</span></div></div></div>`:''}
-    ${(D.auftraege||[]).filter(a=>a.art==='todofoto'&&a.kind===k&&a.status==='fehler').map(a=>`<div class="sec"><div class="tr wait"><div class="tt"><b>📷 Foto nicht erkannt</b><span class="dt" style="white-space:normal">${esc(a.hinweis||'Bitte ein schärferes Foto aufnehmen.')}</span></div><button class="ed" data-tdfx="${a.id}" aria-label="Hinweis schließen">✕</button></div></div>`).join('')}
+    ${warte.length?`<div class="sec"><div class="tr wait"><div class="tt"><b><span style="display:inline-flex;vertical-align:-3px;margin-right:4px">${ICO.cam}</span>Foto wird ausgewertet …</b><span class="dt">Die Aufgaben erscheinen hier in wenigen Minuten.</span></div></div></div>`:''}
+    ${(D.auftraege||[]).filter(a=>a.art==='todofoto'&&a.kind===k&&a.status==='fehler').map(a=>`<div class="sec"><div class="tr wait"><div class="tt"><b><span style="display:inline-flex;vertical-align:-3px;margin-right:4px">${ICO.cam}</span>Foto nicht erkannt</b><span class="dt" style="white-space:normal">${esc(a.hinweis||'Bitte ein schärferes Foto aufnehmen.')}</span></div><button class="ed" data-tdfx="${a.id}" aria-label="Hinweis schließen">✕</button></div></div>`).join('')}
     <div class="sec">${off.length?off.map(tdRow).join(''):'<p class="hint" style="padding:12px 14px;margin:0">Keine offenen Aufgaben.</p>'}</div>
     ${erl.length?`<button class="tdmore" id="tdErl">${tdErlZeigen?'Erledigte ausblenden':`Erledigt (${erl.length}) anzeigen`}</button>${tdErlZeigen?`<div class="sec">${erl.map(tdRow).join('')}</div><p class="hint" style="text-align:center">Erledigte Aufgaben werden nach 10 Tagen gelöscht.</p>`:''}`:''}`;
 }
