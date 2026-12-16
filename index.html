@@ -78,6 +78,16 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 .setup input,.setup select,.setup textarea,dialog input,dialog select,dialog textarea{width:100%;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px}
 textarea{min-height:70px;resize:vertical}
 .hint{font-size:13px;color:var(--mute)}
+/* To do: schlanke Liste wie in der Einkaufsliste */
+.tdnew{display:flex;gap:8px;margin-bottom:8px}.tdnew .btn{margin:0}
+.tr{display:flex;align-items:center;gap:10px;padding:10px 8px 10px 14px;border-bottom:1px solid var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent}.tr:last-child{border-bottom:0}
+.tr .tt{flex:1;min-width:0}.tr .tt b{font-weight:600;font-size:16px}.tr .tt .dt{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr .ff{font-size:12px;font-weight:700;margin-right:6px}.tr .fs{color:#f59e0b;margin-left:4px}
+.tr .du{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}.tr .du.over{color:var(--warn);font-weight:600}.tr .du.heute{color:var(--soonc);font-weight:600}
+.tr .ed{border:0;background:none;color:var(--mute);font-size:17px;padding:4px 6px;cursor:pointer}
+.tr.erl .tt b{text-decoration:line-through;color:var(--mute)}.tr.wait{cursor:default}
+.tdmore{display:block;width:100%;border:0;background:none;color:var(--mute);font-size:13.5px;padding:10px;cursor:pointer}
+.dhead .hb{background:none;padding:6px 7px;font-size:19px;line-height:1}.dhead .hb.on{color:#f59e0b}
 .err{color:var(--warn);margin-top:10px;white-space:pre-wrap;font-size:13px}
 dialog{border:0;border-radius:14px;padding:16px;width:min(95vw,520px);max-height:92dvh;background:var(--card);color:var(--fg)}
 dialog::backdrop{background:rgba(0,0,0,.5)}
@@ -478,14 +488,15 @@ function render(){
   view=vorschau||(KINDER.includes(me)?me:KINDER[0]);
   $('#vbar').hidden=!vorschau; if(vorschau){$('#vbar').innerHTML=`${ICO.eye}<span>Ansicht von <b>${esc(vorschau)}</b></span>${KINDER.filter(x=>x!==vorschau).map(x=>`<button data-vk="${x}">${x}</button>`).join('')}<button data-vk="">Beenden</button>`;
     $('#vbar').querySelectorAll('[data-vk]').forEach(b=>b.onclick=()=>{const x=b.dataset.vk;if(!x)return vorschauEnde();vorschau=x;planTag=null;render()})}
-  if(!['aktuell','faecher','set'].includes(sub)) sub='aktuell';
-  $('#tabs').innerHTML=[['aktuell','Aktuell'],['faecher','Fächer'],['set','⚙︎']].map(([v,t])=>`<button class="${sub===v?'on':''} ${v==='set'?'ico':''}" data-s="${v}" ${v==='set'?'aria-label="Einstellungen"':''}>${t}</button>`).join('');
-  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=b.dataset.s,f=['aktuell','faecher'];if(f.includes(t)&&f.includes(sub)&&t!==sub)return wischGo(f.indexOf(t)>f.indexOf(sub)?-1:1);sub=t;localStorage.setItem('ka.sub',sub);render();scrollTo(0,0)});
+  if(!['aktuell','faecher','todo','set'].includes(sub)) sub='aktuell';
+  $('#tabs').innerHTML=[['aktuell','Aktuell'],['faecher','Fächer'],['todo','To do'],['set','⚙︎']].map(([v,t])=>`<button class="${sub===v?'on':''} ${v==='set'?'ico':''}" data-s="${v}" ${v==='set'?'aria-label="Einstellungen"':''}>${t}</button>`).join('');
+  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=b.dataset.s,f=['aktuell','faecher','todo'];if(f.includes(t)&&f.includes(sub)&&t!==sub)return wischGo(f.indexOf(t)>f.indexOf(sub)?-1:1);sub=t;localStorage.setItem('ka.sub',sub);render();scrollTo(0,0)});
   if(sub==='set') return renderSettings();
+  if(sub==='todo'){$('#main').innerHTML=todoHtml(view);return wireTodo(view)}
   $('#main').innerHTML=sub==='faecher'?faecherHtml(view):aktuellHtml(view); wireMain(view);
 }
 /* Wischen: Ansicht folgt dem Finger und blendet über (wie in der NTSV-App) */
-const wischFolge=()=>isParent?(view==='set'?[]:KINDER):['aktuell','faecher'];
+const wischFolge=()=>isParent?(view==='set'?[]:KINDER):['aktuell','faecher','todo'];
 const wischAktiv=()=>isParent?view:sub;
 let wBusy=false;
 function wischGo(dir){
@@ -603,6 +614,90 @@ function wireMain(k){
   $('#main').querySelectorAll('[data-a]').forEach(e=>e.onclick=()=>openArbeit(e.dataset.a));
   $('#main').querySelectorAll('[data-f]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const x=e.dataset.f;offen.has(x)?offen.delete(x):offen.add(x);render()});
   $('#main').querySelectorAll('[data-new]').forEach(e=>e.onclick=()=>editArbeit(null,k,e.dataset.new));
+}
+
+/* ---------- To do (vereinfachte Erinnerungen der Kinder) ----------
+   D.kinder[k].todos = [{id,text,details,fach,faellig,favorit,erledigt,erledigtAm,quelle,am,ts}]
+   Erledigte werden ausgeblendet und nach 10 Tagen gelöscht. Foto (z. B. Dalton-Plan) → Auftrag an Claude (art "todofoto"). */
+let tdErlZeigen=false;
+const todosOf=k=>D.kinder[k]?.todos||[];
+const STERN='<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg>';
+const STERN0=STERN.replace('fill="currentColor"','fill="none"');
+const KAMERA='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.7"/></svg>';
+function tdSort(a,b){return (b.favorit?1:0)-(a.favorit?1:0)||(a.faellig||'9999').localeCompare(b.faellig||'9999')||String(a.ts||'').localeCompare(String(b.ts||''))}
+function tdDue(x){if(!x.faellig)return'';const n=daysTo(x.faellig);const t=n===0?'heute':n===1?'morgen':fmtDate(x.faellig).replace(/\.\d{4}$/,'.');return `<span class="du ${n<0&&!x.erledigt?'over':n===0&&!x.erledigt?'heute':''}">${t}</span>`}
+function tdRow(x){
+  return `<div class="tr ${x.erledigt?'erl':''}" data-td="${x.id}"><div class="tt"><b>${esc(x.text)}</b>${x.favorit?`<span class="fs">★</span>`:''}
+    ${x.fach||x.details?`<span class="dt">${x.fach?`<span class="ff" style="color:${color(x.fach)}">${esc(x.fach)}</span>`:''}${esc(x.details||'')}</span>`:''}</div>${tdDue(x)}<button class="ed" data-tde="${x.id}" aria-label="Bearbeiten">✎</button></div>`;
+}
+function todoHtml(k){
+  const all=todosOf(k), off=all.filter(x=>!x.erledigt).sort(tdSort), erl=all.filter(x=>x.erledigt).sort((a,b)=>String(b.erledigtAm||'').localeCompare(String(a.erledigtAm||'')));
+  const warte=(D.auftraege||[]).filter(a=>a.art==='todofoto'&&a.kind===k&&a.status!=='erledigt'&&a.status!=='fehler');
+  return `<div class="tdnew"><button class="btn" id="tdNeu">＋ Neue Erinnerung</button></div>
+    ${warte.length?`<div class="sec"><div class="tr wait"><div class="tt"><b>📷 Foto wird ausgewertet …</b><span class="dt">Die Aufgaben erscheinen hier in wenigen Minuten.</span></div></div></div>`:''}
+    ${(D.auftraege||[]).filter(a=>a.art==='todofoto'&&a.kind===k&&a.status==='fehler').map(a=>`<div class="sec"><div class="tr wait"><div class="tt"><b>📷 Foto nicht erkannt</b><span class="dt" style="white-space:normal">${esc(a.hinweis||'Bitte ein schärferes Foto aufnehmen.')}</span></div><button class="ed" data-tdfx="${a.id}" aria-label="Hinweis schließen">✕</button></div></div>`).join('')}
+    <div class="sec">${off.length?off.map(tdRow).join(''):'<p class="hint" style="padding:12px 14px;margin:0">Keine offenen Aufgaben.</p>'}</div>
+    ${erl.length?`<button class="tdmore" id="tdErl">${tdErlZeigen?'Erledigte ausblenden':`Erledigt (${erl.length}) anzeigen`}</button>${tdErlZeigen?`<div class="sec">${erl.map(tdRow).join('')}</div><p class="hint" style="text-align:center">Erledigte Aufgaben werden nach 10 Tagen gelöscht.</p>`:''}`:''}`;
+}
+function tdAufraeumen(k){
+  const grenze=plusTage(today(),-10), alt=todosOf(k).filter(x=>x.erledigt&&x.erledigtAm&&x.erledigtAm<grenze);
+  if(alt.length) change(`To do: ${alt.length} alte erledigte Aufgaben gelöscht`,d=>{const kk=d.kinder[k];kk.todos=(kk.todos||[]).filter(x=>!(x.erledigt&&x.erledigtAm&&x.erledigtAm<grenze))});
+}
+function wireTodo(k){
+  tdAufraeumen(k);
+  $('#tdNeu').onclick=()=>todoDialog(k,null);
+  $('#tdErl')&&($('#tdErl').onclick=()=>{tdErlZeigen=!tdErlZeigen;render()});
+  $('#main').querySelectorAll('[data-tdfx]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const id=b.dataset.tdfx;change('To do: Foto-Hinweis geschlossen',d=>{d.auftraege=(d.auftraege||[]).filter(x=>x.id!==id)})});
+  $('#main').querySelectorAll('[data-tde]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();todoDialog(k,b.dataset.tde)});
+  $('#main').querySelectorAll('[data-td]').forEach(e=>e.onclick=()=>{
+    const x=todosOf(k).find(y=>y.id===e.dataset.td); if(!x) return; const on=!x.erledigt;
+    change((on?'✓ ':'↺ ')+x.text,d=>{const y=(d.kinder[k].todos||[]).find(z=>z.id===x.id);if(y){y.erledigt=on;y.erledigtAm=on?today():null}});
+    if(on) tdUndo(`„${x.text}“ erledigt`,()=>change('↺ '+x.text,d=>{const y=(d.kinder[k].todos||[]).find(z=>z.id===x.id);if(y){y.erledigt=false;y.erledigtAm=null}}));
+  });
+}
+function tdUndo(text,fn){
+  let el=$('#tdToast'); if(!el){el=document.createElement('div');el.id='tdToast';el.style.cssText='position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;z-index:50;transition:opacity .2s;max-width:92vw';document.body.appendChild(el)}
+  el.innerHTML=`${esc(text)} <button style="margin-left:10px;border:0;background:none;color:#5eead4;font-weight:700;font-size:14px">Rückgängig</button>`;
+  el.style.opacity=1;el.style.pointerEvents='auto';clearTimeout(el._t);el._t=setTimeout(()=>{el.style.opacity=0;el.style.pointerEvents='none'},5000);
+  el.querySelector('button').onclick=()=>{fn();el.style.opacity=0;el.style.pointerEvents='none'};
+}
+function todoDialog(k,id){
+  const x=id?todosOf(k).find(y=>y.id===id):{text:'',details:'',fach:'',faellig:'',favorit:false};
+  if(!x) return;
+  const fs=faecherOf(k).map(f=>f.name); if(x.fach&&!fs.includes(x.fach)) fs.push(x.fach);
+  const dlg=$('#dlg'); dlgOpen=null; let fav=!!x.favorit;
+  dlg.innerHTML=`<div class="dhead"><h3>${id?'Erinnerung bearbeiten':'Neue Erinnerung'}</h3>
+      <button class="hb ${fav?'on':''}" id="tdFav" aria-label="Favorit">${fav?STERN:STERN0}</button>
+      ${id?'':`<button class="hb" id="tdFoto" aria-label="Foto, z. B. Dalton-Plan">${KAMERA}</button>`}
+      <button id="tdX" aria-label="Schließen">✕</button></div>
+    <label>Stichwort</label><input id="tdT" value="${esc(x.text)}" autocapitalize="sentences" placeholder="z. B. Vokabeln Unit 3">
+    <label>Details</label><textarea id="tdD" rows="2" style="min-height:56px" placeholder="z. B. S. 42, Nr. 3–5">${esc(x.details||'')}</textarea>
+    <label>Fach</label><select id="tdF"><option value="">Kein Fach</option>${fs.map(f=>`<option ${f===x.fach?'selected':''}>${esc(f)}</option>`).join('')}</select>
+    <label>Fällig</label><input id="tdDue" type="date" value="${esc(x.faellig||'')}">
+    <div class="row"><button class="btn sec" id="tdAb">Abbrechen</button><button class="btn" id="tdOk">Speichern</button></div>
+    ${id?'<button class="btn red" id="tdDel">Löschen</button>':''}`;
+  dlg.showModal(); if(!id) setTimeout(()=>$('#tdT').focus(),50);
+  const zu=()=>dlg.close();
+  $('#tdX').onclick=zu; $('#tdAb').onclick=zu;
+  $('#tdFav').onclick=()=>{fav=!fav;$('#tdFav').classList.toggle('on',fav);$('#tdFav').innerHTML=fav?STERN:STERN0};
+  $('#tdOk').onclick=()=>{
+    const t=$('#tdT').value.trim(); if(!t){$('#tdT').focus();return}
+    const v={text:t,details:$('#tdD').value.trim()||null,fach:$('#tdF').value||null,faellig:$('#tdDue').value||null,favorit:fav||null};
+    for(const key of Object.keys(v)) if(v[key]===null) v[key]=undefined;
+    if(id) change('To do bearbeitet: '+t,d=>{const y=(d.kinder[k].todos||[]).find(z=>z.id===id);if(y){Object.assign(y,v);for(const key of Object.keys(v))if(v[key]===undefined)delete y[key];y.ts=Date.now()}});
+    else change('+ To do: '+t,d=>{d.kinder[k].todos??=[];d.kinder[k].todos.push(JSON.parse(JSON.stringify({id:uid(),...v,von:me,am:today(),ts:Date.now()})))});
+    zu();
+  };
+  $('#tdDel')&&($('#tdDel').onclick=()=>{if(!confirm(`„${x.text}“ löschen?`))return;change('− To do: '+x.text,d=>{d.kinder[k].todos=(d.kinder[k].todos||[]).filter(z=>z.id!==id)});zu()});
+  $('#tdFoto')&&($('#tdFoto').onclick=()=>{const fi=$('#fFile');fi.accept='image/*';fi.multiple=true;upTarget={todo:k};zu();fi.click()});
+}
+async function uploadTodoFotos(k,files){
+  const aid=uid(), pfade=[]; let i=0;
+  for(const file of files){i++;setStatus(`Lade Foto hoch … ${i}/${files.length}`);
+    try{const pfad=`dateien/${slug(k)}/todo/${aid}-${i}.jpg`;await putFile(pfad,await shrink(file,2600),'To-do-Foto '+i);pfade.push(pfad)}catch(e){setStatus('⚠︎ '+e.message)}}
+  if(!pfade.length) return;
+  await change(`Auftrag an Claude: Aufgaben aus Foto`,d=>{d.auftraege??=[];d.auftraege.push({id:aid,art:'todofoto',kind:k,fotos:pfade,von:me,am:today(),status:'offen'})});
+  setStatus('Foto gespeichert – die Aufgaben erscheinen in wenigen Minuten');
 }
 
 /* ---------- Arbeit anlegen / bearbeiten ---------- */
@@ -914,6 +1009,7 @@ function sammelDialog(){
 async function uploadFiles(files){
   if(upTarget?.sammeln&&sammel){if(files.length){sammel.seiten.push(...files);sammelDialog()}else if(!sammel.seiten.length)sammel=null;return}
   if(upTarget?.zeugnis&&files.length) return uploadZeugnis(upTarget.zeugnis,files);
+  if(upTarget?.todo&&files.length){const k=upTarget.todo;upTarget=null;return uploadTodoFotos(k,files)}
   if(!upTarget||!files.length) return;
   const {id,typ,einheit}=upTarget, a=A(id); if(!a) return;
   const prog=t=>{if(t)setStatus(t)};
