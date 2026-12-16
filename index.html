@@ -499,7 +499,7 @@ function render(){
     $('#vbar').querySelectorAll('[data-vk]').forEach(b=>b.onclick=()=>{const x=b.dataset.vk;if(!x)return vorschauEnde();vorschau=x;planTag=null;render()})}
   if(!['aktuell','faecher','todo','set'].includes(sub)) sub='aktuell';
   $('#tabs').innerHTML=(breit()?[['aktuell','Aktuell · Fächer · To do'],['set','⚙︎']]:[['aktuell','Aktuell'],['faecher','Fächer'],['todo','To do'],['set','⚙︎']]).map(([v,t])=>`<button class="${sub===v||(breit()&&v==='aktuell'&&sub!=='set')?'on':''} ${v==='set'?'ico':''}" data-s="${v}" ${v==='set'?'aria-label="Einstellungen"':''}>${t}</button>`).join('');
-  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=b.dataset.s,f=breit()?[]:['aktuell','faecher','todo'];if(f.includes(t)&&f.includes(sub)&&t!==sub)return wischGo(f.indexOf(t)>f.indexOf(sub)?-1:1);sub=t;localStorage.setItem('ka.sub',sub);render();scrollTo(0,0)});
+  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=b.dataset.s,f=breit()?[]:['aktuell','faecher','todo'];if(f.includes(t)&&f.includes(sub)&&t!==sub)return wischGo(f.indexOf(t)>f.indexOf(sub)?-1:1,t);sub=t;localStorage.setItem('ka.sub',sub);render();scrollTo(0,0)});
   if(sub==='set') return renderSettings();
   if(breit()&&sub!=='set'){$('#main').classList.add('breit');
     $('#main').innerHTML=`<div class="spalte">${aktuellHtml(view)}</div><div class="spalte">${faecherHtml(view)}</div><div class="spalte">${todoHtml(view)}</div>`;
@@ -511,8 +511,9 @@ function render(){
 const wischFolge=()=>isParent?(view==='set'?[]:KINDER):breit()?[]:['aktuell','faecher','todo'];
 const wischAktiv=()=>isParent?view:sub;
 let wBusy=false;
-function wischGo(dir){
-  const f=wischFolge(), i=f.indexOf(wischAktiv()), t=f[i-dir], el=$('#main');
+/* ohne Ziel (Wischen): Nachbar-Tab; mit Ziel (Antippen): genau dieser Tab */
+function wischGo(dir,ziel){
+  const f=wischFolge(), i=f.indexOf(wischAktiv()), t=ziel||f[i-dir], el=$('#main');
   const zurueck=()=>{el.style.transition='transform .2s ease, opacity .2s ease';el.style.transform='';el.style.opacity=''};
   if(!t||wBusy) return zurueck();
   const setze=()=>{planTag=null;if(isParent){view=t;localStorage.setItem(VIEW_KEY,view)}else{sub=t;localStorage.setItem('ka.sub',sub)}render();scrollTo(0,0)};
@@ -523,7 +524,7 @@ function wischGo(dir){
     el.style.transition='transform .22s cubic-bezier(.2,.8,.2,1), opacity .22s ease-out';el.style.transform='';el.style.opacity='';
     setTimeout(()=>{el.style.transition='';wBusy=false},240)},130);
 }
-function zuKind(k){if(!isParent||view==='set'||!k||k===view)return;const f=KINDER;wischGo(f.indexOf(k)>f.indexOf(view)?-1:1)}
+function zuKind(k){if(!isParent||view==='set'||!k||k===view)return;const f=KINDER;wischGo(f.indexOf(k)>f.indexOf(view)?-1:1,k)}
 (()=>{let x0=null,y0=0,t0=0,drag=false;const el=()=>ziel==='plan'?$('#plan'):$('#main');
   const ok=()=>D&&me&&!$('#dlg').open&&!wBusy&&wischFolge().length>1;
   let ziel=null;
