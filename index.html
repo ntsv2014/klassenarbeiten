@@ -50,9 +50,10 @@ h2 button{border:0;background:none;color:var(--acc);font-weight:700;font-size:13
 .meta{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:12.5px;color:var(--mute);margin-top:2px}
 .meta .hot{color:var(--dg);font-weight:700}
 
-.fach.row1{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;align-items:center;gap:8px;padding:13px 14px}
+.fach.row1{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:8px;padding:13px 14px}
 .fach.row1 b{white-space:nowrap;font-weight:600}.fach.row1 .nt{color:var(--mute);font-weight:600;font-size:13px}
-.fach.row1 .lk{cursor:pointer;color:var(--mute);font-size:14px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fach.row1 .nx{text-align:right;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fach.row1 .lk{cursor:pointer;color:var(--mute);font-size:14px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nkl{padding:8px 14px 4px;border-top:1px solid var(--line);font-size:13px;font-weight:600;color:var(--mute)}.nrow{display:flex;align-items:center;gap:10px;padding:8px 14px;border-top:1px solid var(--line);cursor:pointer}.nkl+.nrow,.nkl:first-child{border-top:0}.nrow .t{flex:1;min-width:0}.nrow .t b{font-weight:600;font-size:15px}.nrow .note{min-width:36px;height:34px;font-size:16px}
 html,body{overflow-x:hidden}@media (max-width:700px){html,body{touch-action:pan-y}}
 .zrow{display:flex;align-items:center;gap:6px;padding:8px 12px;border-top:1px solid var(--line)}.zrow .fn{flex:1;font-weight:600}
 .meta .ok{color:var(--ok);font-weight:600}
@@ -65,7 +66,7 @@ html,body{overflow-x:hidden}@media (max-width:700px){html,body{touch-action:pan-
 .fach .chev{color:var(--mute);font-size:20px}
 .fbody{border-top:1px solid var(--line)}
 .fbody .item{padding-left:34px}
-.fbody .add{padding:8px 12px 10px 34px}
+.fbody .add{padding:4px 6px 4px 14px;display:flex;align-items:center;justify-content:space-between;color:var(--mute);font-size:13.5px}.fbody .item+.add,.fbody .grp+.add{border-top:1px solid var(--line)}small.art{color:var(--mute);font-weight:500;font-size:13px}
 .empty{color:var(--mute);font-size:14px;padding:10px 14px}
 .chip{display:inline-block;border-radius:6px;padding:0 6px;font-size:11.5px;font-weight:700;line-height:18px;background:var(--btn2);color:var(--mute)}
 .chip.g{background:var(--ok);color:#fff}.chip.o{background:var(--soonc);color:#fff}.chip.b{background:var(--acc);color:#fff}
@@ -160,7 +161,7 @@ small.lb.neu{background:var(--acc);color:#fff;border-radius:6px;padding:1px 6px;
 .pnav{display:flex;align-items:center;gap:4px}
 .pnav button{border:0;background:none;color:var(--dg);width:32px;height:28px;border-radius:8px;font-size:22px;line-height:1;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0}
 .pnav button:disabled{opacity:.3}
-h2 button.plus{width:32px;height:28px;padding:0;display:flex;align-items:center;justify-content:center;color:var(--dg);margin-left:auto;cursor:pointer}
+h2 button.plus,.add button.plus{border:0;background:none;width:32px;height:28px;padding:0;display:flex;align-items:center;justify-content:center;color:var(--dg);margin-left:auto;cursor:pointer}
 #plan h2{align-items:center;margin-top:-4px;margin-bottom:4px}
 main>h2:first-child{margin-top:6px}main>#plan:first-child h2{margin-top:-2px}
 .std{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid var(--line)}.std:last-child{border-bottom:0}
@@ -452,14 +453,20 @@ async function refresh(){
 const A=id=>D.arbeiten.find(a=>a.id===id);
 const L=name=>D.lehrer.find(l=>l.name===name);
 const faecherOf=k=>D.kinder[k]?.faecher||[];
+/* Schulfächer laut WebUntis (stundenplan.json → faecher, sammelt untis_import.py übers Schuljahr) */
+const untisFaecher=k=>SP?.faecher?.[k]||[];
 const lehrerFor=(k,f)=>faecherOf(k).find(x=>x.name===f)?.lehrer||'';
+/* Art des Eintrags: a.art (fehlt = Klausur); Freitext wird direkt als Art gespeichert. Quartalsnoten sind keine Termine. */
+const ARTEN=['Klausur','Projekt','Test','Präsentation','Quartalsnote'];
+const artOf=a=>a.art||'Klausur', istTermin=a=>artOf(a)!=='Quartalsnote';
 function zustand(a){
   if(a.status==='archiviert') return ['Archiviert',''];
   if(a.status==='archivieren') return ['Wird archiviert','b'];
-  if(a.status==='geschrieben') return [a.note?'Note '+a.note:'Geschrieben','g'];
+  if(a.status==='geschrieben') return [a.note?'Note '+a.note:artOf(a)==='Klausur'?'Geschrieben':'Erledigt','g'];
   const d=daysTo(a.datum);
+  if(!istTermin(a)) return ['Note eintragen','o'];
   if(d===null) return ['Ohne Datum',''];
-  if(d<0) return ['Geschrieben? Note eintragen','o'];
+  if(d<0) return [artOf(a)==='Klausur'?'Geschrieben? Note eintragen':'Note eintragen','o'];
   return [d===0?'Heute':d===1?'Morgen':'in '+d+' Tagen',d<=7?'o':''];
 }
 const anstehend=k=>D.arbeiten.filter(a=>a.kind===k&&a.status==='geplant').sort((a,b)=>(a.datum||'9999').localeCompare(b.datum||'9999'));
@@ -545,8 +552,8 @@ function arbeitItem(a,showFach=true){
   const nt=(a.todos||[]).filter(t=>!t.done).length;
   const note=a.note?`<div class="note" title="Note">${esc(a.note)}</div>`:'';
   return `<div class="item ${soon?'soon':''}" data-a="${a.id}">${note}<div class="t">
-    <b>${showFach?esc(a.fach)+': ':''}${esc(a.thema||'Klausur')}</b>
-    <div class="meta"><span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(lehrerAnzeige(a.lehrer))}</span>`:''}${a.note?'':`<span class="chip ${c}">${esc(z)}</span>`}</div></div></div>`;
+    <b>${showFach?esc(a.fach)+': ':''}${esc(a.thema||artOf(a))}</b>
+    <div class="meta">${a.thema&&artOf(a)!=='Klausur'?`<span>${esc(artOf(a))}</span>`:''}<span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(lehrerAnzeige(a.lehrer))}</span>`:''}${a.note?'':`<span class="chip ${c}">${esc(z)}</span>`}</div></div></div>`;
 }
 let lmsZu=new Set(), lmsErlZeigen=false;
 function lmsHtml(k){
@@ -565,34 +572,44 @@ function aktuellHtml(k){
 /* Ab 12 Uhr gilt die Klausur des Tages als geschrieben: raus aus „Nächste Klausuren“, nur noch in den Fächern */
 const abKlausur=()=>new Date().getHours()>=12?plusTage(today(),1):today();
 function klausurenHtml(k){
-  const bis=plusTage(today(),10);
-  const list=D.arbeiten.filter(a=>a.kind===k&&a.datum&&a.datum>=abKlausur()&&a.datum<=bis).sort((a,b)=>(a.datum+(a.zeit||'')).localeCompare(b.datum+(b.zeit||'')));
-  return `<h2><span class="sp">Nächste Klausuren</span>${isParent?'<button id="bNew" class="plus" aria-label="Neue Arbeit" title="Neue Arbeit">'+PLUSKREIS+'</button>':''}</h2>
-    <div class="sec">${list.length?list.map(a=>{const d=daysTo(a.datum);return `<div class="term ${d<=3?'soon':''}" data-a="${a.id}"><span class="dt">${fmtDate(a.datum).replace(/\.\d{4}$/,'.')}</span><b>${esc(a.fach)}</b>${d<=3?`<small class="lb">${d<=0?'heute':d===1?'morgen':'in '+d+' Tagen'}</small>`:''}</div>`}).join('')
-      :'<div class="empty">Keine Klausur in den nächsten 10 Tagen.</div>'}</div>`;
+  const bis=plusTage(today(),14);
+  const list=D.arbeiten.filter(a=>a.kind===k&&istTermin(a)&&a.datum&&a.datum>=abKlausur()&&a.datum<=bis).sort((a,b)=>(a.datum+(a.zeit||'')).localeCompare(b.datum+(b.zeit||'')));
+  return `<h2><span class="sp">Nächste Klausuren</span>${isParent?'<button id="bNew" class="plus" aria-label="Neuer Eintrag" title="Neuer Eintrag">'+PLUSKREIS+'</button>':''}</h2>
+    <div class="sec">${list.length?list.map(a=>{const d=daysTo(a.datum);return `<div class="term ${d<=3?'soon':''}" data-a="${a.id}"><span class="dt">${fmtDate(a.datum).replace(/\.\d{4}$/,'.')}</span><b>${esc(a.fach)}${artOf(a)!=='Klausur'?` <small class="art">${esc(artOf(a))}</small>`:''}</b>${d<=3?`<small class="lb">${d<=0?'heute':d===1?'morgen':'in '+d+' Tagen'}</small>`:''}</div>`}).join('')
+      :'<div class="empty">Keine Termine in den nächsten 14 Tagen.</div>'}</div>`;
+}
+/* Karte „Noten“: alle eingetragenen Noten, neueste Klassenstufe zuerst, darin nach Fach und Datum */
+function notenHtml(k,arb){
+  const key=k+'|noten', mit=arb.filter(a=>a.note), gr={};
+  for(const a of mit)(gr[schuljahr(a.datum||a.am)]??=[]).push(a);
+  const zeile=a=>`<div class="nrow" data-a="${a.id}"><div class="t"><b>${esc(a.fach)}${artOf(a)!=='Klausur'?` <small class="art">${esc(artOf(a))}</small>`:''}</b><div class="meta"><span>${a.datum?fmtDate(a.datum):'Ohne Datum'}</span>${a.thema?`<span>${esc(a.thema)}</span>`:''}</div></div><div class="note" title="Note">${esc(a.note)}</div></div>`;
+  return `<div class="sec"><div class="fach row1" data-f="${esc(key)}"><b>Noten</b></div>
+    ${offen.has(key)?`<div class="fbody">${Object.keys(gr).sort((x,y)=>y-x).map(sj=>{const kl=klasseVon(gr[sj][0]);
+      return `<div class="nkl">${kl?kl+'. Klasse · ':''}${sj}/${String(+sj+1).slice(2)}</div>`+gr[sj].sort((x,y)=>x.fach.localeCompare(y.fach)||(y.datum||'').localeCompare(x.datum||'')).map(zeile).join('')}).join('')||'<div class="none" style="padding:10px 14px">Noch keine Noten eingetragen.</div>'}</div>`:''}</div>`;
 }
 function faecherHtml(k){
   const heute=today(), arb=D.arbeiten.filter(a=>a.kind===k);
-  const naechste=f=>arb.filter(a=>a.fach===f&&a.datum&&a.datum>=abKlausur()).map(a=>a.datum).sort()[0]||'';
+  const naechste=f=>arb.filter(a=>a.fach===f&&istTermin(a)&&a.datum&&a.datum>=abKlausur()).map(a=>a.datum).sort()[0]||'';
   const letzte=f=>arb.filter(a=>a.fach===f).map(a=>a.datum||'').sort().pop()||'';
-  /* Reihenfolge: nach der nächsten Arbeit, danach nach der zuletzt geschriebenen */
-  const fs=[...new Set(arb.map(a=>a.fach))].sort((a,b)=>{const na=naechste(a),nb=naechste(b);
+  /* Alle Fächer aus Untis und alle mit Arbeiten. Reihenfolge: nach der nächsten Arbeit, danach nach der zuletzt geschriebenen, dann alphabetisch */
+  const fs=[...new Set([...arb.map(a=>a.fach),...untisFaecher(k)])].sort((a,b)=>{const na=naechste(a),nb=naechste(b);
     if(na&&nb)return na.localeCompare(nb);if(na||nb)return na?-1:1;return letzte(b).localeCompare(letzte(a))||a.localeCompare(b)});
-  let h=`<h2><span class="sp">Fächer</span>${isParent?'':'<button id="bNew" class="plus" aria-label="Neue Arbeit" title="Neue Arbeit">'+PLUSKREIS+'</button>'}</h2>`;
-  if(!fs.length) h+=`<div class="sec"><div class="empty">Noch keine Arbeiten.</div></div>`;
+  let h=`<h2><span class="sp">Fächer</span>${isParent?'':'<button id="bNew" class="plus" aria-label="Neuer Eintrag" title="Neuer Eintrag">'+PLUSKREIS+'</button>'}</h2>`;
+  if(!fs.length) h+=`<div class="sec"><div class="empty">Noch keine Fächer.</div></div>`;
   for(const f of fs){
     const key=k+'|'+f, open=offen.has(key);
     const all=arb.filter(a=>a.fach===f).sort((a,b)=>(b.datum||'').localeCompare(a.datum||''));
-    const nx=naechste(f), hjb=halbjahrBeginn(), noten=all.filter(a=>a.note&&(a.datum||a.am)>=hjb).map(a=>a.note), lk=letzteLehrkraft(k,f);
-    h+=`<div class="sec"><div class="fach row1" data-f="${esc(key)}"><b>${esc(f)}${noten.length?` <small class="nt">${noten.map(esc).join(', ')}</small>`:''}</b><span class="lk" data-lw="${esc(f)}">${lk?esc(lehrerAnzeige(lk)):'<i>Lehrkraft?</i>'}</span><span class="nx">${nx?fmtDate(nx):''}</span></div>
+    const hjb=halbjahrBeginn(), noten=all.filter(a=>a.note&&(a.datum||a.am)>=hjb).map(a=>a.note), lk=letzteLehrkraft(k,f);
+    h+=`<div class="sec"><div class="fach row1" data-f="${esc(key)}"><b>${esc(f)}${noten.length?` <small class="nt">${noten.map(esc).join(', ')}</small>`:''}</b><span class="lk" data-lw="${esc(f)}">${lk?esc(lehrerAnzeige(lk)):'<i>Lehrkraft?</i>'}</span></div>
       ${open?`<div class="fbody">${(()=>{const akt=[],alt={};
           for(const a of all){const sj=schuljahr(a.datum||a.am);if(heute>=zusammenfassenAb(sj)){const kl=klasseVon(a)||sj;(alt[kl]??=[]).push(a)}else akt.push(a)}
           return akt.map(a=>arbeitItem(a,false)).join('')+Object.keys(alt).sort((x,y)=>y-x).map(kl=>{const gk=key+'|'+kl,o=offen.has(gk);
             return `<div class="grp"><div class="fach sub" data-f="${esc(gk)}"><div class="t"><b>${kl<100?kl+'. Klasse':'Schuljahr '+kl}</b>${alt[kl].some(a=>a.note)?`<div class="meta"><span>Noten: ${alt[kl].filter(a=>a.note).map(a=>esc(a.note)).join(', ')}</span></div>`:''}</div></div>${o?alt[kl].map(a=>arbeitItem(a,false)).join(''):''}</div>`}).join('')})()}
-        <div class="add"><button class="btn sm" data-new="${esc(f)}">+ Arbeit in ${esc(f)}</button></div></div>`:''}</div>`;
+        <div class="add"><span>${all.length?'':'Noch keine Einträge.'}</span><button class="plus" data-new="${esc(f)}" aria-label="Neuer Eintrag in ${esc(f)}" title="Neuer Eintrag in ${esc(f)}">${PLUSKREIS}</button></div></div>`:''}</div>`;
   }
+  h+=notenHtml(k,arb);
   const zs=D.kinder[k]?.zeugnisse||[], zo=offen.has(k+'|zeugnisse');
-  h+=`<div class="sec"><div class="fach row1" data-f="${esc(k)}|zeugnisse"><b>Zeugnisse</b><span class="lk"></span><span class="nx"></span></div>
+  h+=`<div class="sec"><div class="fach row1" data-f="${esc(k)}|zeugnisse"><b>Zeugnisse</b></div>
     ${zo?`<div class="fbody">${zs.slice().sort((x,y)=>(y.datum||y.am||'').localeCompare(x.datum||x.am||'')).map(z=>`<div class="zrow"><span class="fn">${esc(z.name)}${!z.titelVonClaude&&!z.titelManuell&&(D.auftraege||[]).some(x=>x.zeugnis===z.id&&x.status!=='erledigt')?' <small class="hint">· Claude liest den Titel …</small>':''}</span>${z.status==='fertig'?`<button class="ib" data-zv="${z.id}" title="Anschauen">${ICO.eye}</button><button class="ib" data-zp="${z.id}" title="Drucken">${ICO.print}</button>`:z.status==='fehler'?'<span class="hint">⚠︎ Fehler</span>':'<span class="hint">⏳ PDF …</span>'}<button class="ib" data-zt="${z.id}" title="Titel ändern">${ICO.pen}</button><button class="ib" data-zd="${z.id}" title="Löschen">${ICO.trash}</button></div>`).join('')||'<div class="none" style="padding:8px 12px">Noch keine Zeugnisse.</div>'}
       <div style="padding:0 12px 12px"><div class="ups"><button class="up" data-zup="cam">${ICO.cam}<span>Foto</span></button><button class="up" data-zup="file">${ICO.file}<span>Datei</span></button></div>
       <div class="hint" style="margin-top:6px">Zeugnisse, Bescheinigungen, Urkunden, Zertifikate. Mehrere Fotos auf einmal = Seiten eines Dokuments. Es wird gerade gerückt, randlos zugeschnitten und als PDF gespeichert; den Titel liest Claude aus dem Dokument.</div></div></div>`:''}</div>`;
@@ -740,11 +757,14 @@ const schwerpunkteOf=a=>themenOf(a).filter(t=>!(a.abgewaehlt||[]).includes(t));
 function editArbeit(id,kind,fach){
   const a=id?A(id):{kind,fach:fach||'',datum:'',thema:'',lehrer:'',items:[]};
   const dlg=$('#dlg'); dlgOpen=null;
-  const fs=[...new Set([...D.arbeiten.filter(x=>x.kind===a.kind).map(x=>x.fach),...faecherOf(a.kind).map(f=>f.name),...STD_FAECHER])];
+  const fs=[...new Set([...D.arbeiten.filter(x=>x.kind===a.kind).map(x=>x.fach),...faecherOf(a.kind).map(f=>f.name),...untisFaecher(a.kind),...STD_FAECHER])];
   if(!a.fach) a.fach=fs[0]; if(!fs.includes(a.fach)) fs.unshift(a.fach);
   let lehrerBerührt=!!id;
   const startL=id?a.lehrer:letzteLehrkraft(a.kind,a.fach);
-  dlg.innerHTML=`<div class="dhead"><h3>${id?'Arbeit bearbeiten':'Neue Klausur – '+esc(a.kind)}</h3><button id="x">✕</button></div>
+  dlg.innerHTML=`<div class="dhead"><h3>${id?'Bearbeiten':'Neuer Eintrag – '+esc(a.kind)}</h3><button id="x">✕</button></div>
+    <div class="grid2"><div><label>Art</label><select id="eA">${[...new Set([...ARTEN,artOf(a)])].map(t=>`<option ${t===artOf(a)?'selected':''}>${esc(t)}</option>`).join('')}<option value="__frei">Freitext …</option></select>
+      <input id="eAfrei" placeholder="z. B. Referat" style="margin-top:6px" hidden></div>
+    <div><label>Note (falls schon da)</label><input id="eN" value="${esc(a.note||'')}" autocomplete="off" placeholder="z. B. 2+"></div></div>
     <div class="grid2"><div><label>Fach</label><select id="eF">${fs.map(f=>`<option ${f===a.fach?'selected':''}>${esc(f)}</option>`).join('')}<option value="__neu">+ Anderes Fach …</option></select>
       <input id="eFneu" placeholder="Fach" style="margin-top:6px" hidden></div>
     <div><label>Datum</label><input id="eD" type="date" value="${esc(a.datum||'')}"></div></div>
@@ -754,23 +774,28 @@ function editArbeit(id,kind,fach){
     <label>Lehrkraft</label><select id="eL">${lehrerOptionen(a.fach,startL)}</select>
     <div id="eLneu" class="grid2" style="margin-top:6px" hidden><select id="eLa"><option>Frau</option><option>Herr</option></select><input id="eLn" placeholder="Nachname, Vorname"></div>
     <button class="btn" id="eOk">${id?'Speichern':'Anlegen'}</button>
-    ${id&&(isParent||a.von===me)?'<button class="btn red" id="eDel">Arbeit löschen</button>':''}`;
+    ${id&&(isParent||a.von===me)?'<button class="btn red" id="eDel">Eintrag löschen</button>':''}`;
   dlg.showModal();
   $('#x').onclick=()=>{dlg.close();if(id)openArbeit(id)};
+  $('#eA').onchange=()=>{const fr=$('#eA').value==='__frei';$('#eAfrei').hidden=!fr;if(fr)$('#eAfrei').focus()};
   const neuL=()=>{$('#eLneu').hidden=$('#eL').value!=='__neu'};
   const curF=()=>$('#eF').value==='__neu'?$('#eFneu').value.trim():$('#eF').value;
   $('#eL').onchange=()=>{lehrerBerührt=true;neuL()};
   $('#eF').onchange=()=>{$('#eFneu').hidden=$('#eF').value!=='__neu';const f=curF(),cur=$('#eL').value;$('#eL').innerHTML=lehrerOptionen(f,lehrerBerührt?cur:letzteLehrkraft(a.kind,f,id));neuL()};
   $('#eOk').onclick=async()=>{
     const f=curF(); if(!f){setStatus('⚠︎ Bitte Fach eintragen');return}
+    const art=$('#eA').value==='__frei'?$('#eAfrei').value.trim():$('#eA').value; if(!art){setStatus('⚠︎ Bitte die Art eintragen');return}
+    const note=$('#eN').value.trim();
     let lv=$('#eL').value, anrede=null;
     if(lv==='__neu'){lv=$('#eLn').value.trim();anrede=$('#eLa').value}
-    const v={fach:f,datum:$('#eD').value,thema:$('#eT').value.trim(),items:$('#eI').value.split('\n').map(s=>s.trim()).filter(Boolean),lehrer:lv};
+    const v={art,fach:f,datum:$('#eD').value,thema:$('#eT').value.trim(),items:$('#eI').value.split('\n').map(s=>s.trim()).filter(Boolean),lehrer:lv};
+    /* Note von Hand: gilt als bestätigt; geleert = wieder geplant */
+    if(note!==(a.note||'')){v.note=note;v.noteBestaetigt=!!note;if(!['archivieren','archiviert'].includes(a.status))v.status=note?'geschrieben':'geplant'}
     dlg.close();
     if(!faecherOf(a.kind).some(x=>x.name===f)) change('+ Fach '+f+' ('+a.kind+')',d=>{d.kinder[a.kind].faecher??=[];if(!d.kinder[a.kind].faecher.some(x=>x.name===f))d.kinder[a.kind].faecher.push({name:f,lehrer:''})});
     if(v.lehrer) ensureLehrer(v.lehrer,v.fach,a.kind,anrede);
     if(id){await change('✎ '+v.fach+' '+v.datum,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x)Object.assign(x,v,{ts:Date.now()})});openArbeit(id)}
-    else{const n={id:uid(),kind:a.kind,...v,status:'geplant',quelle:'manuell',todos:[],dateien:[],einheiten:[],klasse:klasseIm(a.kind,schuljahr(v.datum))||undefined,von:me,am:today(),ts:Date.now()};
+    else{const n={id:uid(),kind:a.kind,status:'geplant',...v,quelle:'manuell',todos:[],dateien:[],einheiten:[],klasse:klasseIm(a.kind,schuljahr(v.datum))||undefined,von:me,am:today(),ts:Date.now()};
       await change('+ Arbeit '+a.kind+' '+v.fach+' '+v.datum,d=>{if(!d.arbeiten.some(z=>z.id===n.id))d.arbeiten.push({...n})});openArbeit(n.id)}
   };
   $('#eDel')&&($('#eDel').onclick=async()=>{
@@ -811,15 +836,15 @@ function openArbeit(id){
       ${f.typ==='loesung'&&isParent?`<button class="ib lock ${f.frei?'on':''}" data-frei="${f.id}" title="${f.frei?'Für '+esc(a.kind)+' freigeschaltet – tippen zum Sperren':'Gesperrt – tippen zum Freischalten'}">${f.frei?ICO.unlock:ICO.lock}</button>`:''}</div><div class="player" id="pl-${f.id}"></div>`};
     const block=(label,list)=>list.length?`<div class="tb"><div class="tbh">${label}</div>${list.map(row).join('')}</div>`:'';
     const upBtn=typ=>`<div class="ups"><button class="up" data-up="${typ}" data-q="cam">${ICO.cam}<span>Foto</span></button><button class="up" data-up="${typ}" data-q="file">${ICO.file}<span>Datei</span></button></div>`;
-    let h=`<div class="dhead"><h3>${esc(a.fach)}: ${esc(a.thema||'Klassenarbeit')}</h3><button id="ed" title="Bearbeiten">✎</button><button id="x">✕</button></div>
-      <div class="meta" style="font-size:14px;margin:4px 0 10px"><span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(lehrerAnzeige(a.lehrer))}</span>`:''}<span class="chip ${c}">${esc(z)}</span>${a.quelle==='iserv'?'<span>aus IServ</span>':''}</div>
+    let h=`<div class="dhead"><h3>${esc(a.fach)}: ${esc(a.thema||artOf(a))}</h3><button id="ed" title="Bearbeiten">✎</button><button id="x">✕</button></div>
+      <div class="meta" style="font-size:14px;margin:4px 0 10px">${a.thema&&artOf(a)!=='Klausur'?`<span>${esc(artOf(a))}</span>`:''}<span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(lehrerAnzeige(a.lehrer))}</span>`:''}<span class="chip ${c}">${esc(z)}</span>${a.quelle==='iserv'?'<span>aus IServ</span>':''}</div>
       <div class="prog" id="prog"></div>`;
-    if(!a.lehrer) h+=`<div class="box lkfehlt"><b>Wer stellt die Arbeit?</b><select id="lkSel">${lehrerOptionen(a.fach,'')}</select>
+    if(!a.lehrer) h+=`<div class="box lkfehlt"><b>${artOf(a)==='Klausur'?'Wer stellt die Arbeit?':'Welche Lehrkraft?'}</b><select id="lkSel">${lehrerOptionen(a.fach,'')}</select>
       <div class="hint">Gilt auch für die weiteren ${esc(a.fach)}-Arbeiten ohne Lehrkraft.</div></div>`;
     if(a.status==='archiviert'){
       h+=`<div class="box">📁 Archiviert auf dem Lenovo${a.ordner?':<br><code>'+esc(a.ordner)+'</code>':''}</div>`;
       if(a.note||a.punkte||a.notiz) h+=`<div class="box">${a.note?'Note '+esc(a.note):''}${a.punkte?' · '+esc(a.punkte):''}${a.notiz?'<br>'+esc(a.notiz):''}</div>`;
-    }else{
+    }else if(istTermin(a)||files.length){
       const auf=(D.auftraege||[]).filter(x=>x.arbeit===id&&x.status!=='erledigt');
       /* Ergebnis der geschriebenen Klausur (von Claude aus der Stoffsammlung erkannt) */
       if(a.auswertung?.feedback) h+=`<div class="box fb">${esc(a.auswertung.feedback)}</div>`;
@@ -1164,7 +1189,7 @@ async function renderSettings(errText){
     }
     if(isParent) h+=`<div class="setup"><h3>Kinder</h3><p class="hint" style="margin-top:0">Was besonders geübt werden soll – Claude berücksichtigt das in jeder neuen Übung. Die Klasse steigt eine Woche nach Beginn der Hamburger Sommerferien automatisch um eins.</p>
       ${KINDER.map(k=>`<label class="kl"><span>${k}${klasseJetzt(k)?' · '+klasseJetzt(k)+'. Klasse':''}</span><span class="hint">Schuljahr ${schuljahr()}/${String(schuljahr()+1).slice(2)}</span></label><textarea data-foe="${k}" style="min-height:56px" placeholder="z. B. freies Formulieren, Rechtschreibung">${esc(D.kinder[k]?.foerdern||'')}</textarea>`).join('')}</div>`;
-    h+=`<div class="setup"><h3>Termine aus IServ</h3><p class="hint" style="margin:0 0 6px">Jeden Morgen werden die Klausuren aus dem IServ-Klausurplan übernommen (neue Termine und Verschiebungen). Weitere Arbeiten mit „+ Neue Arbeit“ unter Fächer eintragen.</p>
+    h+=`<div class="setup"><h3>Termine aus IServ</h3><p class="hint" style="margin:0 0 6px">Jeden Morgen werden die Klausuren aus dem IServ-Klausurplan übernommen (neue Termine und Verschiebungen). Weitere Arbeiten über das Plus unter Fächer eintragen.</p>
       ${KINDER.map(k=>`<div class="kl"><span>${k}</span><span>${D.kinder[k]?.iserv?'<span style="color:var(--ok)">✓ verbunden</span>':'<span class="hint">noch nicht verbunden</span>'}</span></div>`).join('')}</div>
       <div class="setup"><h3>Dieses Gerät</h3><p style="margin:0 0 6px">Angemeldet als <b>${esc(me)}</b>${isAdmin?' (Administrator)':isParent?' (Eltern)':''}</p>
       <button class="btn sec" id="sLink">🔗 Auf einem anderen Gerät anmelden</button><div id="sLinkOut"></div>
