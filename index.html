@@ -158,10 +158,9 @@ small.lb.neu{background:var(--acc);color:#fff;border-radius:6px;padding:1px 6px;
  #vbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:20;display:flex;align-items:center;gap:8px;background:var(--hdr);color:#fff;border-radius:999px;padding:6px 8px 6px 14px;box-shadow:0 4px 16px rgba(0,0,0,.25);font-size:14px;white-space:nowrap}
 #vbar[hidden]{display:none}#vbar svg{width:18px;height:18px}#vbar button{border:0;border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.18);color:#fff;font-weight:600;font-size:13.5px}#vbar button:last-child{background:#fff;color:var(--hdr)}
 .pnav{display:flex;align-items:center;gap:4px}
-.pnav button{border:0;background:none;color:var(--dg);width:32px;height:28px;border-radius:8px;font-size:22px;line-height:1;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 0 3px}
+.pnav button{border:0;background:none;color:var(--dg);width:32px;height:28px;border-radius:8px;font-size:22px;line-height:1;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0}
 .pnav button:disabled{opacity:.3}
 h2 button.plus{width:32px;height:28px;padding:0;display:flex;align-items:center;justify-content:center;color:var(--dg);margin-left:auto;cursor:pointer}
-.pnav button.heute{padding:0}.pnav button.heute::after{content:'';width:11px;height:11px;border-radius:50%;border:2.5px solid var(--dg)}
 #plan h2{align-items:center;margin-top:-4px;margin-bottom:4px}
 main>h2:first-child{margin-top:6px}main>#plan:first-child h2{margin-top:-2px}
 .std{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid var(--line)}.std:last-child{border-bottom:0}
@@ -228,6 +227,9 @@ const TYPEN=[
   ['arbeit','Geschriebene Klassenarbeit','📝'],
   ['checkliste','Checkliste der Lehrkraft','✅']];
 const FARBEN={Deutsch:'#dc2626',Englisch:'#2563eb',Mathematik:'#16a34a',Französisch:'#9333ea',Latein:'#a16207',Spanisch:'#ea580c',Biologie:'#65a30d',Physik:'#0891b2',Chemie:'#db2777',Geschichte:'#92400e',Geographie:'#0d9488',PGW:'#4f46e5',Religion:'#7c3aed',Philosophie:'#7c3aed',Informatik:'#475569'};
+/* Heute-Kreis und Pfeile im Stundenplan (SVG: unabhängig von Schrift und Rundung exakt mittig) */
+const HEUTEKREIS='<svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="7" cy="7" r="6.1"/></svg>';
+const PFEIL=d=>`<svg viewBox="0 0 8 14" width="8" height="14" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="${d}"/></svg>`;
 /* Kreis mit Plus – passend zum Heute-Kreis im Stundenplan, etwas leichter gezeichnet */
 const PLUSKREIS='<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.9" stroke-width="2"/><path d="M8 5.3v5.4M5.3 8h5.4" stroke-width="1.3"/></svg>';
 const SV=(d,w=20)=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -347,7 +349,7 @@ function planHtml(k){
   L.forEach(x=>{const m=/statt\s*(\d+)\s*\./i.exec(x.text||'');if(!m)return;const v=raster[+m[1]-1];
     const y=L.find(y=>y!==x&&y.von===v&&y.status!=='entfall');if(y){aus.add(y);ers.set(x,y)}});
   const nm=x=>(x.lang||x.fach).replace(/(\D)\d+$/,"$1");
-  return `<div id="plan" data-tag="${tag}"><h2><span class="sp">${titel}</span><span class="pnav"><button data-pn="1" ${i>0?'':'disabled'} aria-label="Vorheriger Tag">‹</button><button data-pn="0" class="heute ${tag===auto?'on':''}" aria-label="Heute"></button><button data-pn="-1" ${i<tl.length-1?'':'disabled'} aria-label="Nächster Tag">›</button></span></h2><div class="sec">${L.map(x=>`<div class="std ${aus.has(x)?'entfall':x.status} ${tag===today()&&x.bis<=hm?'vorbei':''}"><span class="zt">${x.von}</span><span class="sf">${ers.has(x)?`<s class="alt">${esc(nm(x))}</s><b>${esc(nm(ers.get(x)))}</b>`:`${x.statt&&x.statt!==x.lang?`<s class="alt">${esc(x.statt.replace(/(\D)\d+$/,"$1"))}</s>`:''}<b>${esc(nm(x))}</b>`}${aus.has(x)?`<small class="lb">Entfall</small>`:x.status?`<small class="lb">${lab[x.status]||''}</small>`:''}${ers.has(x)?`<small class="tx">aus der ${raster.indexOf(ers.get(x).von)+1}. Stunde</small>`:x.text&&x.text!==x.lang?`<small class="tx">${esc(x.text)}</small>`:''}</span><span class="rm">${esc(x.raum)}${x.vorher?`<small>statt ${esc(x.vorher)}</small>`:''}</span></div>`).join('')}</div></div>`;
+  return `<div id="plan" data-tag="${tag}"><h2><span class="sp">${titel}</span><span class="pnav"><button data-pn="1" ${i>0?'':'disabled'} aria-label="Vorheriger Tag">${PFEIL('M6.2 2.6L2.2 7l4 4.4')}</button><button data-pn="0" class="heute ${tag===auto?'on':''}" aria-label="Heute">${HEUTEKREIS}</button><button data-pn="-1" ${i<tl.length-1?'':'disabled'} aria-label="Nächster Tag">${PFEIL('M1.8 2.6L5.8 7l-4 4.4')}</button></span></h2><div class="sec">${L.map(x=>`<div class="std ${aus.has(x)?'entfall':x.status} ${tag===today()&&x.bis<=hm?'vorbei':''}"><span class="zt">${x.von}</span><span class="sf">${ers.has(x)?`<s class="alt">${esc(nm(x))}</s><b>${esc(nm(ers.get(x)))}</b>`:`${x.statt&&x.statt!==x.lang?`<s class="alt">${esc(x.statt.replace(/(\D)\d+$/,"$1"))}</s>`:''}<b>${esc(nm(x))}</b>`}${aus.has(x)?`<small class="lb">Entfall</small>`:x.status?`<small class="lb">${lab[x.status]||''}</small>`:''}${ers.has(x)?`<small class="tx">aus der ${raster.indexOf(ers.get(x).von)+1}. Stunde</small>`:x.text&&x.text!==x.lang?`<small class="tx">${esc(x.text)}</small>`:''}</span><span class="rm">${esc(x.raum)}${x.vorher?`<small>statt ${esc(x.vorher)}</small>`:''}</span></div>`).join('')}</div></div>`;
 }
 let planTag=null;
 function autoTag(k){const tage=SP?.kinder?.[k]||{},n=new Date(),hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
