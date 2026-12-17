@@ -96,6 +96,11 @@ textarea{min-height:70px;resize:vertical}
 dialog{border:0;border-radius:14px;padding:16px;width:min(95vw,520px);max-height:92dvh;background:var(--card);color:var(--fg)}
 dialog::backdrop{background:rgba(0,0,0,.5)}
 #gruss{width:min(92vw,400px);padding:20px;text-align:center}#gruss h3{margin:0 0 2px;font-size:21px}#gruss .tag{color:var(--mute);font-size:14px;margin-bottom:14px}#gruss svg{display:block;width:100%;height:auto}#gruss .txt{font-size:18px;line-height:1.4;font-weight:600;padding:14px 4px;text-wrap:balance}#gruss .pointe{font-size:18px;line-height:1.4;font-weight:600;color:var(--dg);padding:0 4px 10px;text-wrap:balance}#gruss .btn{width:100%;margin-top:10px}#gruss .daumen{display:flex;justify-content:center;gap:14px;margin-top:10px}#gruss .daumen[hidden]{display:none}#gruss .daumen button{border:0;background:none;color:var(--mute);border-radius:50%;width:46px;height:46px;display:grid;place-items:center;cursor:pointer}#gruss .daumen button.on{background:var(--acc);color:#fff}#gruss .daumen .runter svg{transform:rotate(180deg)}
+.vlern{margin:0 0 10px;padding:12px}.vri{display:flex;background:var(--btn2);border-radius:10px;padding:3px;margin-bottom:10px}.vri button{flex:1;min-width:0;border:0;background:none;color:var(--fg);border-radius:8px;padding:8px 4px;font-size:13.5px;font-weight:600;cursor:pointer}.vri .on{background:var(--acc);color:#fff}
+.vkasten{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.vkasten div{text-align:center;border:1px solid var(--line);border-radius:8px;padding:6px 0;background:var(--card);color:var(--mute)}.vkasten b{display:block;font-size:17px}.vkasten span{font-size:11.5px}.vkasten .voll{border-color:var(--acc)}.vkasten .voll b{color:var(--dg)}
+.vprf{margin-bottom:10px}.vprf h4{margin:4px 0 4px;font-size:16px}.vz{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:9px 2px;border-top:1px solid var(--line);font-size:15px;cursor:pointer;overflow-wrap:anywhere}.vz span:first-child{font-weight:600}.vz i{display:inline-block;font-style:normal;font-weight:700;font-size:12px;line-height:18px;width:18px;text-align:center;border-radius:50%;background:var(--soonc);color:#fff;margin-right:6px}.vz.weg{color:var(--mute);text-decoration:line-through}
+.vedit{border:2px solid var(--acc);border-radius:10px;padding:10px;margin:6px 0;display:grid;gap:6px}.vneu{display:grid;grid-template-columns:1fr 1fr 44px;gap:6px;padding-top:10px;border-top:1px solid var(--line)}.vneu button{border:0;border-radius:8px;background:var(--acc);color:#fff;font-size:20px}
+#lern{width:min(95vw,460px)}.valt{font-size:12.5px;font-weight:600;color:#fff;background:var(--soonc);border-radius:6px;padding:2px 8px;margin-bottom:4px}.vbal{height:6px;border-radius:3px;background:var(--btn2);margin:12px 0;overflow:hidden}.vbal i{display:block;height:100%;background:var(--acc);transition:width .2s}.vkarte{min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:18px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);cursor:pointer;overflow-wrap:anywhere}.vkarte hr{width:60%;border:0;border-top:1px solid var(--line);margin:6px 0}.vkarte .hint{margin-top:10px}.vw{font-size:24px;font-weight:700;line-height:1.25}.vl{color:var(--mute);font-size:15px}.vb{font-size:15.5px;line-height:1.4}.vton{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;border:0;background:none;color:var(--dg);font-size:15px;font-weight:600;padding:10px;cursor:pointer}.vbtn .btn{margin-top:4px;height:50px;padding:0 12px}.chead b svg{vertical-align:-4px;margin-right:4px}.vende{text-align:center;font-size:17px;line-height:1.5;padding:22px 6px 10px}.vende b{font-size:24px}
 .dhead{display:flex;align-items:center;gap:8px}.dhead h3{flex:1;margin:0;font-size:18px}
 .dhead button{border:0;background:var(--btn2);border-radius:8px;padding:6px 10px;font-size:15px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px}
@@ -201,6 +206,7 @@ main>h2:first-child{margin-top:6px}main>#plan:first-child h2{margin-top:-2px}
 <div class="zbar"></div>
 <div id="vbar" hidden></div>
 <dialog id="dlg"></dialog>
+<dialog id="lern" aria-label="Vokabeln lernen"></dialog>
 <dialog id="gruss" aria-labelledby="gT"></dialog>
 <dialog id="imgView"><button onclick="this.parentNode.close()">✕</button><img alt=""></dialog>
 <input type="file" id="fPhoto" accept="image/*" multiple hidden>
@@ -486,7 +492,7 @@ async function gruss(){
 async function start(){await identify();await load();localStorage.setItem(LS,JSON.stringify(cfg))}
 async function refresh(){
   if(worker||!cfg||!D||Date.now()-lastSave<5000) return;
-  try{await load();if(!$('#dlg').open&&!document.activeElement?.matches?.('input,textarea')){render();gruss()}}catch(e){setStatus('⚠︎ '+e.message)}
+  try{await load();if(!$('#dlg').open&&!document.activeElement?.matches?.('input,textarea')){render();gruss()}else if(dlgOpen&&!document.activeElement?.matches?.('input,textarea,select'))dlgOpen()}catch(e){setStatus('⚠︎ '+e.message)}
 }
 
 /* ---------- Daten-Helfer ----------
@@ -500,8 +506,8 @@ const faecherOf=k=>D.kinder[k]?.faecher||[];
 const untisFaecher=k=>SP?.faecher?.[k]||[];
 const lehrerFor=(k,f)=>faecherOf(k).find(x=>x.name===f)?.lehrer||'';
 /* Art des Eintrags: a.art (fehlt = Klausur); Freitext wird direkt als Art gespeichert. Quartalsnoten sind keine Termine. */
-const ARTEN=['Klausur','Projekt','Test','Präsentation','Quartalsnote'];
-const artOf=a=>a.art||'Klausur', istTermin=a=>artOf(a)!=='Quartalsnote';
+const ARTEN=['Klausur','Vokabeltest','Projekt','Test','Präsentation','Quartalsnote'];
+const artOf=a=>a.art||'Klausur', istTermin=a=>artOf(a)!=='Quartalsnote', istVok=a=>artOf(a)==='Vokabeltest';
 function zustand(a){
   if(a.status==='archiviert') return ['Archiviert',''];
   if(a.status==='archivieren') return ['Wird archiviert','b'];
@@ -811,16 +817,17 @@ function editArbeit(id,kind,fach){
     <div class="grid2"><div><label>Fach</label><select id="eF">${fs.map(f=>`<option ${f===a.fach?'selected':''}>${esc(f)}</option>`).join('')}<option value="__neu">+ Anderes Fach …</option></select>
       <input id="eFneu" placeholder="Fach" style="margin-top:6px" hidden></div>
     <div><label>Datum</label><input id="eD" type="date" value="${esc(a.datum||'')}"></div></div>
-    <label>Thema</label><input id="eT" value="${esc(a.thema||'')}" placeholder="z. B. Unit 2 – Welcome to Wales">
+    <label id="eTl">Thema</label><input id="eT" value="${esc(a.thema||'')}" placeholder="z. B. Unit 2 – Welcome to Wales">
     ${a.analyse?.items?.length?`<label>Inhalte laut Stoffsammlung <span class="hint">(von Claude, ${fmtDate(a.analyse.am)})</span></label><div class="hint">${a.analyse.items.map(esc).join(' · ')}</div>`:''}
-    <label>Eigene Ergänzungen zu den Inhalten (je Zeile ein Punkt – bleiben immer erhalten)</label><textarea id="eI" placeholder="z. B.&#10;Conditional sentences type 1&#10;Conditional sentences type 2&#10;Textarbeit: City vs. country">${esc((a.items||[]).join('\n'))}</textarea>
-    <label>Lehrkraft</label><select id="eL">${lehrerOptionen(a.fach,startL)}</select>
-    <div id="eLneu" class="grid2" style="margin-top:6px" hidden><select id="eLa"><option>Frau</option><option>Herr</option></select><input id="eLn" placeholder="Nachname, Vorname"></div>
+    <div id="eIw"><label>Eigene Ergänzungen zu den Inhalten (je Zeile ein Punkt – bleiben immer erhalten)</label><textarea id="eI" placeholder="z. B.&#10;Conditional sentences type 1&#10;Conditional sentences type 2&#10;Textarbeit: City vs. country">${esc((a.items||[]).join('\n'))}</textarea></div>
+    <div id="eLw"><label>Lehrkraft</label><select id="eL">${lehrerOptionen(a.fach,startL)}</select>
+    <div id="eLneu" class="grid2" style="margin-top:6px" hidden><select id="eLa"><option>Frau</option><option>Herr</option></select><input id="eLn" placeholder="Nachname, Vorname"></div></div>
     <button class="btn" id="eOk">${id?'Speichern':'Anlegen'}</button>
     ${id&&(isParent||a.von===me)?'<button class="btn red" id="eDel">Eintrag löschen</button>':''}`;
   dlg.showModal();
   $('#x').onclick=()=>{dlg.close();if(id)openArbeit(id)};
-  $('#eA').onchange=()=>{const fr=$('#eA').value==='__frei';$('#eAfrei').hidden=!fr;if(fr)$('#eAfrei').focus()};
+  const artZeigen=()=>{const v=$('#eA').value==='Vokabeltest';$('#eTl').textContent=v?'Umfang':'Thema';$('#eT').placeholder=v?'z. B. Unit 2, S. 180–181 bis „journey“':'z. B. Unit 2 – Welcome to Wales';$('#eIw').hidden=v;$('#eLw').hidden=v/* Vokabeltest: Lehrkraft des Fachs still übernehmen */};
+  $('#eA').onchange=()=>{const fr=$('#eA').value==='__frei';$('#eAfrei').hidden=!fr;if(fr)$('#eAfrei').focus();artZeigen()}; artZeigen();
   const neuL=()=>{$('#eLneu').hidden=$('#eL').value!=='__neu'};
   const curF=()=>$('#eF').value==='__neu'?$('#eFneu').value.trim():$('#eF').value;
   $('#eL').onchange=()=>{lehrerBerührt=true;neuL()};
@@ -832,6 +839,8 @@ function editArbeit(id,kind,fach){
     let lv=$('#eL').value, anrede=null;
     if(lv==='__neu'){lv=$('#eLn').value.trim();anrede=$('#eLa').value}
     const v={art,fach:f,datum:$('#eD').value,thema:$('#eT').value.trim(),items:$('#eI').value.split('\n').map(s=>s.trim()).filter(Boolean),lehrer:lv};
+    /* Vokabeltest: Fotos eine Woche nach dem Test archivieren (Sonntagsaufgabe richtet sich nach klausurAm) */
+    if(art==='Vokabeltest')v.klausurAm=v.datum||undefined; else if(id&&istVok(a))v.klausurAm=undefined;
     /* Note von Hand: gilt als bestätigt; geleert = wieder geplant */
     if(note!==(a.note||'')){v.note=note;v.noteBestaetigt=!!note;if(!['archivieren','archiviert'].includes(a.status))v.status=note?'geschrieben':'geplant'}
     dlg.close();
@@ -855,6 +864,116 @@ function ensureLehrer(name,fach,kind,anrede){
     if(anrede) x.anrede=anrede; else if(!x.anrede&&k?.anrede) x.anrede=k.anrede;
     if(k?.kuerzel&&!x.kuerzel) x.kuerzel=k.kuerzel;
   });
+}
+
+/* ---------- Vokabeltest ----------
+   a.vokabeln = {liste:[{id, w Fremdwort, u Übersetzung, l Lautschrift, b Beispielsatz, h Hinweis von Claude, p bitte prüfen, x kommt nicht dran}],
+                 gelesen:[Datei-Ids], geprueft, am}; Fotos = dateien[] mit typ 'vokabeln'; Auftrag art 'vokabeln' liest sie aus.
+   a.lern = {f|d:{<id>:[Fach 1–5, Tag, Fehler]}} – Karteikasten je Richtung (f: Fremdsprache → Deutsch, d: Deutsch → Fremdsprache).
+   Fehler: +1 bei „Nochmal“, −1 bei „Gewusst“; ab 1 gilt die Vokabel als schwierig.
+   Crashkurs: alle Vokabeln dieses Tests ohne Rücksicht auf Fach und Fälligkeit, dazu 10 % schwierige aus den übrigen Vokabeltests des Fachs. */
+const VOK_TAGE=[0,0,1,2,4,7], VOK_STIMME={Englisch:'en-GB',Französisch:'fr-FR',Spanisch:'es-ES',Italienisch:'it-IT'};
+const vokAktiv=a=>(a.vokabeln?.liste||[]).filter(v=>!v.x&&v.w&&v.u);
+const vokFach=(a,r,v)=>a.lern?.[r]?.[v.id]?.[0]||1;
+const vokFaellig=(a,r)=>vokAktiv(a).filter(v=>{const s=a.lern?.[r]?.[v.id];return !s||plusTage(s[1],VOK_TAGE[s[0]]||0)<=today()});
+const vokFehler=(a,r,v)=>a.lern?.[r]?.[v.id]?.[2]||0;
+const vokSchwer=(a,r)=>{const hier=new Set(vokAktiv(a).map(v=>v.w.toLowerCase()));
+  return D.arbeiten.filter(x=>x.id!==a.id&&x.kind===a.kind&&x.fach===a.fach&&istVok(x)&&x.vokabeln?.geprueft)
+    .flatMap(x=>vokAktiv(x).filter(v=>vokFehler(x,r,v)>0&&!hier.has(v.w.toLowerCase())).map(v=>({a:x,v}))).sort((x,y)=>vokFehler(y.a,r,y.v)-vokFehler(x.a,r,x.v))};
+const crash={};   /* Stand des Crashkurses bis zum Neuladen: <Test>|<Richtung>|<Tag> → {<Vokabel>: beim ersten Mal gewusst} */
+let vokR=localStorage.getItem('ka.vokR')==='f'?'f':'d', vokEdit=null;
+const vokName=(a,r)=>r==='f'?a.fach+' → Deutsch':'Deutsch → '+a.fach;
+function vokHtml(a,upBtn,row){
+  const li=a.vokabeln?.liste||[], akt=vokAktiv(a), fotos=(a.dateien||[]).filter(f=>f.typ==='vokabeln'), neu=fotos.filter(f=>!(a.vokabeln?.gelesen||[]).includes(f.id));
+  const auf=(D.auftraege||[]).filter(x=>x.arbeit===a.id&&x.art==='vokabeln').at(-1), lauf=auf&&!['erledigt','fehler'].includes(auf.status), pr=li.filter(v=>v.p&&!v.x).length;
+  let h='';
+  if(lauf) h+=`<div class="box" style="margin:0 0 8px">⏳ Claude liest die Vokabeln aus den Fotos. Das dauert ein paar Minuten.</div>`;
+  else if(auf?.status==='fehler'&&neu.length) h+=`<div class="box" style="margin:0 0 8px">⚠︎ ${esc(auf.hinweis||'Die Fotos konnten nicht gelesen werden.')}</div>`;
+  if(a.vokabeln?.geprueft&&akt.length){
+    const fl=vokFaellig(a,vokR).length, z=[1,2,3,4,5].map(n=>akt.filter(v=>vokFach(a,vokR,v)===n).length);
+    h+=`<div class="box vlern"><div class="vri">${['d','f'].map(r=>`<button data-vr="${r}" class="${r===vokR?'on':''}" aria-pressed="${r===vokR}">${esc(vokName(a,r))}</button>`).join('')}</div>
+      <div class="vkasten" aria-label="Karteikasten">${z.map((n,i)=>`<div class="${n?'voll':''}"><b>${n}</b><span>Fach ${i+1}</span></div>`).join('')}</div>
+      <button class="btn" id="vLern">${fl?`${fl} ${fl===1?'Karte':'Karten'} lernen`:'Für heute geschafft – trotzdem üben'}</button>
+      <button class="btn sec" id="vCrash">⚡ Crashkurs vor dem Test</button><div class="hint" style="margin-top:6px">Crashkurs: nur die Vokabeln dieses Tests, dazu 10 % schwierige aus früheren.</div></div>`;
+  }
+  const zeile=v=>v.id===vokEdit?`<div class="vedit"><input id="vW" value="${esc(v.w)}" placeholder="${esc(a.fach)}"><input id="vU" value="${esc(v.u)}" placeholder="Deutsch"><input id="vB" value="${esc(v.b||'')}" placeholder="Beispielsatz (freiwillig)">${v.h?`<div class="hint">${esc(v.h)}</div>`:''}<div class="row"><button class="btn sm" id="vOk">Übernehmen</button><button class="btn sec sm" id="vWeg">${v.x?'Kommt doch dran':'Kommt nicht dran'}</button></div></div>`
+    :`<div class="vz ${v.x?'weg':''}" data-v="${v.id}"><span>${v.p&&!v.x?'<i title="Bitte prüfen">!</i>':''}${esc(v.w)}</span><span>${esc(v.u)}</span></div>`;
+  const sort=[...li.filter(v=>v.p&&!v.x),...li.filter(v=>!v.p&&!v.x),...li.filter(v=>v.x)];
+  const liste=(li.length?`<div class="hint" style="margin-bottom:6px">${pr?`<b>${pr} bitte prüfen</b> (mit ! markiert). `:''}Tippe auf eine Zeile, um sie zu ändern oder zu streichen.</div>`:'')
+    +sort.map(zeile).join('')+`<div class="vneu"><input id="vnW" placeholder="${esc(a.fach)}" autocapitalize="off" autocomplete="off"><input id="vnU" placeholder="Deutsch" autocomplete="off"><button id="vnAdd" aria-label="Vokabel ergänzen">+</button></div>`;
+  if(li.length&&!a.vokabeln.geprueft) h+=`<div class="vprf"><h4>Wortliste prüfen (${akt.length})</h4>${liste}<button class="btn" id="vFertig">Liste stimmt – Karten lernen</button></div>`;
+  h+=(li.length&&a.vokabeln.geprueft?card('vliste',`${ICO.file} Wortliste (${akt.length})`,liste):'');
+  const fo=(li.length?'':'<div class="hint" style="margin-bottom:8px">Fotografiere die Seiten mit den Vokabeln: Vokabelteil im Buch, Vokabelheft oder Karten (Vorder- und Rückseite). Jede Seite gerade, hell und ganz im Bild.</div>')
+    +upBtn('vokabeln')+`<div class="tb">${fotos.map(row).join('')}</div>`
+    +(neu.length&&!lauf?`<button class="btn" id="vLesen">✨ ${li.length?'Vokabeln ergänzen':'Wortliste erstellen'} (${neu.length} ${neu.length===1?'Foto':'Fotos'})</button>`:'');
+  h+=li.length?card('vfotos',`${ICO.cam} Fotos (${fotos.length})`,fo):`<div class="box" style="margin:0 0 8px">${fo}</div>`;
+  if(!li.length&&!lauf) h+=card('vhand',ICO.pen+' Vokabeln selbst eintippen',liste);
+  return h;
+}
+function wireVok(a,upd,draw){
+  const id=a.id, dlg=$('#dlg'), vk=x=>{x.vokabeln??={liste:[],gelesen:[]};x.vokabeln.liste??=[];return x.vokabeln};
+  dlg.querySelectorAll('[data-vr]').forEach(b=>b.onclick=()=>{vokR=b.dataset.vr;localStorage.setItem('ka.vokR',vokR);draw()});
+  dlg.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{vokEdit=b.dataset.v;draw()});
+  $('#vLern')&&($('#vLern').onclick=()=>vokLernen(id));
+  $('#vCrash')&&($('#vCrash').onclick=()=>vokLernen(id,true));
+  const ed=(msg,fn)=>{const vid=vokEdit;vokEdit=null;upd(msg,x=>{const v=vk(x).liste.find(y=>y.id===vid);if(v)fn(v)})};
+  $('#vOk')&&($('#vOk').onclick=()=>{const w=$('#vW').value.trim(),u=$('#vU').value.trim(),b=$('#vB').value.trim();if(!w||!u){setStatus('⚠︎ Bitte beide Seiten ausfüllen');return}ed('Vokabel geprüft',v=>{v.w=w;v.u=u;v.b=b;delete v.p;delete v.h;v.eigen=true})});
+  $('#vWeg')&&($('#vWeg').onclick=()=>ed('Vokabel kommt nicht dran',v=>{if(v.x)delete v.x;else v.x=true}));
+  const add=()=>{const w=$('#vnW').value.trim(),u=$('#vnU').value.trim();if(!w||!u){(w?$('#vnU'):$('#vnW')).focus();return}const n={id:uid(),w,u,eigen:true};upd('+ Vokabel',x=>{const l=vk(x).liste;if(!l.some(y=>y.id===n.id))l.push(n)});$('#vnW')?.focus()};
+  $('#vnAdd')&&($('#vnAdd').onclick=add); $('#vnU')&&($('#vnU').onkeydown=e=>{if(e.key==='Enter')add()});
+  $('#vFertig')&&($('#vFertig').onclick=()=>{const n=(a.vokabeln.liste||[]).filter(v=>v.p&&!v.x).length;if(n&&!confirm(n+(n===1?' Vokabel ist':' Vokabeln sind')+' noch mit ! markiert. Trotzdem übernehmen?'))return;vokEdit=null;upd('Wortliste geprüft',x=>{vk(x).geprueft=true;x.vokabeln.liste.forEach(v=>delete v.p)})});
+  $('#vLesen')&&($('#vLesen').onclick=()=>{const f=(a.dateien||[]).filter(f=>f.typ==='vokabeln'&&!(a.vokabeln?.gelesen||[]).includes(f.id)).map(f=>f.id);
+    const auf={id:uid(),art:'vokabeln',arbeit:id,kind:a.kind,fach:a.fach,umfang:a.thema||'',fotos:f,von:me,am:today(),status:'offen'};
+    change('Auftrag an Claude: Vokabeln auslesen ('+a.fach+')',d=>{d.auftraege??=[];if(!d.auftraege.some(x=>x.id===auf.id))d.auftraege.push(auf)});setStatus('Claude liest die Vokabeln …')});
+}
+/* Eine Runde: höchstens 20 Karten; nicht Gewusstes kommt in der Runde wieder und zurück in Fach 1.
+   „Gewusst“ rückt nur vor, wenn die Karte fällig war. Gespeichert wird nach jeder Runde bzw. beim Schließen und nur, wenn das Kind selbst lernt. */
+function vokLernen(id,kurs){
+  const a0=A(id), r=vokR, dlg=$('#lern'), kk=id+'|'+r+'|'+today();
+  const misch=l=>{for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]]}return l};
+  let q,n,erst,um,fertig;
+  const runde=()=>{
+    const a=A(id)||a0, akt=vokAktiv(a); erst=new Map(); um=false; fertig=0;
+    if(kurs){
+      /* zuerst noch nicht Gezeigtes, dann nicht Gewusstes, dann der Rest; bei Gleichstand niedriges Fach zuerst */
+      const st=crash[kk]??={}, rang=v=>st[v.id]===undefined?0:st[v.id]?2:1, off=akt.filter(v=>!st[v.id]);
+      const neu=misch([...(off.length?off:akt)]).sort((x,y)=>rang(x)-rang(y)||vokFach(a,r,x)-vokFach(a,r,y)).slice(0,18).map(v=>({a,v}));
+      q=[...neu,...vokSchwer(a,r).slice(0,Math.max(1,Math.round(neu.length/9)))];
+    }else{
+      const f=vokFaellig(a,r); q=misch([...(f.length?f:akt)]).sort((x,y)=>vokFach(a,r,x)-vokFach(a,r,y)).slice(0,20).map(v=>({a,v}));
+    }
+    q.forEach(k=>k.dran=vokFaellig(k.a,r).some(v=>v.id===k.v.id)); misch(q); n=q.length;
+  };
+  const sichern=()=>{
+    const e=[...erst]; erst=new Map(); if(kurs)for(const [k,ok] of e)if(k.a.id===id)(crash[kk]??={})[k.v.id]=ok;
+    if(me!==a0.kind||!e.length) return; const t=today();
+    const neu=e.map(([k,ok])=>{const x=A(k.a.id)||k.a,f=vokFach(x,r,k.v),alt=x.lern?.[r]?.[k.v.id];return [k.a.id,k.v.id,[ok?(k.dran?Math.min(5,f+1):f):1,ok&&!k.dran&&alt?alt[1]:t,Math.max(0,vokFehler(x,r,k.v)+(ok?-1:1))]]});
+    change('Vokabeln gelernt ('+a0.fach+')',d=>{for(const [aid,vid,w] of neu){const x=d.arbeiten.find(z=>z.id===aid);if(!x)continue;x.lern??={};x.lern[r]??={};x.lern[r][vid]=w}});
+  };
+  const sag=w=>{const u=new SpeechSynthesisUtterance(w.replace(/\(.*?\)|\b(sth|sb)\.?/g,m=>m.startsWith('(')?'':m.startsWith('sth')?'something':'somebody'));u.lang=VOK_STIMME[a0.fach];u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)};
+  const kann=VOK_STIMME[a0.fach]&&'speechSynthesis' in window;
+  const fremd=v=>`<div class="vw">${esc(v.w)}</div>${v.l?`<div class="vl">${esc(v.l)}</div>`:''}${v.b?`<div class="vb">${esc(v.b)}</div>`:''}`, dt=v=>`<div class="vw">${esc(v.u)}</div>`;
+  const zeig=()=>{
+    if(!q.length){
+      const g=[...erst.values()].filter(Boolean).length; sichern();
+      const akt=vokAktiv(A(id)||a0), sitzt=kurs?akt.filter(v=>crash[kk]?.[v.id]).length:0, alle=kurs&&sitzt===akt.length;
+      dlg.innerHTML=`<div class="dhead"><h3>${alle?'Crashkurs geschafft!':'Runde geschafft!'}</h3><button id="lx" aria-label="Schließen">✕</button></div><div class="vende"><b>${g} von ${n}</b> gleich beim ersten Mal gewusst.${kurs?`<br>${alle?`Alle ${akt.length} Vokabeln für den Test sitzen.`:`Für den Test sitzen ${sitzt} von ${akt.length}.`}`:g<n?'<br>Die anderen kommen bald noch einmal dran.':''}${me===a0.kind?'':'<div class="hint" style="margin-top:8px">Nur ausprobiert: Der Lernstand des Kindes bleibt unverändert.</div>'}</div>${kurs&&!alle?'<button class="btn" id="lw">Nächste Runde</button><button class="btn sec" id="lz">Pause</button>':'<button class="btn" id="lz">Fertig</button>'}`;
+      $('#lx').onclick=$('#lz').onclick=()=>dlg.close(); $('#lw')&&($('#lw').onclick=()=>{runde();zeig()}); return;
+    }
+    const k=q[0], v=k.v, vorn=r==='f'?fremd(v):dt(v), hinten=r==='f'?dt(v):fremd(v), hoer=kann&&(r==='f'||um);
+    dlg.innerHTML=`<div class="dhead"><h3>${kurs?'⚡ ':''}${esc(vokName(a0,r))}</h3><button id="lx" aria-label="Schließen">✕</button></div>
+      <div class="vbal"><i style="width:${fertig/n*100}%"></i></div>
+      <div class="vkarte ${um?'um':''}" id="lk" role="button" tabindex="0" aria-live="polite">${k.a.id!==id?`<div class="valt">Wiederholung${k.a.thema?': '+esc(k.a.thema):''}</div>`:''}${vorn}${um?`<hr>${hinten}`:'<div class="hint">Tippen zum Umdrehen</div>'}</div>
+      ${kann?`<button class="vton" id="lt" ${hoer?'':'style="visibility:hidden"'}>${ICO.audio} Anhören</button>`:''}
+      <div class="row vbtn">${um?'<button class="btn sec" id="ln">Nochmal</button><button class="btn" id="lj">Gewusst</button>':'<button class="btn" id="lu">Umdrehen</button>'}</div>`;
+    const dreh=()=>{um=!um;zeig()};
+    $('#lx').onclick=()=>dlg.close(); $('#lk').onclick=dreh; $('#lk').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();dreh()}}; $('#lu')&&($('#lu').onclick=dreh); $('#lt')&&($('#lt').onclick=()=>sag(v.w));
+    const weiter=ok=>{if(!erst.has(k))erst.set(k,ok);q.shift();if(ok)fertig++;else q.splice(Math.min(4,q.length),0,k);um=false;zeig()};
+    $('#lj')&&($('#lj').onclick=()=>weiter(true)); $('#ln')&&($('#ln').onclick=()=>weiter(false));
+  };
+  runde(); if(!n) return;
+  dlg.onclose=()=>{dlg.onclose=null;window.speechSynthesis?.cancel();sichern()};
+  zeig(); dlg.showModal();
 }
 
 /* ---------- Arbeit ansehen: Karten, standardmäßig zugeklappt ---------- */
@@ -882,11 +1001,14 @@ function openArbeit(id){
     let h=`<div class="dhead"><h3>${esc(a.fach)}: ${esc(a.thema||artOf(a))}</h3><button id="ed" title="Bearbeiten">✎</button><button id="x">✕</button></div>
       <div class="meta" style="font-size:14px;margin:4px 0 10px">${a.thema&&artOf(a)!=='Klausur'?`<span>${esc(artOf(a))}</span>`:''}<span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(lehrerAnzeige(a.lehrer))}</span>`:''}<span class="chip ${c}">${esc(z)}</span>${a.quelle==='iserv'?'<span>aus IServ</span>':''}</div>
       <div class="prog" id="prog"></div>`;
-    if(!a.lehrer) h+=`<div class="box lkfehlt"><b>${artOf(a)==='Klausur'?'Wer stellt die Arbeit?':'Welche Lehrkraft?'}</b><select id="lkSel">${lehrerOptionen(a.fach,'')}</select>
+    if(!a.lehrer&&!istVok(a)) h+=`<div class="box lkfehlt"><b>${artOf(a)==='Klausur'?'Wer stellt die Arbeit?':'Welche Lehrkraft?'}</b><select id="lkSel">${lehrerOptionen(a.fach,'')}</select>
       <div class="hint">Gilt auch für die weiteren ${esc(a.fach)}-Arbeiten ohne Lehrkraft.</div></div>`;
+    if(istVok(a)) h+=vokHtml(a,upBtn,row);
     if(a.status==='archiviert'){
       h+=`<div class="box">📁 Archiviert auf dem Lenovo${a.ordner?':<br><code>'+esc(a.ordner)+'</code>':''}</div>`;
       if(a.note||a.punkte||a.notiz) h+=`<div class="box">${a.note?'Note '+esc(a.note):''}${a.punkte?' · '+esc(a.punkte):''}${a.notiz?'<br>'+esc(a.notiz):''}</div>`;
+    }else if(istVok(a)){
+      if(a.klausurAm){const ab=plusTage(a.klausurAm,7),so=plusTage(ab,(7-new Date(ab+'T00:00').getDay())%7);if((a.dateien||[]).length)h+=`<div class="hint" style="margin:8px 2px 0">Die Fotos werden am ${fmtDate(so)} automatisch auf dem Lenovo archiviert. Die Wortliste bleibt hier.</div>`}
     }else if(istTermin(a)||files.length){
       const auf=(D.auftraege||[]).filter(x=>x.arbeit===id&&x.status!=='erledigt');
       /* Ergebnis der geschriebenen Klausur (von Claude aus der Stoffsammlung erkannt) */
@@ -933,6 +1055,7 @@ function openArbeit(id){
     const upd=(msg,fn)=>change(msg,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x)fn(x)});
     $('#x').onclick=()=>dlg.close();
     $('#ed').onclick=()=>editArbeit(id);
+    if(istVok(a)) wireVok(a,upd,draw);
     dlg.querySelectorAll('[data-card]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const k=e.dataset.card;if(openCards.has(k)){openCards.delete(k);if(k==='uebungen')[...openCards].filter(x=>x.startsWith('e:')||x==='lose').forEach(x=>openCards.delete(x))}else openCards.add(k);draw()});
     dlg.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{upTarget={id,typ:b.dataset.up,einheit:null};const fi=b.dataset.q==='cam'?$('#fCam'):$('#fFile');fi.accept=b.dataset.q==='cam'?'image/*':'image/*,application/pdf,.pdf,.doc,.docx,audio/*';fi.click()});
     $('#lkSel')&&($('#lkSel').onchange=e=>{const n=e.target.value;if(!n)return;if(n==='__neu')return editArbeit(id);
@@ -976,7 +1099,7 @@ function openArbeit(id){
     for(const [fid,el] of players){const p=$('#pl-'+fid);if(p)p.appendChild(el);else{el.querySelector('audio')?.pause();players.delete(fid)}}
   };
   dlgOpen=()=>{if(dlg.open)draw()};
-  dlg.onclose=()=>{dlgOpen=null;cardsFor=null;for(const el of players.values())el.querySelector('audio')?.pause();players.clear()};
+  dlg.onclose=()=>{if(dlg.open)return;dlgOpen=null;cardsFor=null;vokEdit=null;for(const el of players.values())el.querySelector('audio')?.pause();players.clear()};
   draw(); if(!dlg.open) dlg.showModal();
 }
 /* Auftrag an Claude: neue Übungseinheit mit Schwerpunkt */
