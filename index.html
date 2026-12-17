@@ -95,6 +95,7 @@ textarea{min-height:70px;resize:vertical}
 .err{color:var(--warn);margin-top:10px;white-space:pre-wrap;font-size:13px}
 dialog{border:0;border-radius:14px;padding:16px;width:min(95vw,520px);max-height:92dvh;background:var(--card);color:var(--fg)}
 dialog::backdrop{background:rgba(0,0,0,.5)}
+#gruss{width:min(92vw,400px);padding:20px;text-align:center}#gruss h3{margin:0 0 2px;font-size:21px}#gruss .tag{color:var(--mute);font-size:14px;margin-bottom:14px}#gruss svg{display:block;width:100%;height:auto}#gruss .txt{font-size:18px;line-height:1.4;font-weight:600;padding:14px 4px;text-wrap:balance}#gruss .pointe{font-size:18px;line-height:1.4;font-weight:600;color:var(--dg);padding:0 4px 10px;text-wrap:balance}#gruss .btn{width:100%;margin-top:10px}#gruss .daumen{display:flex;justify-content:center;gap:14px;margin-top:10px}#gruss .daumen[hidden]{display:none}#gruss .daumen button{border:0;background:none;color:var(--mute);border-radius:50%;width:46px;height:46px;display:grid;place-items:center;cursor:pointer}#gruss .daumen button.on{background:var(--acc);color:#fff}#gruss .daumen .runter svg{transform:rotate(180deg)}
 .dhead{display:flex;align-items:center;gap:8px}.dhead h3{flex:1;margin:0;font-size:18px}
 .dhead button{border:0;background:var(--btn2);border-radius:8px;padding:6px 10px;font-size:15px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px}
@@ -200,6 +201,7 @@ main>h2:first-child{margin-top:6px}main>#plan:first-child h2{margin-top:-2px}
 <div class="zbar"></div>
 <div id="vbar" hidden></div>
 <dialog id="dlg"></dialog>
+<dialog id="gruss" aria-labelledby="gT"></dialog>
 <dialog id="imgView"><button onclick="this.parentNode.close()">✕</button><img alt=""></dialog>
 <input type="file" id="fPhoto" accept="image/*" multiple hidden>
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
@@ -427,7 +429,7 @@ async function shrink(file,max=2000){
 let me=null, isAdmin=false, isParent=false;
 /* Eltern können die Ansicht eines Kindes ansehen (Lösungen nur, wenn freigeschaltet – wie beim Kind) */
 let vorschau=null, echteRolle=null;
-function vorschauStart(k){if(vorschau||!isParent)return;echteRolle={isParent,isAdmin};vorschau=k;isParent=false;isAdmin=false;sub='aktuell';planTag=null;render();scrollTo(0,0)}
+function vorschauStart(k){if(vorschau||!isParent)return;echteRolle={isParent,isAdmin};vorschau=k;isParent=false;isAdmin=false;sub='aktuell';planTag=null;render();scrollTo(0,0);gruss()}
 function vorschauEnde(){if(!vorschau)return;isParent=echteRolle.isParent;isAdmin=echteRolle.isAdmin;view=vorschau;vorschau=null;$('#dlg').open&&$('#dlg').close();render();scrollTo(0,0)}
 async function identify(){
   if(!cfg.name||cfg.rolle===undefined){
@@ -440,10 +442,44 @@ async function identify(){
   if(!cfg.name) throw new Error('Name unbekannt – bitte unten eintragen');
   me=cfg.name; isAdmin=cfg.rolle==='admin'; isParent=isAdmin||ELTERN.includes(me);
 }
+/* ---------- Tagesgruß ----------
+   Beim ersten Öffnen am Tag (je Gerät) sehen die Kinder einen Gruß mit Witz, Spruch oder Cartoon aus gruss.json.
+   Beide Kinder bekommen am selben Tag Verschiedenes; Eltern sehen ihn beim Öffnen der Kinder-Vorschau.
+   Freiwillige Bewertung: D.kinder[k].gruss = {<Kennung>:{d:1|-1,am}} – Daumen runter kommt bei diesem Kind nicht wieder;
+   alle 14 Tage passt eine Claude-Aufgabe gruss.json danach an. */
+const GRUSS_KEY='ka.gruss', DAUMEN=SV('<path d="M7 10.5v9.5H4.5a1 1 0 0 1-1-1v-7.5a1 1 0 0 1 1-1z"/><path d="M7 10.5l4-7a2.3 2.3 0 0 1 2.3 2.6L12.800 9.500H18.500a2 2 0 0 1 2 2.400l-1.300 6.500a2 2 0 0 1-2 1.600H7"/>',24);
+async function gruss(){
+  const kind=vorschau||me, dlg=$('#gruss'), heute=today();
+  if(isParent||!KINDER.includes(kind)||dlg.open||$('#dlg').open) return;
+  if(!vorschau&&(localStorage.getItem(GRUSS_KEY+'.aus')||localStorage.getItem(GRUSS_KEY)===heute)) return;
+  let g; try{const r=await fetch('gruss.json');if(!r.ok)return;g=await r.json()}catch{return}
+  if((vorschau||me)!==kind||isParent||dlg.open||$('#dlg').open||document.activeElement?.matches?.('input,textarea')) return;
+  const n=Math.round((Date.parse(heute)-Date.parse('2026-01-01'))/864e5)+KINDER.indexOf(kind)*32, r=Math.floor(n/5), p=n%5;
+  const wert=D.kinder[kind]?.gruss||{}; let zuletzt=[]; try{zuletzt=JSON.parse(localStorage.getItem(GRUSS_KEY+'.zuletzt')||'[]')}catch{}
+  /* ohne Abgelehntes und möglichst ohne kürzlich Gezeigtes */
+  const aus=(l,i)=>{const m=l.filter(x=>wert[x.id]?.d!==-1),q=m.length?m:l;for(let j=0;j<q.length;j++){const x=q[(i+j)%q.length];if(!zuletzt.includes(x.id))return x}return q[i%q.length]};
+  const std=new Date().getHours(), hallo=std<11?'Guten Morgen':std<18?'Hallo':'Guten Abend';
+  const tag=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+  const x=p===3?aus(g.cartoons,r):p===1?aus(g.worte,r):aus(g.witze,r*3+{0:0,2:1,4:2}[p]);
+  const h=x.svg||(x.t?`<div class="txt">${esc(x.t)}</div>`:`<div class="txt">${esc(x.f)}</div><div class="pointe" hidden>${esc(x.a)}</div>`);
+  let d=wert[x.id]?.d||0;
+  dlg.innerHTML=`<h3 id="gT">${hallo}, ${esc(kind)}!</h3><div class="tag">${tag}</div>${h}
+    <div class="daumen" ${x.f?'hidden':''}><button data-d="1" aria-label="Gefällt mir" title="Gefällt mir">${DAUMEN}</button><button data-d="-1" class="runter" aria-label="Gefällt mir nicht" title="Gefällt mir nicht">${DAUMEN}</button></div>
+    <button class="btn" id="gOk"></button>`;
+  const zeigeD=()=>dlg.querySelectorAll('[data-d]').forEach(b=>{b.classList.toggle('on',+b.dataset.d===d);b.setAttribute('aria-pressed',+b.dataset.d===d)});
+  dlg.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{d=d===+b.dataset.d?0:+b.dataset.d;zeigeD()}); zeigeD();
+  /* gespeichert wird erst beim Schließen, nur bei einer Änderung und nie aus der Vorschau */
+  dlg.onclose=()=>{dlg.onclose=null;const alt=wert[x.id]?.d||0;if(vorschau||me!==kind||d===alt)return;
+    change('Tagesgruß bewertet',D=>{const k=D.kinder[kind];if(!k)return;k.gruss??={};if(d)k.gruss[x.id]={d,am:heute};else delete k.gruss[x.id]})};
+  const po=dlg.querySelector('.pointe'), ok=$('#gOk'); ok.textContent=po?'Auflösen':'Los geht’s';
+  ok.onclick=()=>{if(po&&po.hidden){po.hidden=false;dlg.querySelector('.daumen').hidden=false;ok.textContent='Los geht’s'}else dlg.close()};
+  dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
+  dlg.showModal(); if(!vorschau){localStorage.setItem(GRUSS_KEY,heute);localStorage.setItem(GRUSS_KEY+'.zuletzt',JSON.stringify([...zuletzt.filter(i=>i!==x.id),x.id].slice(-25)))}
+}
 async function start(){await identify();await load();localStorage.setItem(LS,JSON.stringify(cfg))}
 async function refresh(){
   if(worker||!cfg||!D||Date.now()-lastSave<5000) return;
-  try{await load();if(!$('#dlg').open&&!document.activeElement?.matches?.('input,textarea'))render()}catch(e){setStatus('⚠︎ '+e.message)}
+  try{await load();if(!$('#dlg').open&&!document.activeElement?.matches?.('input,textarea')){render();gruss()}}catch(e){setStatus('⚠︎ '+e.message)}
 }
 
 /* ---------- Daten-Helfer ----------
@@ -537,7 +573,7 @@ function zuKind(k){if(!isParent||view==='set'||!k||k===view)return;const f=KINDE
 (()=>{let x0=null,y0=0,t0=0,drag=false;const el=()=>ziel==='plan'?$('#plan'):$('#main');
   const ok=()=>D&&me&&!$('#dlg').open&&!wBusy&&wischFolge().length>1;
   let ziel=null;
-  addEventListener('touchstart',e=>{drag=false;ziel=e.target.closest?.('#plan')?'plan':'main';if(!D||!me||$('#dlg').open||wBusy||e.touches.length!==1||(ziel==='main'&&!ok())){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
+  addEventListener('touchstart',e=>{drag=false;ziel=e.target.closest?.('#plan')?'plan':'main';if(!D||!me||$('#dlg').open||$('#gruss').open||wBusy||e.touches.length!==1||(ziel==='main'&&!ok())){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
   addEventListener('touchmove',e=>{if(x0===null)return;const dx=e.touches[0].clientX-x0,dy=e.touches[0].clientY-y0;
     if(!drag){if(Math.abs(dx)>12&&Math.abs(dx)>1.5*Math.abs(dy))drag=true;else if(Math.abs(dy)>12){x0=null;return}else return}
     el().style.transition='none';el().style.transform=`translateX(${dx*0.4}px)`;el().style.opacity=String(Math.max(0.5,1-Math.abs(dx)/120));
@@ -1195,11 +1231,12 @@ async function renderSettings(errText){
       <button class="btn sec" id="sLink">🔗 Auf einem anderen Gerät anmelden</button><div id="sLinkOut"></div>
       <button class="btn sec" id="sPush">🔔 Mitteilungen auf diesem Gerät …</button>
       <button class="btn sec" id="sTheme">${{auto:'🌗 Design: Automatisch',light:'☀️ Design: Hell',dark:'🌙 Design: Dunkel'}[localStorage.getItem(THEME_KEY)||'auto']}</button>
+      ${KINDER.includes(me)?`<button class="btn sec" id="sGruss">👋 Tagesgruß: ${localStorage.getItem(GRUSS_KEY+'.aus')?'aus':'an'}</button>`:''}
       <button class="btn sec" id="sReload">⟳ Jetzt neu laden</button>
       ${vorschau?'<p class="hint">Vorschau – Abmelden ist hier ausgeblendet.</p>':'<button class="btn sec" id="sOut">Abmelden (Schlüssel von diesem Gerät entfernen)</button>'}<div class="err">${esc(errText||'')}</div></div>`;
   }
   $('#main').innerHTML=h;
-  const connect=async c=>{cfg=c;try{await start();view=null;render();setStatus('Willkommen, '+me+'!')}catch(e){cfg=null;D=null;me=null;renderSettings(e.message)}};
+  const connect=async c=>{cfg=c;try{await start();view=null;render();setStatus('Willkommen, '+me+'!');gruss()}catch(e){cfg=null;D=null;me=null;renderSettings(e.message)}};
   $('#sGo')&&($('#sGo').onclick=()=>{const t=clean($('#sToken').value);if(!t){$('#sErr').textContent='Bitte Schlüssel eintragen';return}connect({name:$('#sName').value.trim()||undefined,token:t})});
   const tryInv=str=>{const c=parseInvite(str);if(!c){$('#sInvErr').textContent=str?'Das ist kein gültiger Einladungslink.':'';return}$('#sInvErr').textContent='Verbinde …';connect(c)};
   $('#sPaste')&&($('#sPaste').onclick=async()=>{try{tryInv(await navigator.clipboard.readText())}catch{$('#sInvErr').textContent='Kein Zugriff auf die Zwischenablage – bitte den Link unten hineinkopieren.'}});
@@ -1209,6 +1246,7 @@ async function renderSettings(errText){
   $('#sTheme').onclick=()=>{const n={auto:'light',light:'dark',dark:'auto'}[localStorage.getItem(THEME_KEY)||'auto'];localStorage.setItem(THEME_KEY,n);applyTheme(n);render()};
   pushStatus().then(sub=>{const b=$('#sPush');if(b)b.textContent=sub?'🔔 Mitteilungen: an (tippen zum Ausschalten)':'🔕 Mitteilungen einschalten (Stundenplanänderungen)'});
   $('#sPush').onclick=pushUmschalten;
+  $('#sGruss')&&($('#sGruss').onclick=()=>{localStorage.getItem(GRUSS_KEY+'.aus')?localStorage.removeItem(GRUSS_KEY+'.aus'):localStorage.setItem(GRUSS_KEY+'.aus','1');render()});
   $('#sReload').onclick=async()=>{await load();render();setStatus('Aktualisiert')};
   $('#sLink').onclick=()=>{const link=inviteLink(me,cfg.token);$('#sLinkOut').innerHTML=linkBox(link,'Klausuren – Anmeldung','Enthält deinen persönlichen Schlüssel – nur an dich selbst schicken.');wireLink(link,'Klausuren – Anmeldung')};
   $('#main').querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>openLehrer(e.dataset.l));
@@ -1287,7 +1325,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()}
   const liste=m?[cfg]:KANDIDATEN; let fehler='';
   for(const c of liste){
     cfg={name:c.name,token:c.token,rolle:c.rolle};
-    try{await start();return render()}
+    try{await start();render();gruss();return}
     catch(e){D=null;me=null;fehler+=(fehler?'\n':'')+'⚠︎ '+e.message+(c.quelle&&c.quelle!==LS?` (Schlüssel aus ${c.quelle==='todo.cfg'?'To-do':'Einkaufsliste'} in diesem Browser)`:'')}
   }
   cfg=null; renderSettings(fehler+'\nTipp: Die App im selben Browser öffnen, in dem Einkaufsliste oder To-do laufen, oder einen Anmeldelink einfügen.');
