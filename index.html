@@ -104,6 +104,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .dhead{display:flex;align-items:center;gap:8px}.dhead h3{flex:1;margin:0;font-size:18px}
 .dhead button{border:0;background:var(--btn2);border-radius:8px;padding:6px 10px;font-size:15px}
 .dhead button svg{display:block}.dhead #eOk{color:var(--dg)}.dhead #eDel,.dhead #adel{color:var(--warn)}
+.vkopf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 10px;font-size:14px;color:var(--mute)}.vkopf .chip{font-size:12.5px;line-height:21px;padding:0 8px}
 .vtest{margin:0 0 10px}.vtest input{margin:0}.vtrow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:8px;margin-top:8px;align-items:center}
 .vtrow .ib{border:0;background:var(--acc);color:#fff;border-radius:9px;width:44px;height:42px;display:flex;align-items:center;justify-content:center}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px}
@@ -871,9 +872,11 @@ function editArbeit(id,kind,fach){
     <div id="eLneu" class="grid2" style="margin-top:6px" hidden><select id="eLa"><option>Frau</option><option>Herr</option></select><input id="eLn" placeholder="Nachname, Vorname"></div></div>
 `;
   dlg.showModal();
+  /* Vokabeln: Datum, Note und Umfang stehen auf der Karte – hier nur Art und Fach */
+  const nurArtFach=()=>{const v=id&&['Vokabeln','Vokabeltest'].includes($('#eA').value);[$('#eD').closest('.grid2'),$('#eTl'),$('#eT')].forEach(e=>e&&(e.hidden=v))};
   $('#x').onclick=()=>{dlg.close();if(id)openArbeit(id)};
   const artZeigen=()=>{const v=['Vokabeln','Vokabeltest'].includes($('#eA').value);$('#eTl').textContent=v?'Umfang':'Thema';$('#eT').placeholder=v?'z. B. Unit 2, S. 180–181 bis „journey“':'z. B. Unit 2 – Welcome to Wales';$('#eIw').hidden=v;$('#eLw').hidden=v/* Vokabeltest: Lehrkraft des Fachs still übernehmen */};
-  $('#eA').onchange=()=>{const fr=$('#eA').value==='__frei';$('#eAfrei').hidden=!fr;if(fr)$('#eAfrei').focus();artZeigen()}; artZeigen();
+  $('#eA').onchange=()=>{const fr=$('#eA').value==='__frei';$('#eAfrei').hidden=!fr;if(fr)$('#eAfrei').focus();artZeigen();nurArtFach()}; artZeigen(); nurArtFach();
   const neuL=()=>{$('#eLneu').hidden=$('#eL').value!=='__neu'};
   const curF=()=>$('#eF').value==='__neu'?$('#eFneu').value.trim():$('#eF').value;
   $('#eL').onchange=()=>{lehrerBerührt=true;neuL()};
@@ -1051,8 +1054,8 @@ function openArbeit(id){
       ${f.typ==='loesung'&&isParent?`<button class="ib lock ${f.frei?'on':''}" data-frei="${f.id}" title="${f.frei?'Für '+esc(a.kind)+' freigeschaltet – tippen zum Sperren':'Gesperrt – tippen zum Freischalten'}">${f.frei?ICO.unlock:ICO.lock}</button>`:''}</div><div class="player" id="pl-${f.id}"></div>`};
     const block=(label,list)=>list.length?`<div class="tb"><div class="tbh">${label}</div>${list.map(row).join('')}</div>`:'';
     const upBtn=typ=>`<div class="ups"><button class="up" data-up="${typ}" data-q="cam">${ICO.cam}<span>Foto</span></button><button class="up" data-up="${typ}" data-q="file">${ICO.file}<span>Datei</span></button></div>`;
-    let h=`<div class="dhead"><h3>${esc(a.fach)}: ${esc(a.thema||artOf(a))}</h3><button id="ed" title="Bearbeiten" aria-label="Bearbeiten">✎</button>${darfLoeschen(a)?`<button id="adel" title="Eintrag löschen" aria-label="Eintrag löschen">${ICO.trash}</button>`:''}<button id="x" aria-label="Schließen">✕</button></div>
-      <div class="meta" style="font-size:14px;margin:4px 0 10px">${a.thema&&artOf(a)!=='Klausur'?`<span>${esc(artOf(a))}</span>`:''}<span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(lehrerAnzeige(a.lehrer))}</span>`:''}<span class="chip ${c}">${esc(z)}</span>${a.quelle==='iserv'?'<span>aus IServ</span>':''}</div>
+    let h=`<div class="dhead"><h3>${istVok(a)?esc(a.fach):`${esc(a.fach)}: ${esc(a.thema||artOf(a))}`}</h3><button id="ed" title="Bearbeiten" aria-label="Bearbeiten">✎</button>${darfLoeschen(a)?`<button id="adel" title="Eintrag löschen" aria-label="Eintrag löschen">${ICO.trash}</button>`:''}<button id="x" aria-label="Schließen">✕</button></div>
+      ${istVok(a)?`<div class="vkopf"><span>Vokabeltest</span>${a.datum||a.note?`<span class="chip ${c}">${esc(z)}</span>`:''}</div>`:`<div class="meta" style="font-size:14px;margin:4px 0 10px">${a.thema&&artOf(a)!=='Klausur'?`<span>${esc(artOf(a))}</span>`:''}<span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(lehrerAnzeige(a.lehrer))}</span>`:''}<span class="chip ${c}">${esc(z)}</span>${a.quelle==='iserv'?'<span>aus IServ</span>':''}</div>`}
       <div class="prog" id="prog"></div>`;
     if(!a.lehrer&&!istVok(a)) h+=`<div class="box lkfehlt"><b>${artOf(a)==='Klausur'?'Wer stellt die Arbeit?':'Welche Lehrkraft?'}</b><select id="lkSel">${lehrerOptionen(a.fach,'')}</select>
       <div class="hint">Gilt auch für die weiteren ${esc(a.fach)}-Arbeiten ohne Lehrkraft.</div></div>`;
