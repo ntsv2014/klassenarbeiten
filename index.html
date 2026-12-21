@@ -525,8 +525,8 @@ const faecherOf=k=>D.kinder[k]?.faecher||[];
 const untisFaecher=k=>SP?.faecher?.[k]||[];
 const lehrerFor=(k,f)=>faecherOf(k).find(x=>x.name===f)?.lehrer||'';
 /* Art des Eintrags: a.art (fehlt = Klausur); Freitext wird direkt als Art gespeichert. Quartalsnoten sind keine Termine. */
-const ARTEN=['Klausur','Vokabeltest','Projekt','Test','Präsentation','Quartalsnote'];
-const artOf=a=>a.art||'Klausur', istTermin=a=>artOf(a)!=='Quartalsnote', istVok=a=>artOf(a)==='Vokabeltest';
+const ARTEN=['Klausur','Vokabeln','Projekt','Test','Präsentation','Quartalsnote'];
+const artOf=a=>a.art||'Klausur', istTermin=a=>artOf(a)!=='Quartalsnote', istVok=a=>['Vokabeln','Vokabeltest'].includes(artOf(a));
 function zustand(a){
   if(a.status==='archiviert') return ['Archiviert',''];
   if(a.status==='archivieren') return ['Wird archiviert','b'];
@@ -858,17 +858,17 @@ function editArbeit(id,kind,fach){
     <div><label>Note (falls schon da)</label><input id="eN" value="${esc(a.note||'')}" autocomplete="off" placeholder="z. B. 2+"></div></div>
     <div class="grid2"><div><label>Fach</label><select id="eF">${fs.map(f=>`<option ${f===a.fach?'selected':''}>${esc(f)}</option>`).join('')}<option value="__neu">+ Anderes Fach …</option></select>
       <input id="eFneu" placeholder="Fach" style="margin-top:6px" hidden></div>
-    <div><label>Datum</label><input id="eD" type="date" value="${esc(a.datum||'')}"></div></div>
+    <div><label id="eDl">Datum</label><input id="eD" type="date" value="${esc(a.datum||'')}"></div></div>
     <label id="eTl">Thema</label><input id="eT" value="${esc(a.thema||'')}" placeholder="z. B. Unit 2 – Welcome to Wales">
     ${a.analyse?.items?.length?`<label>Inhalte laut Stoffsammlung <span class="hint">(von Claude, ${fmtDate(a.analyse.am)})</span></label><div class="hint">${a.analyse.items.map(esc).join(' · ')}</div>`:''}
     <div id="eIw"><label>Eigene Ergänzungen zu den Inhalten (je Zeile ein Punkt – bleiben immer erhalten)</label><textarea id="eI" placeholder="z. B.&#10;Conditional sentences type 1&#10;Conditional sentences type 2&#10;Textarbeit: City vs. country">${esc((a.items||[]).join('\n'))}</textarea></div>
     <div id="eLw"><label>Lehrkraft</label><select id="eL">${lehrerOptionen(a.fach,startL)}</select>
     <div id="eLneu" class="grid2" style="margin-top:6px" hidden><select id="eLa"><option>Frau</option><option>Herr</option></select><input id="eLn" placeholder="Nachname, Vorname"></div></div>
     <button class="btn" id="eOk">${id?'Speichern':'Anlegen'}</button>
-    ${id&&(isParent||a.von===me)?'<button class="btn red" id="eDel">Eintrag löschen</button>':''}`;
+    ${id&&(isParent||a.von===me||a.quelle==='manuell')?'<button class="btn red" id="eDel">Eintrag löschen</button>':''}`;
   dlg.showModal();
   $('#x').onclick=()=>{dlg.close();if(id)openArbeit(id)};
-  const artZeigen=()=>{const v=$('#eA').value==='Vokabeltest';$('#eTl').textContent=v?'Umfang':'Thema';$('#eT').placeholder=v?'z. B. Unit 2, S. 180–181 bis „journey“':'z. B. Unit 2 – Welcome to Wales';$('#eIw').hidden=v;$('#eLw').hidden=v/* Vokabeltest: Lehrkraft des Fachs still übernehmen */};
+  const artZeigen=()=>{const v=['Vokabeln','Vokabeltest'].includes($('#eA').value);$('#eDl').textContent=v?'Testdatum (falls bekannt)':'Datum';$('#eTl').textContent=v?'Umfang':'Thema';$('#eT').placeholder=v?'z. B. Unit 2, S. 180–181 bis „journey“':'z. B. Unit 2 – Welcome to Wales';$('#eIw').hidden=v;$('#eLw').hidden=v/* Vokabeltest: Lehrkraft des Fachs still übernehmen */};
   $('#eA').onchange=()=>{const fr=$('#eA').value==='__frei';$('#eAfrei').hidden=!fr;if(fr)$('#eAfrei').focus();artZeigen()}; artZeigen();
   const neuL=()=>{$('#eLneu').hidden=$('#eL').value!=='__neu'};
   const curF=()=>$('#eF').value==='__neu'?$('#eFneu').value.trim():$('#eF').value;
@@ -882,7 +882,7 @@ function editArbeit(id,kind,fach){
     if(lv==='__neu'){lv=$('#eLn').value.trim();anrede=$('#eLa').value}
     const v={art,fach:f,datum:$('#eD').value,thema:$('#eT').value.trim(),items:$('#eI').value.split('\n').map(s=>s.trim()).filter(Boolean),lehrer:lv};
     /* Vokabeltest: Fotos eine Woche nach dem Test archivieren (Sonntagsaufgabe richtet sich nach klausurAm) */
-    if(art==='Vokabeltest')v.klausurAm=v.datum||undefined; else if(id&&istVok(a))v.klausurAm=undefined;
+    if(['Vokabeln','Vokabeltest'].includes(art))v.klausurAm=v.datum||undefined; else if(id&&istVok(a))v.klausurAm=undefined;
     /* Note von Hand: gilt als bestätigt; geleert = wieder geplant */
     if(note!==(a.note||'')){v.note=note;v.noteBestaetigt=!!note;if(!['archivieren','archiviert'].includes(a.status))v.status=note?'geschrieben':'geplant'}
     dlg.close();
@@ -893,7 +893,7 @@ function editArbeit(id,kind,fach){
       await change('+ Arbeit '+a.kind+' '+v.fach+' '+v.datum,d=>{if(!d.arbeiten.some(z=>z.id===n.id))d.arbeiten.push({...n})});openArbeit(n.id)}
   };
   $('#eDel')&&($('#eDel').onclick=async()=>{
-    if(!confirm('Arbeit mit allen Dateien löschen?'))return; dlg.close();
+    if(!confirm(`${artOf(a)} ${a.fach}${a.thema?' – '+a.thema:''} mit allen Dateien löschen?`))return; dlg.close();
     for(const f of a.dateien||[]) await delFile(f.pfad).catch(()=>{});
     await change('− Arbeit '+a.fach+' '+a.datum,d=>{d.arbeiten=d.arbeiten.filter(z=>z.id!==id)});
   });
@@ -928,7 +928,9 @@ const vokName=(a,r)=>r==='f'?a.fach+' → Deutsch':'Deutsch → '+a.fach;
 function vokHtml(a,upBtn,row){
   const li=a.vokabeln?.liste||[], akt=vokAktiv(a), fotos=(a.dateien||[]).filter(f=>f.typ==='vokabeln'), neu=fotos.filter(f=>!(a.vokabeln?.gelesen||[]).includes(f.id));
   const auf=(D.auftraege||[]).filter(x=>x.arbeit===a.id&&x.art==='vokabeln').at(-1), lauf=auf&&!['erledigt','fehler'].includes(auf.status), pr=li.filter(v=>v.p&&!v.x).length;
-  let h='';
+  let h=`<div class="box vtest" style="margin:0 0 8px"><b>Vokabeltest</b>${a.datum||a.note?'':' <span class="hint">– Termin noch offen</span>'}
+    <div class="grid2" style="margin-top:4px"><div><label>Datum</label><input id="vtD" type="date" value="${esc(a.datum||'')}"></div><div><label>Note</label><input id="vtN" value="${esc(a.note||'')}" autocomplete="off" placeholder="z. B. 2+"></div></div>
+    <button class="btn sm" id="vtOk" style="margin-top:8px">Speichern</button></div>`;
   if(lauf) h+=`<div class="box" style="margin:0 0 8px">⏳ Claude liest die Vokabeln aus den Fotos. Das dauert ein paar Minuten.</div>`;
   else if(auf?.status==='fehler'&&neu.length) h+=`<div class="box" style="margin:0 0 8px">⚠︎ ${esc(auf.hinweis||'Die Fotos konnten nicht gelesen werden.')}</div>`;
   if(a.vokabeln?.geprueft&&akt.length){
@@ -956,6 +958,9 @@ function wireVok(a,upd,draw){
   const id=a.id, dlg=$('#dlg'), vk=x=>{x.vokabeln??={liste:[],gelesen:[]};x.vokabeln.liste??=[];return x.vokabeln};
   dlg.querySelectorAll('[data-vr]').forEach(b=>b.onclick=()=>{vokR=b.dataset.vr;localStorage.setItem('ka.vokR',vokR);draw()});
   dlg.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{vokEdit=b.dataset.v;draw()});
+  $('#vtOk')&&($('#vtOk').onclick=()=>{const dt=$('#vtD').value,n=$('#vtN').value.trim();
+    upd('Vokabeltest '+(dt||'ohne Datum')+(n?' Note '+n:''),x=>{x.datum=dt;x.klausurAm=dt||undefined;if(!dt)delete x.klausurAm;
+      if(n!==(x.note||'')){x.note=n;x.noteBestaetigt=!!n;if(!['archivieren','archiviert'].includes(x.status))x.status=n?'geschrieben':'geplant'}})});
   $('#vLern')&&($('#vLern').onclick=()=>vokLernen(id));
   $('#vCrash')&&($('#vCrash').onclick=()=>vokLernen(id,true));
   const ed=(msg,fn)=>{const vid=vokEdit;vokEdit=null;upd(msg,x=>{const v=vk(x).liste.find(y=>y.id===vid);if(v)fn(v)})};
