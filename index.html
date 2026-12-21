@@ -53,9 +53,10 @@ h2 button{border:0;background:none;color:var(--acc);font-weight:700;font-size:13
 .meta{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:12.5px;color:var(--mute);margin-top:2px}
 .meta .hot{color:var(--dg);font-weight:700}
 
-.fach.row1{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:8px;padding:13px 14px}
+.fach.row1{position:relative;display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:8px;padding:13px 14px}
+.fach.row1 .lkz{position:absolute;top:0;right:0;bottom:0;width:33.4%;cursor:pointer}
 .fach.row1 b{white-space:nowrap;font-weight:600}.fach.row1 .nt{color:var(--mute);font-weight:600;font-size:13px}
-.fach.row1 .lk{cursor:pointer;color:var(--mute);font-size:14px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fach.row1 .lk{color:var(--mute);font-size:14px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nkl{padding:8px 14px 4px;border-top:1px solid var(--line);font-size:13px;font-weight:600;color:var(--mute)}.nrow{display:flex;align-items:center;gap:10px;padding:8px 14px;border-top:1px solid var(--line);cursor:pointer}.nkl+.nrow,.nkl:first-child{border-top:0}.nrow .t{flex:1;min-width:0}.nrow .t b{font-weight:600;font-size:15px}.nrow .note{min-width:36px;height:34px;font-size:16px}
 html,body{overflow-x:hidden}@media (max-width:700px){html,body{touch-action:pan-y}}
 .zrow{display:flex;align-items:center;gap:6px;padding:8px 12px;border-top:1px solid var(--line)}.zrow .fn{flex:1;font-weight:600}
@@ -723,7 +724,7 @@ function faecherHtml(k){
     const key=k+'|'+f, open=offen.has(key);
     const all=arb.filter(a=>a.fach===f).sort((a,b)=>(b.datum||'').localeCompare(a.datum||''));
     const hjb=halbjahrBeginn(), noten=all.filter(a=>a.note&&(a.datum||a.am)>=hjb).map(a=>a.note), lk=letzteLehrkraft(k,f);
-    h+=`<div class="sec"><div class="fach row1" data-f="${esc(key)}"><b>${esc(f)}${noten.length?` <small class="nt">${noten.map(esc).join(', ')}</small>`:''}</b><span class="lk" data-lw="${esc(f)}">${lk?esc(lehrerAnzeige(lk)):'<i>Lehrkraft?</i>'}</span></div>
+    h+=`<div class="sec"><div class="fach row1" data-f="${esc(key)}"><b>${esc(f)}${noten.length?` <small class="nt">${noten.map(esc).join(', ')}</small>`:''}</b><span class="lk">${lk?esc(lehrerAnzeige(lk)):'<i>Lehrkraft?</i>'}</span><span class="lkz" data-lw="${esc(f)}" title="Lehrkraft wählen" aria-label="Lehrkraft wählen"></span></div>
       ${open?`<div class="fbody">${(()=>{const akt=[],alt={};
           for(const a of all){const sj=schuljahr(a.datum||a.am);if(heute>=zusammenfassenAb(sj)){const kl=klasseVon(a)||sj;(alt[kl]??=[]).push(a)}else akt.push(a)}
           return akt.map(a=>arbeitItem(a,false)).join('')+Object.keys(alt).sort((x,y)=>y-x).map(kl=>{const gk=key+'|'+kl,o=offen.has(gk);
