@@ -103,6 +103,9 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 #lern{width:min(95vw,460px)}.valt{font-size:12.5px;font-weight:600;color:#fff;background:var(--soonc);border-radius:6px;padding:2px 8px;margin-bottom:4px}.vbal{height:6px;border-radius:3px;background:var(--btn2);margin:12px 0;overflow:hidden}.vbal i{display:block;height:100%;background:var(--acc);transition:width .2s}.vkarte{min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:18px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);cursor:pointer;overflow-wrap:anywhere}.vkarte hr{width:60%;border:0;border-top:1px solid var(--line);margin:6px 0}.vkarte .hint{margin-top:10px}.vw{font-size:24px;font-weight:700;line-height:1.25}.vl{color:var(--mute);font-size:15px}.vb{font-size:15.5px;line-height:1.4}.vton{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;border:0;background:none;color:var(--dg);font-size:15px;font-weight:600;padding:10px;cursor:pointer}.vbtn .btn{margin-top:4px;height:50px;padding:0 12px}.chead b svg{vertical-align:-4px;margin-right:4px}.vende{text-align:center;font-size:17px;line-height:1.5;padding:22px 6px 10px}.vende b{font-size:24px}
 .dhead{display:flex;align-items:center;gap:8px}.dhead h3{flex:1;margin:0;font-size:18px}
 .dhead button{border:0;background:var(--btn2);border-radius:8px;padding:6px 10px;font-size:15px}
+.dhead button svg{display:block}.dhead #eOk{color:var(--dg)}.dhead #eDel,.dhead #adel{color:var(--warn)}
+.vtest{margin:0 0 10px}.vtest input{margin:0}.vtrow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:8px;margin-top:8px;align-items:center}
+.vtrow .ib{border:0;background:var(--acc);color:#fff;border-radius:9px;width:44px;height:42px;display:flex;align-items:center;justify-content:center}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px}
 .ftype{margin-top:14px}
 .ftype h4{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);display:flex;align-items:center;gap:6px}
@@ -254,6 +257,7 @@ const ICO={
   unlock:SV('<rect x="5" y="11" width="14" height="9.5" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 7.6-1.8"/>',18),
   pdf:SV('<path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z"/><path d="M14 3v4h4"/>',18),
   img:SV('<rect x="3.5" y="5" width="17" height="14" rx="1.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8"/>',18),
+  ok:SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>',18),
   trash:SV('<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/>',18),
   pen:SV('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',18),
   audio:SV('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3.5" y="14" width="4" height="6" rx="1"/><rect x="16.5" y="14" width="4" height="6" rx="1"/>',18)};
@@ -642,9 +646,10 @@ function aktuellHtml(k){
 const abKlausur=()=>new Date().getHours()>=12?plusTage(today(),1):today();
 function klausurenHtml(k){
   const bis=plusTage(today(),14);
-  const list=D.arbeiten.filter(a=>a.kind===k&&istTermin(a)&&a.datum&&a.datum>=abKlausur()&&a.datum<=bis).sort((a,b)=>(a.datum+(a.zeit||'')).localeCompare(b.datum+(b.zeit||'')));
+  const list=D.arbeiten.filter(a=>a.kind===k&&istTermin(a)&&a.datum&&a.datum>=abKlausur()&&a.datum<=bis).sort((a,b)=>(a.datum+(a.zeit||'')).localeCompare(b.datum+(b.zeit||'')))
+    .concat(D.arbeiten.filter(a=>a.kind===k&&istVok(a)&&!a.datum&&!a.note&&!['geschrieben','archivieren','archiviert'].includes(a.status)));  /* Vokabeln ohne Testdatum: unten, „offen“ */
   return `<h2><span class="sp">Nächste Klausuren</span>${isParent?'<button id="bNew" class="plus" aria-label="Neuer Eintrag" title="Neuer Eintrag">'+PLUSKREIS+'</button>':''}</h2>
-    <div class="sec">${list.length?list.map(a=>{const d=daysTo(a.datum);return `<div class="term ${d<=3?'soon':''}" data-a="${a.id}"><span class="dt">${fmtDate(a.datum).replace(/\.\d{4}$/,'.')}</span><b>${esc(a.fach)}${artOf(a)!=='Klausur'?` <small class="art">${esc(artOf(a))}</small>`:''}</b>${d<=3?`<small class="lb">${d<=0?'heute':d===1?'morgen':'in '+d+' Tagen'}</small>`:''}</div>`}).join('')
+    <div class="sec">${list.length?list.map(a=>{const d=a.datum?daysTo(a.datum):99;return `<div class="term ${d<=3?'soon':''}" data-a="${a.id}"><span class="dt">${a.datum?fmtDate(a.datum).replace(/\.\d{4}$/,'.'):'offen'}</span><b>${esc(a.fach)}${artOf(a)!=='Klausur'?` <small class="art">${esc(artOf(a))}</small>`:''}</b>${d<=3?`<small class="lb">${d<=0?'heute':d===1?'morgen':'in '+d+' Tagen'}</small>`:''}</div>`}).join('')
       :'<div class="empty">Keine Termine in den nächsten 14 Tagen.</div>'}</div>`;
 }
 /* Karte „Noten“: alle eingetragenen Noten, neueste Klassenstufe zuerst, darin nach Fach und Datum */
@@ -852,23 +857,22 @@ function editArbeit(id,kind,fach){
   if(!a.fach) a.fach=fs[0]; if(!fs.includes(a.fach)) fs.unshift(a.fach);
   let lehrerBerührt=!!id;
   const startL=id?a.lehrer:letzteLehrkraft(a.kind,a.fach);
-  dlg.innerHTML=`<div class="dhead"><h3>${id?'Bearbeiten':'Neuer Eintrag – '+esc(a.kind)}</h3><button id="x">✕</button></div>
+  dlg.innerHTML=`<div class="dhead"><h3>${id?'Bearbeiten':'Neuer Eintrag – '+esc(a.kind)}</h3><button class="ib" id="eOk" title="${id?'Speichern':'Anlegen'}" aria-label="${id?'Speichern':'Anlegen'}">${ICO.ok}</button>${id&&darfLoeschen(a)?`<button class="ib" id="eDel" title="Eintrag löschen" aria-label="Eintrag löschen">${ICO.trash}</button>`:''}<button id="x" aria-label="Schließen">✕</button></div>
     <div class="grid2"><div><label>Art</label><select id="eA">${[...new Set([...ARTEN,artOf(a)])].map(t=>`<option ${t===artOf(a)?'selected':''}>${esc(t)}</option>`).join('')}<option value="__frei">Freitext …</option></select>
       <input id="eAfrei" placeholder="z. B. Referat" style="margin-top:6px" hidden></div>
-    <div><label>Note (falls schon da)</label><input id="eN" value="${esc(a.note||'')}" autocomplete="off" placeholder="z. B. 2+"></div></div>
-    <div class="grid2"><div><label>Fach</label><select id="eF">${fs.map(f=>`<option ${f===a.fach?'selected':''}>${esc(f)}</option>`).join('')}<option value="__neu">+ Anderes Fach …</option></select>
-      <input id="eFneu" placeholder="Fach" style="margin-top:6px" hidden></div>
-    <div><label id="eDl">Datum</label><input id="eD" type="date" value="${esc(a.datum||'')}"></div></div>
+    <div><label>Fach</label><select id="eF">${fs.map(f=>`<option ${f===a.fach?'selected':''}>${esc(f)}</option>`).join('')}<option value="__neu">+ Anderes Fach …</option></select>
+      <input id="eFneu" placeholder="Fach" style="margin-top:6px" hidden></div></div>
+    <div class="grid2"><div><label>Datum</label><input id="eD" type="date" value="${esc(a.datum||'')}"></div>
+    <div><label>Note</label><input id="eN" value="${esc(a.note||'')}" autocomplete="off" placeholder="z. B. 2+"></div></div>
     <label id="eTl">Thema</label><input id="eT" value="${esc(a.thema||'')}" placeholder="z. B. Unit 2 – Welcome to Wales">
     ${a.analyse?.items?.length?`<label>Inhalte laut Stoffsammlung <span class="hint">(von Claude, ${fmtDate(a.analyse.am)})</span></label><div class="hint">${a.analyse.items.map(esc).join(' · ')}</div>`:''}
     <div id="eIw"><label>Eigene Ergänzungen zu den Inhalten (je Zeile ein Punkt – bleiben immer erhalten)</label><textarea id="eI" placeholder="z. B.&#10;Conditional sentences type 1&#10;Conditional sentences type 2&#10;Textarbeit: City vs. country">${esc((a.items||[]).join('\n'))}</textarea></div>
     <div id="eLw"><label>Lehrkraft</label><select id="eL">${lehrerOptionen(a.fach,startL)}</select>
     <div id="eLneu" class="grid2" style="margin-top:6px" hidden><select id="eLa"><option>Frau</option><option>Herr</option></select><input id="eLn" placeholder="Nachname, Vorname"></div></div>
-    <button class="btn" id="eOk">${id?'Speichern':'Anlegen'}</button>
-    ${id&&(isParent||a.von===me||a.quelle==='manuell')?'<button class="btn red" id="eDel">Eintrag löschen</button>':''}`;
+`;
   dlg.showModal();
   $('#x').onclick=()=>{dlg.close();if(id)openArbeit(id)};
-  const artZeigen=()=>{const v=['Vokabeln','Vokabeltest'].includes($('#eA').value);$('#eDl').textContent=v?'Testdatum (falls bekannt)':'Datum';$('#eTl').textContent=v?'Umfang':'Thema';$('#eT').placeholder=v?'z. B. Unit 2, S. 180–181 bis „journey“':'z. B. Unit 2 – Welcome to Wales';$('#eIw').hidden=v;$('#eLw').hidden=v/* Vokabeltest: Lehrkraft des Fachs still übernehmen */};
+  const artZeigen=()=>{const v=['Vokabeln','Vokabeltest'].includes($('#eA').value);$('#eTl').textContent=v?'Umfang':'Thema';$('#eT').placeholder=v?'z. B. Unit 2, S. 180–181 bis „journey“':'z. B. Unit 2 – Welcome to Wales';$('#eIw').hidden=v;$('#eLw').hidden=v/* Vokabeltest: Lehrkraft des Fachs still übernehmen */};
   $('#eA').onchange=()=>{const fr=$('#eA').value==='__frei';$('#eAfrei').hidden=!fr;if(fr)$('#eAfrei').focus();artZeigen()}; artZeigen();
   const neuL=()=>{$('#eLneu').hidden=$('#eL').value!=='__neu'};
   const curF=()=>$('#eF').value==='__neu'?$('#eFneu').value.trim():$('#eF').value;
@@ -892,11 +896,14 @@ function editArbeit(id,kind,fach){
     else{const n={id:uid(),kind:a.kind,status:'geplant',...v,quelle:'manuell',todos:[],dateien:[],einheiten:[],klasse:klasseIm(a.kind,schuljahr(v.datum))||undefined,von:me,am:today(),ts:Date.now()};
       await change('+ Arbeit '+a.kind+' '+v.fach+' '+v.datum,d=>{if(!d.arbeiten.some(z=>z.id===n.id))d.arbeiten.push({...n})});openArbeit(n.id)}
   };
-  $('#eDel')&&($('#eDel').onclick=async()=>{
-    if(!confirm(`${artOf(a)} ${a.fach}${a.thema?' – '+a.thema:''} mit allen Dateien löschen?`))return; dlg.close();
-    for(const f of a.dateien||[]) await delFile(f.pfad).catch(()=>{});
-    await change('− Arbeit '+a.fach+' '+a.datum,d=>{d.arbeiten=d.arbeiten.filter(z=>z.id!==id)});
-  });
+  $('#eDel')&&($('#eDel').onclick=()=>loescheArbeit(id));
+}
+const darfLoeschen=a=>isParent||a.von===me||a.quelle==='manuell';
+async function loescheArbeit(id){
+  const a=A(id); if(!a) return;
+  if(!confirm(`${artOf(a)} ${a.fach}${a.thema?' – '+a.thema:''} mit allen Dateien löschen?`))return; $('#dlg').close();
+  for(const f of a.dateien||[]) await delFile(f.pfad).catch(()=>{});
+  await change('− Arbeit '+a.fach+' '+(a.datum||''),d=>{d.arbeiten=d.arbeiten.filter(z=>z.id!==id)});
 }
 function ensureLehrer(name,fach,kind,anrede){
   const k=(D.kollegium||[]).find(x=>x.name===name), l=L(name);
@@ -928,9 +935,8 @@ const vokName=(a,r)=>r==='f'?a.fach+' → Deutsch':'Deutsch → '+a.fach;
 function vokHtml(a,upBtn,row){
   const li=a.vokabeln?.liste||[], akt=vokAktiv(a), fotos=(a.dateien||[]).filter(f=>f.typ==='vokabeln'), neu=fotos.filter(f=>!(a.vokabeln?.gelesen||[]).includes(f.id));
   const auf=(D.auftraege||[]).filter(x=>x.arbeit===a.id&&x.art==='vokabeln').at(-1), lauf=auf&&!['erledigt','fehler'].includes(auf.status), pr=li.filter(v=>v.p&&!v.x).length;
-  let h=`<div class="box vtest" style="margin:0 0 8px"><b>Vokabeltest</b>${a.datum||a.note?'':' <span class="hint">– Termin noch offen</span>'}
-    <div class="grid2" style="margin-top:4px"><div><label>Datum</label><input id="vtD" type="date" value="${esc(a.datum||'')}"></div><div><label>Note</label><input id="vtN" value="${esc(a.note||'')}" autocomplete="off" placeholder="z. B. 2+"></div></div>
-    <button class="btn sm" id="vtOk" style="margin-top:8px">Speichern</button></div>`;
+  let h=`<div class="vtest"><input id="vtU" value="${esc(a.thema||'')}" placeholder="Umfang" aria-label="Umfang">
+    <div class="vtrow"><input id="vtD" type="date" value="${esc(a.datum||'')}" aria-label="Testdatum"><input id="vtN" value="${esc(a.note||'')}" autocomplete="off" placeholder="Note" aria-label="Note"><button class="ib" id="vtOk" title="Speichern" aria-label="Speichern">${ICO.ok}</button></div></div>`;
   if(lauf) h+=`<div class="box" style="margin:0 0 8px">⏳ Claude liest die Vokabeln aus den Fotos. Das dauert ein paar Minuten.</div>`;
   else if(auf?.status==='fehler'&&neu.length) h+=`<div class="box" style="margin:0 0 8px">⚠︎ ${esc(auf.hinweis||'Die Fotos konnten nicht gelesen werden.')}</div>`;
   if(a.vokabeln?.geprueft&&akt.length){
@@ -958,8 +964,8 @@ function wireVok(a,upd,draw){
   const id=a.id, dlg=$('#dlg'), vk=x=>{x.vokabeln??={liste:[],gelesen:[]};x.vokabeln.liste??=[];return x.vokabeln};
   dlg.querySelectorAll('[data-vr]').forEach(b=>b.onclick=()=>{vokR=b.dataset.vr;localStorage.setItem('ka.vokR',vokR);draw()});
   dlg.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{vokEdit=b.dataset.v;draw()});
-  $('#vtOk')&&($('#vtOk').onclick=()=>{const dt=$('#vtD').value,n=$('#vtN').value.trim();
-    upd('Vokabeltest '+(dt||'ohne Datum')+(n?' Note '+n:''),x=>{x.datum=dt;x.klausurAm=dt||undefined;if(!dt)delete x.klausurAm;
+  $('#vtOk')&&($('#vtOk').onclick=()=>{const dt=$('#vtD').value,n=$('#vtN').value.trim(),u=$('#vtU').value.trim();
+    upd('Vokabeltest '+(dt||'ohne Datum')+(n?' Note '+n:''),x=>{x.thema=u;x.datum=dt;x.klausurAm=dt||undefined;if(!dt)delete x.klausurAm;
       if(n!==(x.note||'')){x.note=n;x.noteBestaetigt=!!n;if(!['archivieren','archiviert'].includes(x.status))x.status=n?'geschrieben':'geplant'}})});
   $('#vLern')&&($('#vLern').onclick=()=>vokLernen(id));
   $('#vCrash')&&($('#vCrash').onclick=()=>vokLernen(id,true));
@@ -1045,7 +1051,7 @@ function openArbeit(id){
       ${f.typ==='loesung'&&isParent?`<button class="ib lock ${f.frei?'on':''}" data-frei="${f.id}" title="${f.frei?'Für '+esc(a.kind)+' freigeschaltet – tippen zum Sperren':'Gesperrt – tippen zum Freischalten'}">${f.frei?ICO.unlock:ICO.lock}</button>`:''}</div><div class="player" id="pl-${f.id}"></div>`};
     const block=(label,list)=>list.length?`<div class="tb"><div class="tbh">${label}</div>${list.map(row).join('')}</div>`:'';
     const upBtn=typ=>`<div class="ups"><button class="up" data-up="${typ}" data-q="cam">${ICO.cam}<span>Foto</span></button><button class="up" data-up="${typ}" data-q="file">${ICO.file}<span>Datei</span></button></div>`;
-    let h=`<div class="dhead"><h3>${esc(a.fach)}: ${esc(a.thema||artOf(a))}</h3><button id="ed" title="Bearbeiten">✎</button><button id="x">✕</button></div>
+    let h=`<div class="dhead"><h3>${esc(a.fach)}: ${esc(a.thema||artOf(a))}</h3><button id="ed" title="Bearbeiten" aria-label="Bearbeiten">✎</button>${darfLoeschen(a)?`<button id="adel" title="Eintrag löschen" aria-label="Eintrag löschen">${ICO.trash}</button>`:''}<button id="x" aria-label="Schließen">✕</button></div>
       <div class="meta" style="font-size:14px;margin:4px 0 10px">${a.thema&&artOf(a)!=='Klausur'?`<span>${esc(artOf(a))}</span>`:''}<span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(lehrerAnzeige(a.lehrer))}</span>`:''}<span class="chip ${c}">${esc(z)}</span>${a.quelle==='iserv'?'<span>aus IServ</span>':''}</div>
       <div class="prog" id="prog"></div>`;
     if(!a.lehrer&&!istVok(a)) h+=`<div class="box lkfehlt"><b>${artOf(a)==='Klausur'?'Wer stellt die Arbeit?':'Welche Lehrkraft?'}</b><select id="lkSel">${lehrerOptionen(a.fach,'')}</select>
@@ -1102,6 +1108,7 @@ function openArbeit(id){
     const upd=(msg,fn)=>change(msg,d=>{const x=d.arbeiten.find(z=>z.id===id);if(x)fn(x)});
     $('#x').onclick=()=>dlg.close();
     $('#ed').onclick=()=>editArbeit(id);
+    $('#adel')&&($('#adel').onclick=()=>loescheArbeit(id));
     if(istVok(a)) wireVok(a,upd,draw);
     dlg.querySelectorAll('[data-card]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const k=e.dataset.card;if(openCards.has(k)){openCards.delete(k);if(k==='uebungen')[...openCards].filter(x=>x.startsWith('e:')||x==='lose').forEach(x=>openCards.delete(x))}else openCards.add(k);draw()});
     dlg.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{upTarget={id,typ:b.dataset.up,einheit:null};const fi=b.dataset.q==='cam'?$('#fCam'):$('#fFile');fi.accept=b.dataset.q==='cam'?'image/*':'image/*,application/pdf,.pdf,.doc,.docx,audio/*';fi.click()});
