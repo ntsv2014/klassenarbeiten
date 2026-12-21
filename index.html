@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Klausuren">
+<meta name="apple-mobile-web-app-title" content="School Desk">
 <meta name="theme-color" content="#0f766e" id="tc">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Klausuren</title>
+<title>School Desk</title>
 <style>
 :root{color-scheme:light dark;--dg:#115e59;--bg:#f4f4f2;--card:#fff;--fg:#1f2937;--hdr:#0f766e;--mute:#6b7280;--line:#e5e7eb;--acc:#0f766e;--ok:#16a34a;--warn:#dc2626;--btn2:#e5e7eb;--tab:#115e59;--tabfg:#ccfbf1;--soon:#fff7ed;--soonc:#ea580c}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--dg:#5eead4;--bg:#0f1115;--card:#1b1f27;--fg:#e5e7eb;--hdr:#042f2e;--mute:#9ca3af;--line:#2d333d;--acc:#14b8a6;--btn2:#2d333d;--tab:#134e4a;--tabfg:#99f6e4;--soon:#2b1d12}}
@@ -1374,7 +1374,7 @@ async function renderSettings(errText){
   if(!inApp){$('#tabs').innerHTML='';$('#sub').hidden=true}
   let h='';
   if(!inApp){
-    h+=`<div class="setup"><h3>📝 Klausuren</h3>
+    h+=`<div class="setup"><h3>📝 School Desk</h3>
       <p class="hint" style="margin-top:0">Einladungslink einfügen – derselbe Schlüssel wie bei Einkaufsliste und To-do.</p>
       <button class="btn" id="sPaste">📋 Einladungslink einfügen</button>
       <input id="sInv" placeholder="…oder Link hier hineinkopieren" autocomplete="off" autocapitalize="off" style="margin-top:8px">
@@ -1433,7 +1433,7 @@ async function renderSettings(errText){
   $('#sKKzeig')&&($('#sKKzeig').onclick=()=>{const k=localStorage.getItem(KK);$('#sKKwert').innerHTML=`<p class="hint">In synology_kalender.conf.json bei „schluessel“ eintragen:</p><code style="display:block;word-break:break-all;user-select:all;padding:8px;background:var(--bg);border-radius:8px">${esc(k)}</code><button class="btn sec sm" id="sKKcp" style="margin-top:6px">Kopieren</button>`;$('#sKKcp').onclick=()=>navigator.clipboard.writeText(k).then(()=>setStatus('Kopiert'))});
   $('#sKKdel')&&($('#sKKdel').onclick=()=>{if(!confirm('Kalender-Schlüssel von diesem Gerät entfernen?'))return;localStorage.removeItem(KK);KAL=null;KALERR='';renderSettings()});
   $('#sKKLink')&&($('#sKKLink').onclick=()=>{const link=APP_URL+'#kk='+localStorage.getItem(KK);$('#sKKOut').innerHTML=linkBox(link,'School Desk – Kalender-Schlüssel','Auf dem Kindergerät den QR-Code scannen oder den Link öffnen. In der installierten App auf dem iPad: Link kopieren und oben in „Kalender-Schlüssel einfügen“ einsetzen. Nicht in Gruppen-Chats teilen.');wireLink(link,'School Desk – Kalender-Schlüssel')});
-  $('#sLink').onclick=()=>{const link=inviteLink(me,cfg.token);$('#sLinkOut').innerHTML=linkBox(link,'Klausuren – Anmeldung','Enthält deinen persönlichen Schlüssel – nur an dich selbst schicken.');wireLink(link,'Klausuren – Anmeldung')};
+  $('#sLink').onclick=()=>{const link=inviteLink(me,cfg.token);$('#sLinkOut').innerHTML=linkBox(link,'School Desk – Anmeldung','Enthält deinen persönlichen Schlüssel – nur an dich selbst schicken.');wireLink(link,'Klausuren – Anmeldung')};
   $('#main').querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>openLehrer(e.dataset.l));
   $('#main').querySelectorAll('[data-ldel]').forEach(b=>b.onclick=()=>{const n=b.dataset.ldel;if(!confirm(lehrerAnzeige(n)+' aus „Schon benutzt“ entfernen? Die Arbeiten bleiben.'))return;change('− Lehrkraft '+n,d=>{d.lehrer=d.lehrer.filter(z=>z.name!==n)})});
   $('#main').querySelectorAll('[data-foe]').forEach(t=>t.onchange=()=>{const k=t.dataset.foe,v=t.value.trim();change('Besonders üben: '+k,d=>{d.kinder[k].foerdern=v});setStatus('Gespeichert')});
@@ -1480,7 +1480,7 @@ async function renderFamily(){
       :`<button class="btn sec" id="invAdd">＋ Nutzer einladen</button>`}
     <p class="hint">Einladungen der Einkaufsliste werden hier mit angezeigt und führen direkt in die Klausuren-App.</p>`;
   const cur=inv.find(x=>x.id===showInv);
-  if(cur){const link=inviteLink(cur.n,cur.t);$('#invOut').innerHTML=linkBox(link,'Klausuren – Einladung für '+cur.n,`Enthält den Schlüssel von ${esc(cur.n)} – nur an diese Person schicken.`);wireLink(link,'Klausuren – Einladung für '+cur.n)}
+  if(cur){const link=inviteLink(cur.n,cur.t);$('#invOut').innerHTML=linkBox(link,'School Desk – Einladung für '+cur.n,`Enthält den Schlüssel von ${esc(cur.n)} – nur an diese Person schicken.`);wireLink(link,'Klausuren – Einladung für '+cur.n)}
   box.querySelectorAll('[data-qr]').forEach(b=>b.onclick=()=>{const k=b.dataset.qr;showInv=showInv===k?null:k;renderFamily()});
   box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const k=b.dataset.rm;if(!confirm('Einladung löschen?'))return;showInv=null;change('Einladung gelöscht',d=>{d.einladungen=(d.einladungen||[]).filter(y=>y.id!==k)}).then(renderFamily)});
   $('#invAdd')&&($('#invAdd').onclick=()=>{addingMember=true;renderFamily()});
