@@ -21,8 +21,8 @@ Den Schlüssel nur **einmal** erzeugen. Ein neuer Schlüssel macht alle Geräte 
 ## 2. Synology-Benutzer nur zum Lesen (empfohlen)
 - Systemsteuerung → Benutzer → neuer Benutzer `schooldesk` (langes Passwort, keine Gruppen außer *users*).
 - Synology Calendar → beim Familienkalender und bei den Kalendern von Jette und Johannes jeweils **Freigeben → schooldesk → Nur anzeigen**.
-- CalDAV-Adresse je Kalender: Synology Calendar → ⋮ neben dem Kalender → **CalDAV-Konto** (bzw. die Adresse, die DAVx5 benutzt).
-  Den Rechner-/Domainnamen darin durch `127.0.0.1` ersetzen, z. B. `https://127.0.0.1:5001/caldav/ingo/abc123/`.
+- Adressen braucht man nicht: In der Konfiguration stehen die Kalender mit ihrem Namen, wie Synology Calendar sie bei schooldesk unter „Andere Kalender“ zeigt. Das Skript findet sie selbst.
+  `--liste` zeigt alle Kalender, die das Skript sieht.
 
 ## 3. GitHub-Schlüssel nur für das Daten-Repo
 github.com → Settings → Developer settings → **Fine-grained tokens** → Generate new token
@@ -42,7 +42,7 @@ Systemsteuerung → **Aufgabenplaner** → Erstellen → Geplante Aufgabe → **
 - Benutzer: dein Benutzer · Zeitplan: egal (wird gleich manuell gestartet)
 - Skript:
   ```
-  python3 /volume1/homes/ingo/schooldesk/synology_kalender.py --test > /volume1/homes/ingo/schooldesk/test.txt 2>&1
+  python3 /volume1/homes/ingo/schooldesk/synology_kalender.py --liste > /volume1/homes/ingo/schooldesk/liste.txt 2>&1; python3 /volume1/homes/ingo/schooldesk/synology_kalender.py --test > /volume1/homes/ingo/schooldesk/test.txt 2>&1
   ```
 - Aufgabe markieren → **Ausführen** → `test.txt` in der File Station öffnen: Dort steht jeder Termin mit Kalender.
   (Fehlt `python3`, im Paket-Zentrum „Python 3.9“ installieren.)

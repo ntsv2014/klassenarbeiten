@@ -10,6 +10,7 @@ Die Synology wird dabei nicht von außen erreichbar gemacht.
 Nur Python-Standardbibliothek + openssl (beides auf DSM 7 vorhanden).
 
   python3 synology_kalender.py --neuer-schluessel   # einmalig: Schlüssel erzeugen
+  python3 synology_kalender.py --liste              # zeigt alle Kalender, die das Skript sieht
   python3 synology_kalender.py --test               # nur anzeigen, nichts hochladen
   python3 synology_kalender.py                      # normaler Lauf
 """
@@ -154,9 +155,7 @@ def caldav_holen(url, user, pw, von, bis):
   <C:time-range start="{f(von)}" end="{f(bis)}"/></C:comp-filter></C:comp-filter></C:filter>
 </C:calendar-query>'''
     todo = body.replace('name="VEVENT">\n  <C:time-range start="%s" end="%s"/>' % (f(von), f(bis)), 'name="VTODO">')
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE  # nur 127.0.0.1, eigenes Zertifikat der Synology
+    ctx = _ctx()
     auth = base64.b64encode(f'{user}:{pw}'.encode()).decode()
     texte = []
     for b in (body, todo):
@@ -174,6 +173,36 @@ def caldav_holen(url, user, pw, von, bis):
             texte.append(m.group(1).replace('&lt;', '<').replace('&gt;', '>').replace('&amp;', '&')
                          .replace('&#13;', '\r').replace('&#xD;', '\r'))
     return texte
+
+def _ctx():
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE  # nur 127.0.0.1, eigenes Zertifikat der Synology
+    return ctx
+
+def kalender_finden(basis, user, pw):
+    '''Alle Kalender, die der Benutzer sieht (auch freigegebene): {Anzeigename: URL}.'''
+    from urllib.parse import urljoin, unquote
+    if not basis.endswith('/'):
+        basis += '/'
+    body = ('<?xml version="1.0" encoding="utf-8"?><D:propfind xmlns:D="DAV:" '
+            'xmlns:C="urn:ietf:params:xml:ns:caldav"><D:prop><D:displayname/><D:resourcetype/></D:prop></D:propfind>')
+    auth = base64.b64encode(f'{user}:{pw}'.encode()).decode()
+    req = urllib.request.Request(basis, data=body.encode(), method='PROPFIND', headers={
+        'Authorization': 'Basic ' + auth, 'Depth': '1', 'Content-Type': 'application/xml; charset=utf-8'})
+    with urllib.request.urlopen(req, context=_ctx(), timeout=60) as r:
+        xml = r.read().decode('utf-8', 'replace')
+    aus = {}
+    for antwort in re.findall(r'<(?:\w+:)?response\b[^>]*>(.*?)</(?:\w+:)?response>', xml, re.S):
+        if not re.search(r'<(?:\w+:)?calendar\s*/>', antwort):
+            continue
+        href = re.search(r'<(?:\w+:)?href[^>]*>(.*?)</(?:\w+:)?href>', antwort, re.S)
+        name = re.search(r'<(?:\w+:)?displayname[^>]*>(.*?)</(?:\w+:)?displayname>', antwort, re.S)
+        if href:
+            url = urljoin(basis, href.group(1).strip())
+            n = name.group(1).strip() if name and name.group(1).strip() else unquote(url.rstrip('/').split('/')[-1])
+            aus[n.replace('&amp;', '&')] = url
+    return aus
 
 def eintraege(kal, texte, von_l, bis_l):
     aus = []
@@ -262,6 +291,20 @@ def main():
         return
     test = '--test' in sys.argv
     c = json.load(open(CONF, encoding='utf-8'))
+    basis = c.get('caldav_basis') or f"https://127.0.0.1:5001/caldav.php/{c['caldav_benutzer']}/"
+    gefunden = None
+    if '--liste' in sys.argv or any('url' not in k for k in c['kalender']):
+        gefunden = kalender_finden(basis, c['caldav_benutzer'], c['caldav_passwort'])
+    if '--liste' in sys.argv:
+        print('Gefundene Kalender:')
+        for n, u in sorted(gefunden.items()):
+            print(f'  {n:<28} {u}')
+        return
+    for kal in c['kalender']:
+        if 'url' not in kal:
+            if kal['name'] not in gefunden:
+                raise SystemExit(f"Kalender „{kal['name']}“ nicht gefunden. Vorhanden: {', '.join(sorted(gefunden))}")
+            kal['url'] = gefunden[kal['name']]
     jetzt = utc_zu_berlin(dt.datetime.utcnow())
     von_l = dt.datetime.combine(jetzt.date() - dt.timedelta(days=TAGE_ZURUECK), dt.time())
     bis_l = dt.datetime.combine(jetzt.date() + dt.timedelta(days=TAGE_VOR), dt.time())

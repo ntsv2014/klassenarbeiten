@@ -4,9 +4,9 @@
   "github_token": "github_pat_NUR-FUER-klassenarbeiten-daten",
   "schluessel": "AUS-DER-APP-UNTER-EINSTELLUNGEN-SYNOLOGY-KALENDER",
   "kalender": [
-    {"fuer": "Familie",  "url": "https://127.0.0.1:5001/caldav/BENUTZER/KALENDER-ID-FAMILIE/"},
-    {"fuer": "Jette",    "url": "https://127.0.0.1:5001/caldav/BENUTZER/KALENDER-ID-JETTE/"},
-    {"fuer": "Johannes", "url": "https://127.0.0.1:5001/caldav/BENUTZER/KALENDER-ID-JOHANNES/"},
-    {"fuer": "Ferien",   "url": "https://127.0.0.1:5001/caldav/BENUTZER/KALENDER-ID-FERIEN/"}
+    {"fuer": "Familie",  "name": "Familienkalender"},
+    {"fuer": "Ferien",   "name": "Ferien u Feiertage"},
+    {"fuer": "Jette",    "name": "Jette Family"},
+    {"fuer": "Johannes", "name": "Johannes Family"}
   ]
 }
