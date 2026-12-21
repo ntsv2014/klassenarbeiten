@@ -1,12 +1,22 @@
 # Synology-Kalender → School Desk App
 
-Die Synology schickt alle 15 Minuten die Termine der nächsten 4 Wochen **verschlüsselt** an GitHub
+Die Synology schickt tagsüber stündlich die Termine der nächsten 4 Wochen **verschlüsselt** an GitHub
 (`klassenarbeiten-daten/kalender.json`). Übertragen werden nur Titel und Zeit, keine Orte und keine Notizen.
 Die Synology bleibt von außen unerreichbar, weil sie Daten nur hinausschickt.
 In der App sieht jedes Kind den **Familienkalender und seinen eigenen**.
 
-## 1. Kalender-Schlüssel erzeugen (Handy, 1 Minute)
-App → ⚙︎ → **Synology-Kalender** → „🔑 Neuen Kalender-Schlüssel erzeugen“ → „Schlüssel anzeigen“ → kopieren.
+## 1. Kalender-Schlüssel erzeugen
+Am einfachsten am Computer, auf dem du auch die Konfiguration ausfüllst:
+1. App im Browser öffnen (https://ntsv2014.github.io/klassenarbeiten/) und als Ingo anmelden.
+2. Oben rechts ⚙︎ → Karte **Synology-Kalender** antippen (klappt auf).
+3. **🔑 Neuen Kalender-Schlüssel erzeugen** → Abfrage mit OK bestätigen.
+   Die rote Meldung „Noch keine Kalenderdaten von der Synology“ ist normal, solange das Skript noch nicht gelaufen ist.
+4. **🔑 Schlüssel anzeigen (für die Synology)** → **Kopieren** → in `synology_kalender.conf.json` bei `"schluessel"` einfügen.
+5. Auf jedes Handy/iPad bringen (auch deins): **🔗 Schlüssel auf ein Kindergerät bringen** → QR-Code mit dem Gerät scannen.
+   Android: Der Link öffnet sich in Chrome, die installierte App übernimmt den Schlüssel automatisch.
+   iPad (App auf dem Home-Bildschirm): Link kopieren, in der App ⚙︎ → Synology-Kalender ins Feld einfügen.
+
+Den Schlüssel nur **einmal** erzeugen. Ein neuer Schlüssel macht alle Geräte und die Synology-Konfiguration ungültig.
 
 ## 2. Synology-Benutzer nur zum Lesen (empfohlen)
 - Systemsteuerung → Benutzer → neuer Benutzer `schooldesk` (langes Passwort, keine Gruppen außer *users*).
@@ -39,13 +49,9 @@ Systemsteuerung → **Aufgabenplaner** → Erstellen → Geplante Aufgabe → **
 
 ## 6. Dauerbetrieb
 Dieselbe Aufgabe ändern: `--test` und die Umleitung in `test.txt` entfernen,
-Zeitplan **täglich, alle 15 Minuten wiederholen**, unter Aufgabeneinstellungen
+Zeitplan **täglich**, erste Ausführung **06:00**, Häufigkeit **alle 1 Stunde**, letzte Ausführung **22:00**, unter Aufgabeneinstellungen
 „Ausführungsdetails per E-Mail senden – nur bei abnormaler Beendigung“.
 Hochgeladen wird nur, wenn sich etwas geändert hat (keine Commit-Flut).
-
-## 7. Schlüssel auf die Kindergeräte
-App (Eltern) → ⚙︎ → Synology-Kalender → „🔗 Schlüssel auf ein Kindergerät bringen“ → QR-Code scannen.
-Bei der installierten App auf dem iPad: Link kopieren und im Kindergerät unter ⚙︎ → Synology-Kalender einfügen.
 
 ## Neuer Termin aus der App
 In „To do“ das Kalender-Symbol neben **Termine** antippen. Die App erstellt eine Termin-Datei.

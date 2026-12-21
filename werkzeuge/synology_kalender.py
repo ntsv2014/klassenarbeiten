@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Synology-Kalender -> School Desk App (verschlüsselt, nur lesend).
 
-Läuft auf der Synology (Aufgabenplaner, alle 15–30 Minuten). Liest die
+Läuft auf der Synology (Aufgabenplaner, tagsüber stündlich). Liest die
 eingestellten Kalender per CalDAV direkt auf dem Gerät (127.0.0.1), nimmt nur
 Termine/Aufgaben der nächsten Tage, behält nur Titel und Zeit, verschlüsselt
 alles und legt es als kalender.json ins private Repo klassenarbeiten-daten.
