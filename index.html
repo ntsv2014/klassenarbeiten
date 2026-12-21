@@ -565,7 +565,7 @@ function render(){
     /* Eltern: Kinder + Zahnrad wie bisher */
     if(!view||!(KINDER.includes(view)||view==='set')) view=KINDER[0];
     $('#tabs').innerHTML=KINDER.map(k=>`<button class="${view===k?'on':''}" data-v="${k}">${k}</button>`).join('')
-      +`<button class="ico" data-v="vorschau" aria-label="Ansicht des Kindes" title="So sieht es ${KINDER.includes(view)?esc(view):'das Kind'}">${ICO.eye}</button><button class="ico ${view==='set'?'on':''}" data-v="set" aria-label="Einstellungen">⚙︎</button>`;
+      +`<button class="ico" data-v="vorschau" aria-label="Ansicht des Kindes" title="So sieht es ${KINDER.includes(view)?esc(view):'das Kind'}">${ICO.eye}</button><button class="ico ${view==='set'?'on':''}" data-v="set" aria-label="Einstellungen">${TAB_SET}</button>`;
     $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=b.dataset.v;if(t==='vorschau')return vorschauStart(KINDER.includes(view)?view:KINDER[0]);if(KINDER.includes(t)&&KINDER.includes(view)&&t!==view)return zuKind(t);view=t;localStorage.setItem(VIEW_KEY,view);render();scrollTo(0,0)});
     if(view==='set') return renderSettings();
     $('#main').innerHTML=aktuellHtml(view)+faecherHtml(view); return wireMain(view);
@@ -575,7 +575,7 @@ function render(){
   $('#vbar').hidden=!vorschau; if(vorschau){$('#vbar').innerHTML=`${ICO.eye}<span>Ansicht von <b>${esc(vorschau)}</b></span>${KINDER.filter(x=>x!==vorschau).map(x=>`<button data-vk="${x}">${x}</button>`).join('')}<button data-vk="">Beenden</button>`;
     $('#vbar').querySelectorAll('[data-vk]').forEach(b=>b.onclick=()=>{const x=b.dataset.vk;if(!x)return vorschauEnde();vorschau=x;planTag=null;render()})}
   if(!['aktuell','faecher','kal','todo','set'].includes(sub)) sub='aktuell';
-  $('#tabs').innerHTML=(breit()?[['aktuell','Aktuell · Fächer · Kalender · To do'],['set','⚙︎']]:[['aktuell','Aktuell'],['faecher','Fächer'],['kal',TAB_KAL],['todo',TAB_TODO],['set','⚙︎']]).map(([v,t])=>`<button class="${sub===v||(breit()&&v==='aktuell'&&sub!=='set')?'on':''} ${['set','kal','todo'].includes(v)?'ico':''}" data-s="${v}" ${{set:'aria-label="Einstellungen"',kal:'aria-label="Kalender"',todo:'aria-label="To do"'}[v]||''}>${t}</button>`).join('');
+  $('#tabs').innerHTML=(breit()?[['aktuell','Aktuell · Fächer · Kalender · To do'],['set',TAB_SET]]:[['aktuell','Aktuell'],['faecher','Fächer'],['kal',TAB_KAL],['todo',TAB_TODO],['set',TAB_SET]]).map(([v,t])=>`<button class="${sub===v||(breit()&&v==='aktuell'&&sub!=='set')?'on':''} ${['set','kal','todo'].includes(v)?'ico':''}" data-s="${v}" ${{set:'aria-label="Einstellungen"',kal:'aria-label="Kalender"',todo:'aria-label="To do"'}[v]||''}>${t}</button>`).join('');
   $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=b.dataset.s,f=breit()?[]:['aktuell','faecher','kal','todo'];if(f.includes(t)&&f.includes(sub)&&t!==sub)return wischGo(f.indexOf(t)>f.indexOf(sub)?-1:1,t);sub=t;localStorage.setItem('ka.sub',sub);render();scrollTo(0,0)});
   if(sub==='set') return renderSettings();
   if(breit()&&sub!=='set'){$('#main').classList.add('breit');
@@ -740,6 +740,7 @@ function todoHtml(k){
     <div class="sec">${off.length?off.map(tdRow).join(''):'<p class="hint" style="padding:12px 14px;margin:0">Keine offenen Aufgaben.</p>'}</div>
     ${erl.length?`<button class="tdmore" id="tdErl">${tdErlZeigen?'Erledigte ausblenden':`Erledigt (${erl.length}) anzeigen`}</button>${tdErlZeigen?`<div class="sec">${erl.map(tdRow).join('')}</div><p class="hint" style="text-align:center">Erledigte Aufgaben werden nach 10 Tagen gelöscht.</p>`:''}`:''}`;
 }
+const TAB_SET='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
 const TAB_KAL='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M7.5 13h2M11 13h2M14.5 13h2M7.5 16.5h2M11 16.5h2"/></svg>';
 const TAB_TODO='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M8.5 10l1.3 1.3 2.2-2.3M14 10.2h2M8.5 15.5l1.3 1.3 2.2-2.3M14 15.7h2"/></svg>';
 let tmAlle=false;
