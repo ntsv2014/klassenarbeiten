@@ -18,6 +18,9 @@
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+.farben{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 8px}
+.farben .fw{border:2px solid transparent;border-radius:10px;height:46px;color:#fff;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding:0 0 5px}
+.farben .fw.on{border-color:var(--fg);box-shadow:inset 0 0 0 2px var(--card)}
 button,input,select,textarea{color:var(--fg);font-family:inherit}
 input,select,textarea{background:var(--card)}
 body{margin:0;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg);padding-bottom:env(safe-area-inset-bottom)}
@@ -298,10 +301,29 @@ const daysTo=s=>s?Math.round((new Date(s+'T00:00')-new Date(today()+'T00:00'))/8
 const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 const color=f=>FARBEN[f]||'#64748b';
 
+/* Farbpaletten – jede Person wählt ihre eigene (gespeichert in daten.json → farben[Name], gilt auf allen ihren Geräten) */
+const FARB_KEY='ka.farbe';
+const PALETTEN={
+  gruen:{n:'Petrol',h:['#115e59','#0f766e','#0f766e','#115e59','#ccfbf1'],d:['#5eead4','#042f2e','#14b8a6','#134e4a','#99f6e4']},
+  wald:{n:'Grün',h:['#166534','#15803d','#15803d','#14532d','#dcfce7'],d:['#86efac','#052e16','#22c55e','#14532d','#bbf7d0']},
+  blau:{n:'Blau',h:['#1e3a8a','#1d4ed8','#1d4ed8','#1e3a8a','#dbeafe'],d:['#93c5fd','#172554','#3b82f6','#1e3a8a','#bfdbfe']},
+  lila:{n:'Lila',h:['#5b21b6','#6d28d9','#6d28d9','#4c1d95','#ede9fe'],d:['#c4b5fd','#2e1065','#8b5cf6','#4c1d95','#ddd6fe']},
+  pink:{n:'Pink',h:['#9d174d','#be185d','#be185d','#831843','#fce7f3'],d:['#f9a8d4','#500724','#ec4899','#831843','#fbcfe8']},
+  rot:{n:'Rot',h:['#991b1b','#b91c1c','#b91c1c','#7f1d1d','#fee2e2'],d:['#fca5a5','#450a0a','#ef4444','#7f1d1d','#fecaca']},
+  orange:{n:'Orange',h:['#9a3412','#c2410c','#c2410c','#7c2d12','#ffedd5'],d:['#fdba74','#431407','#f97316','#7c2d12','#fed7aa']},
+  grau:{n:'Grau',h:['#1f2937','#374151','#374151','#1f2937','#e5e7eb'],d:['#d1d5db','#111827','#6b7280','#1f2937','#e5e7eb']},
+};
+function farbe(){const f=localStorage.getItem(FARB_KEY);return PALETTEN[f]?f:'gruen'}
+function applyFarbe(){
+  const p=PALETTEN[farbe()],v=a=>`--dg:${a[0]};--hdr:${a[1]};--acc:${a[2]};--tab:${a[3]};--tabfg:${a[4]}`;
+  let el=document.getElementById('palette'); if(!el){el=document.createElement('style');el.id='palette';document.head.appendChild(el)}
+  el.textContent=farbe()==='gruen'?'':`:root{${v(p.h)}}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){${v(p.d)}}}:root[data-theme=dark]{${v(p.d)}}`;
+}
 function applyTheme(t){
   if(t==='light'||t==='dark') document.documentElement.dataset.theme=t; else delete document.documentElement.dataset.theme;
   const dunkel=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
-  document.getElementById('tc')?.setAttribute('content',dunkel?'#042f2e':'#0f766e');
+  applyFarbe(); const p=PALETTEN[farbe()];
+  document.getElementById('tc')?.setAttribute('content',dunkel?p.d[1]:p.h[1]);
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>applyTheme(localStorage.getItem(THEME_KEY)||'auto'));
 applyTheme(localStorage.getItem(THEME_KEY)||'auto');
@@ -523,7 +545,8 @@ async function gruss(){
   dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
   dlg.showModal(); if(!vorschau){localStorage.setItem(GRUSS_KEY,heute);localStorage.setItem(GRUSS_KEY+'.zuletzt',JSON.stringify([...zuletzt.filter(i=>i!==x.id),x.id].slice(-120)))}
 }
-async function start(){await identify();await load();localStorage.setItem(LS,JSON.stringify(cfg))}
+async function start(){await identify();await load();localStorage.setItem(LS,JSON.stringify(cfg));farbeAusDaten()}
+function farbeAusDaten(){const f=D?.farben?.[me];if(f&&PALETTEN[f]&&f!==localStorage.getItem(FARB_KEY)){localStorage.setItem(FARB_KEY,f);applyTheme(localStorage.getItem(THEME_KEY)||'auto')}}
 async function refresh(){
   if(worker||!cfg||!D||Date.now()-lastSave<5000) return;
   try{await load();if(!$('#dlg').open&&!document.activeElement?.matches?.('input,textarea')){render();gruss()}else if(dlgOpen&&!document.activeElement?.matches?.('input,textarea,select'))dlgOpen()}catch(e){setStatus('⚠︎ '+e.message)}
@@ -1452,6 +1475,7 @@ async function renderSettings(errText){
       <button class="btn sec" id="sLink">🔗 Auf einem anderen Gerät anmelden</button><div id="sLinkOut"></div>
       <button class="btn sec" id="sPush">🔔 Mitteilungen auf diesem Gerät …</button>
       <button class="btn sec" id="sTheme">${{auto:'🌗 Design: Automatisch',light:'☀️ Design: Hell',dark:'🌙 Design: Dunkel'}[localStorage.getItem(THEME_KEY)||'auto']}</button>
+      <label style="margin-top:10px">Farbe</label><div class="farben">${Object.entries(PALETTEN).map(([k,p])=>`<button class="fw ${farbe()===k?'on':''}" data-farbe="${k}" title="${p.n}" aria-label="Farbe ${p.n}" style="background:${p.h[1]}"><span>${p.n}</span></button>`).join('')}</div>
       ${KINDER.includes(me)?`<button class="btn sec" id="sGruss">👋 Tagesgruß: ${localStorage.getItem(GRUSS_KEY+'.aus')?'aus':'an'}</button>`:''}
       <button class="btn sec" id="sReload">⟳ Jetzt neu laden</button>
       ${vorschau?'<p class="hint">Vorschau – Abmelden ist hier ausgeblendet.</p>':'<button class="btn sec" id="sOut">Abmelden (Schlüssel von diesem Gerät entfernen)</button>'}<div class="err">${esc(errText||'')}</div></div>`;
@@ -1464,6 +1488,8 @@ async function renderSettings(errText){
   $('#sInv')&&($('#sInv').oninput=()=>tryInv($('#sInv').value.trim()));
   if(!inApp) return;
   $('#sOut')&&($('#sOut').onclick=()=>{if(!confirm('Wirklich abmelden?'))return;localStorage.removeItem(LS);cfg=null;D=null;me=null;renderSettings()});
+  document.querySelectorAll('[data-farbe]').forEach(b=>b.onclick=()=>{const f=b.dataset.farbe;localStorage.setItem(FARB_KEY,f);applyTheme(localStorage.getItem(THEME_KEY)||'auto');render();
+    if(me&&D&&!vorschau) change('Farbe: '+PALETTEN[f].n,d=>{d.farben??={};d.farben[me]=f})});
   $('#sTheme').onclick=()=>{const n={auto:'light',light:'dark',dark:'auto'}[localStorage.getItem(THEME_KEY)||'auto'];localStorage.setItem(THEME_KEY,n);applyTheme(n);render()};
   pushStatus().then(sub=>{const b=$('#sPush');if(b)b.textContent=sub?'🔔 Mitteilungen: an (tippen zum Ausschalten)':'🔕 Mitteilungen einschalten (Stundenplanänderungen)'});
   $('#sPush').onclick=pushUmschalten;
