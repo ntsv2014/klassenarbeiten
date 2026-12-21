@@ -6,6 +6,7 @@
   "kalender": [
     {"fuer": "Familie",  "url": "https://127.0.0.1:5001/caldav/BENUTZER/KALENDER-ID-FAMILIE/"},
     {"fuer": "Jette",    "url": "https://127.0.0.1:5001/caldav/BENUTZER/KALENDER-ID-JETTE/"},
-    {"fuer": "Johannes", "url": "https://127.0.0.1:5001/caldav/BENUTZER/KALENDER-ID-JOHANNES/"}
+    {"fuer": "Johannes", "url": "https://127.0.0.1:5001/caldav/BENUTZER/KALENDER-ID-JOHANNES/"},
+    {"fuer": "Ferien",   "url": "https://127.0.0.1:5001/caldav/BENUTZER/KALENDER-ID-FERIEN/"}
   ]
 }

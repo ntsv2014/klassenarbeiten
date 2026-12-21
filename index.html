@@ -743,12 +743,12 @@ const KALPLUS='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" strok
 let tmAlle=false;
 const kurzD=d=>fmtDate(d).replace(/\.\d{4}$/,'.');
 function termineVon(k){if(!KAL)return [];const t=today(),bis=plusTage(t,tmAlle?28:7);
-  return (KAL.termine||[]).filter(x=>(x.kal==='Familie'||x.kal===k)&&(x.art==='aufgabe'?x.start.slice(0,10)<bis:(x.ende||x.start).slice(0,10)>=t&&x.start.slice(0,10)<bis))}
+  return (KAL.termine||[]).filter(x=>(x.kal===k||!KINDER.includes(x.kal))&&(x.art==='aufgabe'?x.start.slice(0,10)<bis:(x.ende||x.start).slice(0,10)>=t&&x.start.slice(0,10)<bis))}
 function termineHtml(k){
   const hat=!!localStorage.getItem(KK), l=termineVon(k), t=today();
   const tag=d=>{const ds=d.slice(0,10);return ds<t?'überfällig':ds===t?'heute':ds===plusTage(t,1)?'morgen':kurzD(ds)};
   const zeile=x=>{const lauf=x.art!=='aufgabe'&&x.start.slice(0,10)<t;const zeit=x.ganztag?(x.ende&&x.ende!==x.start?'bis '+kurzD(x.ende):'ganztags'):x.start.slice(11)+(x.ende&&x.ende.slice(0,10)===x.start.slice(0,10)?'–'+x.ende.slice(11):'');
-    return `<div class="tr tm"><div class="tt"><b>${x.art==='aufgabe'?'☐ ':''}${esc(x.titel)}</b><span class="dt">${lauf?'läuft · ':''}${esc(x.art==='aufgabe'?'Aufgabe':zeit)}</span></div><span class="tmk ${x.kal==='Familie'?'fam':''}">${esc(x.kal)}</span></div>`};
+    return `<div class="tr tm"><div class="tt"><b>${x.art==='aufgabe'?'☐ ':''}${esc(x.titel)}</b><span class="dt">${lauf?'läuft · ':''}${esc(x.art==='aufgabe'?'Aufgabe':zeit)}</span></div><span class="tmk ${KINDER.includes(x.kal)?'':'fam'}">${esc(x.kal)}</span></div>`};
   const gruppen={}; for(const x of l){const g=x.art!=='aufgabe'&&x.start.slice(0,10)<t?'heute':tag(x.start);(gruppen[g]??=[]).push(x)}
   const body=!hat?`<p class="hint" style="padding:12px 14px;margin:0">Termine aus dem Synology-Kalender erscheinen hier, sobald der Kalender-Schlüssel unter ⚙︎ eingetragen ist.</p>`
     :KALERR&&!KAL?`<p class="hint" style="padding:12px 14px;margin:0">⚠︎ ${esc(KALERR)}</p>`
