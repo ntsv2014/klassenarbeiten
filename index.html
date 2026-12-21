@@ -584,7 +584,7 @@ function datumLoeschbar(root){
 new MutationObserver(()=>{const d=document.getElementById('dlg');if(d)datumLoeschbar(d)}).observe(document.documentElement,{childList:true,subtree:true});
 function render(){
   if(!D) return;
-  $('#main').classList.remove('breit'); document.body.classList.toggle('breit',breit());
+  $('#main').classList.remove('breit'); document.body.classList.toggle('breit',BREIT.matches);
   $('#sub').hidden=true;
   if(!vorschau)$('#vbar').hidden=true;
   if(isParent){
@@ -594,6 +594,10 @@ function render(){
       +`<button class="ico" data-v="vorschau" aria-label="Ansicht des Kindes" title="So sieht es ${KINDER.includes(view)?esc(view):'das Kind'}">${ICO.eye}</button><button class="ico ${view==='set'?'on':''}" data-v="set" aria-label="Einstellungen">${TAB_SET}</button>`;
     $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=b.dataset.v;if(t==='vorschau')return vorschauStart(KINDER.includes(view)?view:KINDER[0]);if(KINDER.includes(t)&&KINDER.includes(view)&&t!==view)return zuKind(t);view=t;localStorage.setItem(VIEW_KEY,view);render();scrollTo(0,0)});
     if(view==='set') return renderSettings();
+    /* Breite Bildschirme (PC, iPad): wie bei den Kindern in Spalten */
+    if(BREIT.matches){$('#main').classList.add('breit');
+      $('#main').innerHTML=`<div class="spalte">${aktuellHtml(view)}</div><div class="spalte">${faecherHtml(view)}</div><div class="spalte">${termineHtml(view)}${todoHtml(view)}</div>`;
+      wireMain(view); wireKal(); return wireTodo(view)}
     $('#main').innerHTML=aktuellHtml(view)+faecherHtml(view); return wireMain(view);
   }
   /* Kinder: Aktuell / Fächer / Zahnrad */
