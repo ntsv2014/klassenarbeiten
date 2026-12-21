@@ -81,6 +81,11 @@ html,body{overflow-x:hidden}@media (max-width:700px){html,body{touch-action:pan-
 .setup:has(h3.tgl){padding:0}.setup:has(h3.tgl)>:not(h3){margin-left:16px;margin-right:16px}.setup:has(h3.tgl)>:last-child{margin-bottom:16px}
 label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 .setup input,.setup select,.setup textarea,dialog input,dialog select,dialog textarea{width:100%;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px}
+/* iPad/iPhone (Safari): Datumsfelder sonst schmaler, mittig und niedriger als die anderen Felder */
+dialog input,dialog select,.setup input,.setup select{min-height:42px;box-sizing:border-box}
+dialog input[type=date],.setup input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;line-height:1.3;text-align:left;background:var(--card)}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.3em}
+input[type=date]::-webkit-calendar-picker-indicator{opacity:.6}
 textarea{min-height:70px;resize:vertical}
 .hint{font-size:13px;color:var(--mute)}
 /* To do: schlanke Liste wie in der Einkaufsliste */
