@@ -176,7 +176,7 @@ main>h2:first-child{margin-top:6px}main>#plan:first-child h2{margin-top:-2px}
 .std small.tx{flex-basis:100%;color:var(--mute);font-size:12.5px}.std small.lb{font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 6px;background:var(--soonc);color:#fff}
 .std.entfall b{text-decoration:line-through;color:var(--mute)}.std.entfall small.lb{background:var(--warn)}.std.raum small.lb,.std.zusatz small.lb{background:var(--acc)}
 .std.vorbei{opacity:.45}
-.tr.tm{cursor:default}.tmg{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;padding:8px 14px 2px}.tmk{font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--btn2);color:var(--fg);white-space:nowrap}.tmk.fam{background:var(--acc);color:#fff}
+.tmtag{font-size:14px;font-weight:700;color:var(--fg);margin:14px 4px 5px;padding-bottom:3px;border-bottom:2px solid var(--line)}.tmtag.heute{color:var(--dg);border-color:var(--dg)}.tmz{display:flex;align-items:baseline;gap:12px;padding:9px 14px;border-bottom:1px solid var(--line)}.tmz:last-child{border-bottom:0}.tmt{flex:0 0 58px;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}.tmn{flex:1;min-width:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .std.lms{cursor:pointer;align-items:baseline}.std.lms .sf>b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.std small.lb.neu{background:var(--acc)}.std.lms .zt{min-width:64px}.std.lms.erl b{text-decoration:line-through;color:var(--mute)}.std.lms small.tx .btn{display:inline-block;width:auto;margin:6px 8px 0 0}.std.lms small.akt{display:flex;flex-wrap:nowrap;gap:8px}.std.lms small.akt .btn{margin:6px 0 0;white-space:nowrap;text-decoration:none;text-align:center}
 .ups{display:flex;gap:8px;margin-top:8px}.lkfehlt select{margin:6px 0 4px}.lkfehlt{border:2px solid var(--soonc)}
 .ups.top{margin:0 0 10px}
@@ -574,18 +574,19 @@ function render(){
   view=vorschau||(KINDER.includes(me)?me:KINDER[0]);
   $('#vbar').hidden=!vorschau; if(vorschau){$('#vbar').innerHTML=`${ICO.eye}<span>Ansicht von <b>${esc(vorschau)}</b></span>${KINDER.filter(x=>x!==vorschau).map(x=>`<button data-vk="${x}">${x}</button>`).join('')}<button data-vk="">Beenden</button>`;
     $('#vbar').querySelectorAll('[data-vk]').forEach(b=>b.onclick=()=>{const x=b.dataset.vk;if(!x)return vorschauEnde();vorschau=x;planTag=null;render()})}
-  if(!['aktuell','faecher','todo','set'].includes(sub)) sub='aktuell';
-  $('#tabs').innerHTML=(breit()?[['aktuell','Aktuell · Fächer · To do'],['set','⚙︎']]:[['aktuell','Aktuell'],['faecher','Fächer'],['todo','To do'],['set','⚙︎']]).map(([v,t])=>`<button class="${sub===v||(breit()&&v==='aktuell'&&sub!=='set')?'on':''} ${v==='set'?'ico':''}" data-s="${v}" ${v==='set'?'aria-label="Einstellungen"':''}>${t}</button>`).join('');
-  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=b.dataset.s,f=breit()?[]:['aktuell','faecher','todo'];if(f.includes(t)&&f.includes(sub)&&t!==sub)return wischGo(f.indexOf(t)>f.indexOf(sub)?-1:1,t);sub=t;localStorage.setItem('ka.sub',sub);render();scrollTo(0,0)});
+  if(!['aktuell','faecher','kal','todo','set'].includes(sub)) sub='aktuell';
+  $('#tabs').innerHTML=(breit()?[['aktuell','Aktuell · Fächer · Kalender · To do'],['set','⚙︎']]:[['aktuell','Aktuell'],['faecher','Fächer'],['kal',TAB_KAL],['todo',TAB_TODO],['set','⚙︎']]).map(([v,t])=>`<button class="${sub===v||(breit()&&v==='aktuell'&&sub!=='set')?'on':''} ${['set','kal','todo'].includes(v)?'ico':''}" data-s="${v}" ${{set:'aria-label="Einstellungen"',kal:'aria-label="Kalender"',todo:'aria-label="To do"'}[v]||''}>${t}</button>`).join('');
+  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=b.dataset.s,f=breit()?[]:['aktuell','faecher','kal','todo'];if(f.includes(t)&&f.includes(sub)&&t!==sub)return wischGo(f.indexOf(t)>f.indexOf(sub)?-1:1,t);sub=t;localStorage.setItem('ka.sub',sub);render();scrollTo(0,0)});
   if(sub==='set') return renderSettings();
   if(breit()&&sub!=='set'){$('#main').classList.add('breit');
-    $('#main').innerHTML=`<div class="spalte">${aktuellHtml(view)}</div><div class="spalte">${faecherHtml(view)}</div><div class="spalte">${todoHtml(view)}</div>`;
-    wireMain(view); return wireTodo(view)}
+    $('#main').innerHTML=`<div class="spalte">${aktuellHtml(view)}</div><div class="spalte">${faecherHtml(view)}</div><div class="spalte">${termineHtml(view)}${todoHtml(view)}</div>`;
+    wireMain(view); wireKal(); return wireTodo(view)}
   if(sub==='todo'){$('#main').innerHTML=todoHtml(view);return wireTodo(view)}
+  if(sub==='kal'){$('#main').innerHTML=termineHtml(view);return wireKal()}
   $('#main').innerHTML=sub==='faecher'?faecherHtml(view):aktuellHtml(view); wireMain(view);
 }
 /* Wischen: Ansicht folgt dem Finger und blendet über (wie in der NTSV-App) */
-const wischFolge=()=>isParent?(view==='set'?[]:KINDER):breit()?[]:['aktuell','faecher','todo'];
+const wischFolge=()=>isParent?(view==='set'?[]:KINDER):breit()?[]:['aktuell','faecher','kal','todo'];
 const wischAktiv=()=>isParent?view:sub;
 let wBusy=false;
 /* ohne Ziel (Wischen): Nachbar-Tab; mit Ziel (Antippen): genau dieser Tab */
@@ -733,69 +734,33 @@ function tdRow(x){
 function todoHtml(k){
   const all=todosOf(k), off=all.filter(x=>!x.erledigt).sort(tdSort), erl=all.filter(x=>x.erledigt).sort((a,b)=>String(b.erledigtAm||'').localeCompare(String(a.erledigtAm||'')));
   const warte=(D.auftraege||[]).filter(a=>a.art==='todofoto'&&a.kind===k&&a.status!=='erledigt'&&a.status!=='fehler');
-  return `${termineHtml(k)}<h2><span class="sp">To do</span><button id="tdNeu" class="plus" aria-label="Neue Erinnerung" title="Neue Erinnerung">${PLUSKREIS}</button></h2>
+  return `<h2><span class="sp">To do</span><button id="tdNeu" class="plus" aria-label="Neue Erinnerung" title="Neue Erinnerung">${PLUSKREIS}</button></h2>
     ${warte.length?`<div class="sec"><div class="tr wait"><div class="tt"><b><span style="display:inline-flex;vertical-align:-3px;margin-right:4px">${ICO.cam}</span>Foto wird ausgewertet …</b><span class="dt">Die Aufgaben erscheinen hier in wenigen Minuten.</span></div></div></div>`:''}
     ${(D.auftraege||[]).filter(a=>a.art==='todofoto'&&a.kind===k&&a.status==='fehler').map(a=>`<div class="sec"><div class="tr wait"><div class="tt"><b><span style="display:inline-flex;vertical-align:-3px;margin-right:4px">${ICO.cam}</span>Foto nicht erkannt</b><span class="dt" style="white-space:normal">${esc(a.hinweis||'Bitte ein schärferes Foto aufnehmen.')}</span></div><button class="ed" data-tdfx="${a.id}" aria-label="Hinweis schließen">✕</button></div></div>`).join('')}
     <div class="sec">${off.length?off.map(tdRow).join(''):'<p class="hint" style="padding:12px 14px;margin:0">Keine offenen Aufgaben.</p>'}</div>
     ${erl.length?`<button class="tdmore" id="tdErl">${tdErlZeigen?'Erledigte ausblenden':`Erledigt (${erl.length}) anzeigen`}</button>${tdErlZeigen?`<div class="sec">${erl.map(tdRow).join('')}</div><p class="hint" style="text-align:center">Erledigte Aufgaben werden nach 10 Tagen gelöscht.</p>`:''}`:''}`;
 }
-const KALPLUS='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4M12 12.5v5M9.5 15h5"/></svg>';
+const TAB_KAL='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M7.5 13h2M11 13h2M14.5 13h2M7.5 16.5h2M11 16.5h2"/></svg>';
+const TAB_TODO='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M8.5 10l1.3 1.3 2.2-2.3M14 10.2h2M8.5 15.5l1.3 1.3 2.2-2.3M14 15.7h2"/></svg>';
 let tmAlle=false;
 const kurzD=d=>fmtDate(d).replace(/\.\d{4}$/,'.');
 function termineVon(k){if(!KAL)return [];const t=today(),bis=plusTage(t,tmAlle?28:7);
   return (KAL.termine||[]).filter(x=>(x.kal===k||!KINDER.includes(x.kal))&&(x.art==='aufgabe'?x.start.slice(0,10)<bis:(x.ende||x.start).slice(0,10)>=t&&x.start.slice(0,10)<bis))}
 function termineHtml(k){
   const hat=!!localStorage.getItem(KK), l=termineVon(k), t=today();
-  const tag=d=>{const ds=d.slice(0,10);return ds<t?'überfällig':ds===t?'heute':ds===plusTage(t,1)?'morgen':kurzD(ds)};
-  const zeile=x=>{const lauf=x.art!=='aufgabe'&&x.start.slice(0,10)<t;const zeit=x.ganztag?(x.ende&&x.ende!==x.start?'bis '+kurzD(x.ende):'ganztags'):x.start.slice(11)+(x.ende&&x.ende.slice(0,10)===x.start.slice(0,10)?'–'+x.ende.slice(11):'');
-    return `<div class="tr tm"><div class="tt"><b>${x.art==='aufgabe'?'☐ ':''}${esc(x.titel)}</b><span class="dt">${lauf?'läuft · ':''}${esc(x.art==='aufgabe'?'Aufgabe':zeit)}</span></div><span class="tmk ${KINDER.includes(x.kal)?'':'fam'}">${esc(x.kal)}</span></div>`};
-  const gruppen={}; for(const x of l){const g=x.art!=='aufgabe'&&x.start.slice(0,10)<t?'heute':tag(x.start);(gruppen[g]??=[]).push(x)}
-  const body=!hat?`<p class="hint" style="padding:12px 14px;margin:0">Termine aus dem Synology-Kalender erscheinen hier, sobald der Kalender-Schlüssel unter ⚙︎ eingetragen ist.</p>`
-    :KALERR&&!KAL?`<p class="hint" style="padding:12px 14px;margin:0">⚠︎ ${esc(KALERR)}</p>`
-    :!KAL?`<p class="hint" style="padding:12px 14px;margin:0">Lade Termine …</p>`
-    :l.length?Object.entries(gruppen).map(([g,xs])=>`<div class="tmg">${esc(g)}</div>${xs.map(zeile).join('')}`).join('')
-    :`<p class="hint" style="padding:12px 14px;margin:0">Keine Termine in den nächsten ${tmAlle?4:1} ${tmAlle?'Wochen':'Woche'}.</p>`;
-  return `<h2><span class="sp">Termine</span><button id="tmNeu" class="plus" aria-label="Neuer Termin" title="Neuer Termin">${KALPLUS}</button></h2>
-    <div class="sec">${body}</div>${hat&&KAL?`<button class="tdmore" id="tmMehr">${tmAlle?'Nur nächste Woche':'Nächste 4 Wochen anzeigen'}</button>`:''}`;
+  const tag=ds=>ds<=t?'Heute':ds===plusTage(t,1)?'Morgen':kurzD(ds);
+  const zeile=x=>{const lauf=x.art!=='aufgabe'&&x.start.slice(0,10)<t;
+    const zeit=x.art==='aufgabe'?'☐':x.ganztag?(x.ende&&x.ende!==x.start?'bis '+kurzD(x.ende).replace(/^\S+ /,''):'ganztags'):lauf?'läuft':x.start.slice(11);
+    return `<div class="tmz"><span class="tmt">${esc(zeit)}</span><span class="tmn">${esc(x.titel)}</span></div>`};
+  const gruppen={}; for(const x of l){const g=tag(x.art!=='aufgabe'&&x.start.slice(0,10)<t?t:x.start.slice(0,10));(gruppen[g]??=[]).push(x)}
+  const body=!hat?`<div class="sec"><p class="hint" style="padding:12px 14px;margin:0">Termine aus dem Synology-Kalender erscheinen hier, sobald der Kalender-Schlüssel unter ⚙︎ eingetragen ist.</p></div>`
+    :KALERR&&!KAL?`<div class="sec"><p class="hint" style="padding:12px 14px;margin:0">⚠︎ ${esc(KALERR)}</p></div>`
+    :!KAL?`<div class="sec"><p class="hint" style="padding:12px 14px;margin:0">Lade Termine …</p></div>`
+    :l.length?Object.entries(gruppen).map(([g,xs])=>`<div class="tmtag ${g==='Heute'?'heute':''}">${esc(g)}</div><div class="sec">${xs.map(zeile).join('')}</div>`).join('')
+    :`<div class="sec"><p class="hint" style="padding:12px 14px;margin:0">Keine Termine in den nächsten ${tmAlle?'4 Wochen':'7 Tagen'}.</p></div>`;
+  return `<h2><span class="sp">Kalender</span></h2>${body}${hat&&KAL?`<button class="tdmore" id="tmMehr">${tmAlle?'Nur nächste 7 Tage':'Nächste 4 Wochen anzeigen'}</button>`:''}`;
 }
-/* Neuer Termin: öffnet die Kalender-App des Geräts (dort landet er per DAVx5 auf der Synology) */
-const icsEsc=v=>String(v).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
-function terminDialog(k){
-  const dlg=$('#dlg'); dlgOpen=null; const letzte=localStorage.getItem('ka.tmKal')||'Familie';
-  const kals=[['Handy','Nur auf diesem Handy'],['Familie','Familienkalender (Synology)'],[k,'Kalender von '+k+' (Synology)']];
-  dlg.innerHTML=`<div class="dhead"><h3>Neuer Termin</h3><button id="tmX" aria-label="Schließen">✕</button></div>
-    <label>Was?</label><input id="tmT" autocapitalize="sentences" placeholder="z. B. Theater-AG Probe">
-    <label>Wann?</label><input id="tmD" type="date" value="${today()}">
-    <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:15px;color:var(--fg)"><input type="checkbox" id="tmG" style="width:20px;height:20px;margin:0"> ganztägig</label>
-    <div class="row" id="tmZ"><div><label>von</label><input id="tmV" type="time" value="15:00"></div><div><label>bis</label><input id="tmB" type="time" value="16:00"></div></div>
-    <label>Wo?</label><input id="tmO" placeholder="optional">
-    <label>In welchen Kalender?</label><select id="tmK">${kals.map(([v,t])=>`<option value="${esc(v)}" ${v===letzte?'selected':''}>${esc(t)}</option>`).join('')}</select>
-    <p class="hint" id="tmH"></p>
-    <div class="row"><button class="btn sec" id="tmAb">Abbrechen</button><button class="btn" id="tmOk">In Kalender übernehmen</button></div>`;
-  const hint=()=>{const v=$('#tmK').value;$('#tmH').textContent=`Gleich öffnet sich die Kalender-App. Dort oben den Kalender „${v==='Handy'?'Mein Kalender / Telefon':v==='Familie'?'Familie':v}“ auswählen und speichern.${v!=='Handy'?' Er kommt auf die Synology, sobald das Handy wieder im WLAN zu Hause ist.':''}`};
-  hint(); $('#tmK').onchange=hint; $('#tmG').onchange=()=>$('#tmZ').hidden=$('#tmG').checked;
-  $('#tmB').onfocus=()=>{}; $('#tmV').onchange=()=>{const [h,m]=$('#tmV').value.split(':').map(Number);if(!isNaN(h))$('#tmB').value=pad(Math.min(23,h+1))+':'+pad(m)};
-  const zu=()=>dlg.close(); $('#tmX').onclick=zu; $('#tmAb').onclick=zu;
-  dlg.showModal(); setTimeout(()=>$('#tmT').focus(),50);
-  $('#tmOk').onclick=()=>{
-    const titel=$('#tmT').value.trim(), d=$('#tmD').value, gt=$('#tmG').checked, v=$('#tmV').value, b=$('#tmB').value;
-    if(!titel||!d){$('#tmT').focus();return setStatus('⚠︎ Bitte Titel und Datum eintragen')}
-    localStorage.setItem('ka.tmKal',$('#tmK').value);
-    const D8=x=>x.replace(/-/g,''), T6=x=>x.replace(':','')+'00', jetzt=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
-    const zeit=gt?`DTSTART;VALUE=DATE:${D8(d)}\r\nDTEND;VALUE=DATE:${D8(plusTage(d,1))}`
-      :`DTSTART;TZID=Europe/Berlin:${D8(d)}T${T6(v)}\r\nDTEND;TZID=Europe/Berlin:${D8(b<=v?plusTage(d,1):d)}T${T6(b)}`;
-    const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//School Desk App//DE','BEGIN:VTIMEZONE','TZID:Europe/Berlin',
-      'BEGIN:DAYLIGHT','TZOFFSETFROM:+0100','TZOFFSETTO:+0200','TZNAME:CEST','DTSTART:19700329T020000','RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU','END:DAYLIGHT',
-      'BEGIN:STANDARD','TZOFFSETFROM:+0200','TZOFFSETTO:+0100','TZNAME:CET','DTSTART:19701025T030000','RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU','END:STANDARD','END:VTIMEZONE',
-      'BEGIN:VEVENT','UID:'+Date.now().toString(36)+Math.random().toString(36).slice(2)+'@schooldesk','DTSTAMP:'+jetzt,zeit,'SUMMARY:'+icsEsc(titel),
-      ...($('#tmO').value.trim()?['LOCATION:'+icsEsc($('#tmO').value.trim())]:[]),'END:VEVENT','END:VCALENDAR'].join('\r\n');
-    const blob=new Blob([ics],{type:'text/calendar'}), url=URL.createObjectURL(blob);
-    if(/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document){location.href=url}
-    else{const a=document.createElement('a');a.href=url;a.download=titel.replace(/[^\wäöüÄÖÜß -]/g,'').slice(0,40)+'.ics';document.body.appendChild(a);a.click();a.remove();
-      setStatus('Termin-Datei geladen – unten „Öffnen“ tippen, dann Kalender wählen und speichern')}
-    setTimeout(()=>URL.revokeObjectURL(url),60000); zu();
-  };
-}
+function wireKal(){$('#tmMehr')&&($('#tmMehr').onclick=()=>{tmAlle=!tmAlle;render()})}
 function tdAufraeumen(k){
   const grenze=plusTage(today(),-10), alt=todosOf(k).filter(x=>x.erledigt&&x.erledigtAm&&x.erledigtAm<grenze);
   if(alt.length) change(`To do: ${alt.length} alte erledigte Aufgaben gelöscht`,d=>{const kk=d.kinder[k];kk.todos=(kk.todos||[]).filter(x=>!(x.erledigt&&x.erledigtAm&&x.erledigtAm<grenze))});
@@ -803,8 +768,6 @@ function tdAufraeumen(k){
 function wireTodo(k){
   tdAufraeumen(k);
   $('#tdNeu').onclick=()=>todoDialog(k,null);
-  $('#tmNeu').onclick=()=>terminDialog(k);
-  $('#tmMehr')&&($('#tmMehr').onclick=()=>{tmAlle=!tmAlle;render()});
   $('#tdErl')&&($('#tdErl').onclick=()=>{tdErlZeigen=!tdErlZeigen;render()});
   $('#main').querySelectorAll('[data-tdfx]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const id=b.dataset.tdfx;change('To do: Foto-Hinweis geschlossen',d=>{d.auftraege=(d.auftraege||[]).filter(x=>x.id!==id)})});
   $('#main').querySelectorAll('[data-tde]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();todoDialog(k,b.dataset.tde)});
@@ -1435,7 +1398,7 @@ async function renderSettings(errText){
       ${KINDER.map(k=>`<label class="kl"><span>${k}${klasseJetzt(k)?' · '+klasseJetzt(k)+'. Klasse':''}</span><span class="hint">Schuljahr ${schuljahr()}/${String(schuljahr()+1).slice(2)}</span></label><textarea data-foe="${k}" style="min-height:56px" placeholder="z. B. freies Formulieren, Rechtschreibung">${esc(D.kinder[k]?.foerdern||'')}</textarea>`).join('')}</div>`;
     h+=`<div class="setup"><h3>Termine aus IServ</h3><p class="hint" style="margin:0 0 6px">Jeden Morgen werden die Klausuren aus dem IServ-Klausurplan übernommen (neue Termine und Verschiebungen). Weitere Arbeiten über das Plus unter Fächer eintragen.</p>
       ${KINDER.map(k=>`<div class="kl"><span>${k}</span><span>${D.kinder[k]?.iserv?'<span style="color:var(--ok)">✓ verbunden</span>':'<span class="hint">noch nicht verbunden</span>'}</span></div>`).join('')}</div>
-      <div class="setup"><h3>Synology-Kalender</h3><p class="hint" style="margin:0 0 6px">Termine aus dem Familienkalender und dem Kalender des Kindes erscheinen im Tab „To do“. Sie liegen verschlüsselt bei GitHub; lesen kann sie nur ein Gerät mit dem Kalender-Schlüssel.</p>
+      <div class="setup"><h3>Synology-Kalender</h3><p class="hint" style="margin:0 0 6px">Termine aus Familien-, Ferien- und Kinderkalender erscheinen im Kalender-Tab. Sie liegen verschlüsselt bei GitHub; lesen kann sie nur ein Gerät mit dem Kalender-Schlüssel.</p>
       <div class="kl"><span>Schlüssel auf diesem Gerät</span><span>${localStorage.getItem(KK)?(KALERR&&!KAL?'<span style="color:var(--warn)">⚠︎ '+esc(KALERR)+'</span>':'<span style="color:var(--ok)">✓</span>'):'<span class="hint">fehlt</span>'}</span></div>
       ${KAL?.stand?`<div class="kl"><span>Letzte Änderung</span><span class="hint">${esc(fmtDate(KAL.stand.slice(0,10)))} ${esc(KAL.stand.slice(11))}</span></div>`:''}
       <input id="sKK" placeholder="Kalender-Schlüssel oder Link einfügen" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:8px">

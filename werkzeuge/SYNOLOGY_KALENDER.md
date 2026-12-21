@@ -3,7 +3,7 @@
 Die Synology schickt tagsüber stündlich die Termine der nächsten 4 Wochen **verschlüsselt** an GitHub
 (`klassenarbeiten-daten/kalender.json`). Übertragen werden nur Titel und Zeit, keine Orte und keine Notizen.
 Die Synology bleibt von außen unerreichbar, weil sie Daten nur hinausschickt.
-In der App sieht jedes Kind den **Familienkalender und seinen eigenen**.
+In der App (Kalender-Tab) sieht jedes Kind Familien- und Ferienkalender und seinen eigenen. Termine werden über die App nicht eingetragen.
 
 ## 1. Kalender-Schlüssel erzeugen
 Am einfachsten am Computer, auf dem du auch die Konfiguration ausfüllst:
@@ -52,8 +52,3 @@ Dieselbe Aufgabe ändern: `--test` und die Umleitung in `test.txt` entfernen,
 Zeitplan **täglich**, erste Ausführung **06:00**, Häufigkeit **alle 1 Stunde**, letzte Ausführung **22:00**, unter Aufgabeneinstellungen
 „Ausführungsdetails per E-Mail senden – nur bei abnormaler Beendigung“.
 Hochgeladen wird nur, wenn sich etwas geändert hat (keine Commit-Flut).
-
-## Neuer Termin aus der App
-In „To do“ das Kalender-Symbol neben **Termine** antippen. Die App erstellt eine Termin-Datei.
-Die Kalender-App des Handys öffnet sie, dort den Kalender wählen und speichern.
-DAVx5 überträgt den Termin zur Synology, sobald das Handy wieder im WLAN zu Hause ist.
