@@ -1511,6 +1511,8 @@ async function renderSettings(errText){
       <button class="btn sec" id="sReload">⟳ Jetzt neu laden</button>
       ${vorschau?'<p class="hint">Vorschau – Abmelden ist hier ausgeblendet.</p>':'<button class="btn sec" id="sOut">Abmelden (Schlüssel von diesem Gerät entfernen)</button>'}<div class="err">${esc(errText||'')}</div></div>`;
   }
+  /* Eltern: „Dieses Gerät“ als erste Karte */
+  {const i=h.indexOf('<div class="setup"><h3>Dieses Gerät</h3>');if(inApp&&isParent&&i>0)h=h.slice(i)+h.slice(0,i)}
   $('#main').innerHTML=h;
   const connect=async c=>{cfg=c;try{await start();view=null;render();setStatus('Willkommen, '+me+'!');gruss()}catch(e){cfg=null;D=null;me=null;renderSettings(e.message)}};
   $('#sGo')&&($('#sGo').onclick=()=>{const t=clean($('#sToken').value);if(!t){$('#sErr').textContent='Bitte Schlüssel eintragen';return}connect({name:$('#sName').value.trim()||undefined,token:t})});

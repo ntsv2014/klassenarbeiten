@@ -1,6 +1,6 @@
 /* Service Worker: macht die Seite installierbar und hält die App-Dateien offline bereit.
    Daten (api.github.com) werden nie zwischengespeichert. */
-const CACHE='klassenarbeiten-v77';
+const CACHE='klassenarbeiten-v78';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./qrcode.js','./gruss.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 /* nur eigene alte Stände löschen – alle Apps unter ntsv2014.github.io teilen sich den Speicher */
@@ -13,7 +13,7 @@ self.addEventListener('fetch',e=>{
 /* Mitteilungen (z. B. Stundenplanänderungen) */
 self.addEventListener('push',e=>{
   let d={};try{d=e.data?e.data.json():{}}catch{d={body:e.data&&e.data.text()}}
-  e.waitUntil(self.registration.showNotification(d.title||'Klausuren',{body:d.body||'',icon:'icon-192.png',badge:'icon-192.png',tag:d.tag||'klausuren',renotify:true,data:{url:d.url||'./'}}));
+  e.waitUntil(self.registration.showNotification(d.title||'School Desk',{body:d.body||'',icon:'icon-192.png',badge:'icon-192.png',tag:d.tag||'klausuren',renotify:true,data:{url:d.url||'./'}}));
 });
 self.addEventListener('notificationclick',e=>{
   e.notification.close();
