@@ -308,7 +308,7 @@ const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024)
 const color=f=>FARBEN[f]||'#64748b';
 
 /* Farbpaletten – jede Person wählt ihre eigene (gespeichert in daten.json → farben[Name], gilt auf allen ihren Geräten) */
-const FARB_KEY='ka.farbe';
+const FARB_KEY='ka.farbe'; let leisteT=0;
 const PALETTEN={
   gruen:{n:'Petrol',h:['#115e59','#0f766e','#0f766e','#115e59','#ccfbf1'],d:['#5eead4','#042f2e','#14b8a6','#134e4a','#99f6e4']},
   wald:{n:'Grün',h:['#166534','#15803d','#15803d','#14532d','#dcfce7'],d:['#86efac','#052e16','#22c55e','#14532d','#bbf7d0']},
@@ -338,7 +338,18 @@ function applyTheme(t){
   const dunkel=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
   applyFarbe(); const p=palette(farbe());
   document.getElementById('tc')?.setAttribute('content',dunkel?p.d[1]:p.h[1]);
+  leiste(t==='light'?p.h[1]:p.d[1]);
 }
+/* Balken über dem Homebutton: Chrome nimmt dafür die theme_color aus dem Manifest, das es bei der Installation speichert und
+   etwa einmal am Tag erneut liest. Deshalb liegt ein Manifest mit der gewählten Farbe im Cache, sw.js liefert es aus.
+   Nur bei festem hellen Design die helle Kopffarbe, sonst die dunkle, die zu beiden passt. */
+function leiste(f){clearTimeout(leisteT);leisteT=setTimeout(async()=>{try{
+  if(!('caches' in window)) return;
+  const x=document.createElement('canvas').getContext('2d');x.fillStyle=f;
+  const m=await (await fetch('manifest.webmanifest?original')).json(),c=await caches.open('klassenarbeiten-manifest'),da=await c.match('manifest.webmanifest');
+  const neu=JSON.stringify({...m,theme_color:x.fillStyle});if(da&&await da.text()===neu) return;
+  await c.put('manifest.webmanifest',new Response(neu,{headers:{'content-type':'application/manifest+json'}}));
+}catch{}},800)}
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>applyTheme(localStorage.getItem(THEME_KEY)||'auto'));
 applyTheme(localStorage.getItem(THEME_KEY)||'auto');
 let toastT=null;
