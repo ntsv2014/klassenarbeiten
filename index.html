@@ -575,65 +575,86 @@ function farbRadAn(){
   $('#farbStd').onclick=()=>{setz('gruen');zeig();if(me&&D&&!vorschau)change('Farbe: Standard',d=>{d.farben??={};d.farben[me]='gruen'})};
   zeig();
 }
-/* ---------- Archivierung direkt aus der App (Lenovo) ----------
-   Auf dem Archiv-PC wird einmal der Ordner gewählt (z. B. C:\Users\i-mue\Claude). Beim Öffnen der App prüft sie
-   im Hintergrund, ob Arbeiten fällig sind (7 Tage nach klausurAm oder von Hand vorgemerkt), und fragt nach.
-   Ablauf je Arbeit: Dateien in <Ordner>\Klassenarbeiten <Kind>\<Fach>\<JJ-MM>\<Typ> schreiben, Größe prüfen,
-   erst dann in GitHub löschen und die Arbeit als archiviert markieren. */
-const ARCH_KEY='ka.archiv', ARCH_TYP={material:'Material',checkliste:'Material',vokabeln:'Material',uebung:'Übungen',audio:'Hörtexte',loesung:'Lösungen',arbeit:'Klausur'};
+/* ---------- Archivierung per ZIP (Lenovo, ohne Ordnerfreigabe für den Browser) ----------
+   Ein Gerät wird unter ⚙︎ → Dieses Gerät als Archiv-PC markiert. Beim Öffnen der App prüft sie im Hintergrund, ob Arbeiten
+   fällig sind (7 Tage nach klausurAm oder von Hand vorgemerkt), und fragt nach. „ZIP herunterladen“ baut eine ZIP-Datei mit
+   Klassenarbeiten <Kind>\<Fach>\<JJ-MM>\<Typ>\…; erst nach „Ist abgelegt“ werden die Dateien auf GitHub gelöscht. */
+const ARCH_KEY='ka.archivpc', ARCH_ZIEL='C:\\Users\\i-mue\\Claude', ARCH_TYP={material:'Material',checkliste:'Material',vokabeln:'Material',uebung:'Übungen',audio:'Hörtexte',loesung:'Lösungen',arbeit:'Klausur'};
 let archivGefragt=false;
-const archivDB=()=>new Promise((ok,err)=>{const r=indexedDB.open('ka-archiv',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>ok(r.result);r.onerror=()=>err(r.error)});
-async function archivHandle(neu){const db=await archivDB();return new Promise((ok,err)=>{const t=db.transaction('h',neu===undefined?'readonly':'readwrite'),st=t.objectStore('h');
-  const r=neu===undefined?st.get('dir'):(neu?st.put(neu,'dir'):st.delete('dir'));r.onsuccess=()=>ok(neu===undefined?r.result:neu);r.onerror=()=>err(r.error)})}
 function archivFaellig(){const g=plusTage(today(),-7);return (D?.arbeiten||[]).filter(a=>a.status!=='archiviert'&&(a.dateien||[]).length&&(a.status==='archivieren'||(a.klausurAm&&a.klausurAm<=g)))}
-async function archivEinrichten(){
-  if(!window.showDirectoryPicker){alert('Dieser Browser kann keine Ordner beschreiben. Bitte die App am PC in Chrome oder Edge öffnen.');return}
-  if(localStorage.getItem(ARCH_KEY)&&!confirm(`Archiv ist eingerichtet (Ordner „${localStorage.getItem(ARCH_KEY)}“).\n\nOK = anderen Ordner wählen, Abbrechen = Archiv auf diesem Gerät abschalten`)){
-    await archivHandle(null);localStorage.removeItem(ARCH_KEY);return renderSettings()}
-  alert('Bitte jetzt den Ordner wählen, in dem die Ordner „Klassenarbeiten Johannes“ und „Klassenarbeiten Jette“ liegen sollen (auf dem Lenovo: C:\\Users\\i-mue\\Claude).');
-  try{const h=await showDirectoryPicker({id:'ka-archiv',mode:'readwrite'});await archivHandle(h);localStorage.setItem(ARCH_KEY,h.name||'Archiv');renderSettings();
-    if(archivFaellig().length){archivGefragt=false;archivPruefen()}}catch(e){if(e.name!=='AbortError')alert('Ordner konnte nicht gewählt werden: '+e.message)}
+function archivEinrichten(){
+  if(localStorage.getItem(ARCH_KEY)){localStorage.removeItem(ARCH_KEY);return renderSettings()}
+  localStorage.setItem(ARCH_KEY,'1'); renderSettings(); archivGefragt=false; archivPruefen();
+}
+const sauber=t=>String(t).replace(/[\\/:*?"<>|]/g,'-').trim()||'Ohne Namen';
+function archivMonat(a){const mon=(a.datum||a.klausurAm||today()).slice(2,7);
+  return D.arbeiten.some(b=>b!==a&&b.kind===a.kind&&b.fach===a.fach&&b.status==='archiviert'&&(b.ordner||'').endsWith('\\'+mon))&&a.thema?mon+' '+sauber(a.thema).slice(0,40):mon}
+const archivOrdner=a=>`Klassenarbeiten ${sauber(a.kind)}\\${sauber(a.fach)}\\${archivMonat(a)}`;
+/* Kleine ZIP-Erzeugung ohne Bibliothek (gespeichert, nicht komprimiert – Fotos und PDFs sind schon komprimiert) */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function zipBauen(eintraege){
+  const enc=new TextEncoder(),teile=[],zentral=[];let off=0;
+  const d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1)),dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate());
+  for(const {name,daten} of eintraege){
+    const n=enc.encode(name),c=crc32(daten),l=new DataView(new ArrayBuffer(30));
+    l.setUint32(0,0x04034b50,true);l.setUint16(4,20,true);l.setUint16(6,0x0800,true);l.setUint16(8,0,true);l.setUint16(10,dt,true);l.setUint16(12,dd,true);
+    l.setUint32(14,c,true);l.setUint32(18,daten.length,true);l.setUint32(22,daten.length,true);l.setUint16(26,n.length,true);l.setUint16(28,0,true);
+    teile.push(new Uint8Array(l.buffer),n,daten);
+    const z=new DataView(new ArrayBuffer(46));
+    z.setUint32(0,0x02014b50,true);z.setUint16(4,20,true);z.setUint16(6,20,true);z.setUint16(8,0x0800,true);z.setUint16(10,0,true);z.setUint16(12,dt,true);z.setUint16(14,dd,true);
+    z.setUint32(16,c,true);z.setUint32(20,daten.length,true);z.setUint32(24,daten.length,true);z.setUint16(28,n.length,true);z.setUint32(42,off,true);
+    zentral.push(new Uint8Array(z.buffer),n); off+=30+n.length+daten.length;
+  }
+  const zl=zentral.reduce((s,x)=>s+x.length,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,eintraege.length,true);e.setUint16(10,eintraege.length,true);e.setUint32(12,zl,true);e.setUint32(16,off,true);
+  return new Blob([...teile,...zentral,new Uint8Array(e.buffer)],{type:'application/zip'});
 }
 function archivPruefen(){
   if(archivGefragt||!isParent||vorschau||!localStorage.getItem(ARCH_KEY)||$('#dlg').open) return;
   const f=archivFaellig(); if(!f.length) return; archivGefragt=true;
   const dlg=$('#dlg'); dlgOpen=null;
   dlg.innerHTML=`<div class="dhead"><h3>Archivieren?</h3><button id="x" aria-label="Schließen">✕</button></div>
-    <p style="margin:4px 0 8px">${f.length===1?'Eine Arbeit ist':f.length+' Arbeiten sind'} bereit für das Archiv auf diesem PC:</p>
+    <p style="margin:4px 0 8px">${f.length===1?'Eine Arbeit ist':f.length+' Arbeiten sind'} bereit für das Archiv:</p>
     <ul style="margin:0 0 10px;padding-left:20px">${f.map(a=>`<li><b>${esc(a.kind)}</b> · ${esc(a.fach)} ${esc(artOf(a))}${a.datum?' vom '+fmtDate(a.datum):''} – ${a.dateien.length} Dateien</li>`).join('')}</ul>
-    <p class="hint" style="margin:0 0 10px">Die Dateien kommen nach „${esc(localStorage.getItem(ARCH_KEY))}\\Klassenarbeiten …“. Erst wenn alle dort geprüft sind, werden sie in der App gelöscht. Noten und Notizen bleiben erhalten.</p>
-    <div class="row"><button class="btn sec" id="aSp">Später</button><button class="btn" id="aOk">Jetzt archivieren</button></div><div class="err" id="aErr"></div>`;
+    <p class="hint" style="margin:0 0 10px">Die App lädt eine ZIP-Datei herunter. Gelöscht wird in der App erst, wenn du bestätigst, dass sie abgelegt ist.</p>
+    <div class="row"><button class="btn sec" id="aSp">Später</button><button class="btn" id="aOk">ZIP herunterladen</button></div><div class="err" id="aErr"></div>`;
   dlg.showModal(); $('#x').onclick=$('#aSp').onclick=()=>dlg.close();
-  $('#aOk').onclick=()=>archivieren(f);
+  $('#aOk').onclick=()=>archivZip(f);
 }
-async function archivieren(liste){
+async function archivZip(liste){
   const err=t=>{$('#aErr')&&($('#aErr').textContent=t)};
   try{
-    const basis=await archivHandle(); if(!basis) throw new Error('Kein Archiv-Ordner gewählt – unter ⚙︎ → Dieses Gerät einrichten.');
-    if(await basis.requestPermission({mode:'readwrite'})!=='granted') throw new Error('Ohne Schreibrecht für den Ordner geht es nicht.');
-    $('#aOk').disabled=true; $('#aSp').disabled=true; let fertig=0;
-    for(const a of liste){
-      const mon=(a.datum||a.klausurAm||today()).slice(2,7), monat=D.arbeiten.some(b=>b!==a&&b.kind===a.kind&&b.fach===a.fach&&b.status==='archiviert'&&(b.ordner||'').endsWith('\\'+mon))&&a.thema?mon+' '+a.thema.replace(/[\\/:*?"<>|]/g,'-').slice(0,40):mon;
-      const sauber=t=>String(t).replace(/[\\/:*?"<>|]/g,'-').trim()||'Ohne Namen';
-      let dir=await basis.getDirectoryHandle('Klassenarbeiten '+sauber(a.kind),{create:true}); dir=await dir.getDirectoryHandle(sauber(a.fach),{create:true}); dir=await dir.getDirectoryHandle(monat,{create:true});
-      const gespeichert=[];
-      for(const [i,f] of a.dateien.entries()){
-        setStatus(`Archiviere ${a.fach} (${a.kind}) … ${i+1}/${a.dateien.length}`); err(`${a.kind} · ${a.fach}: Datei ${i+1} von ${a.dateien.length} …`);
-        const sub=await dir.getDirectoryHandle(ARCH_TYP[f.typ]||'Sonstiges',{create:true});
-        const blob=await getFile(f.pfad);
-        let name=sauber(f.name||f.pfad.split('/').pop()),n=1; const [st,en]=name.includes('.')?[name.slice(0,name.lastIndexOf('.')),name.slice(name.lastIndexOf('.'))]:[name,''];
-        while(true){try{await sub.getFileHandle(name);name=`${st} (${++n})${en}`}catch(e){break}}
-        const fh=await sub.getFileHandle(name,{create:true}); const w=await fh.createWritable(); await w.write(blob); await w.close();
-        const kontrolle=await fh.getFile(); if(kontrolle.size!==blob.size) throw new Error(`„${name}“ wurde nicht vollständig gespeichert – nichts gelöscht.`);
-        gespeichert.push(f.pfad);
-      }
-      const ordner=`${localStorage.getItem(ARCH_KEY)}\\Klassenarbeiten ${sauber(a.kind)}\\${sauber(a.fach)}\\${monat}`;
-      for(const pf of gespeichert) await delFile(pf).catch(()=>{});
-      await change(`Archiviert: ${a.fach} ${a.kind}`,d=>{const x=d.arbeiten.find(z=>z.id===a.id);if(x){x.dateien=[];x.ordner=ordner;x.status='archiviert';x.archiviertAm=today()}});
-      fertig++;
+    $('#aOk').disabled=true; const eintraege=[],namen=new Set(); let n=0; const gesamt=liste.reduce((s,a)=>s+a.dateien.length,0);
+    for(const a of liste) for(const f of a.dateien){
+      err(`Lade Datei ${++n} von ${gesamt} …`);
+      const b=new Uint8Array(await (await getFile(f.pfad)).arrayBuffer());
+      if(f.groesse&&b.length!==f.groesse&&!/\.(json|txt|html?)$/i.test(f.pfad)) console.warn('Größe weicht ab',f.pfad,b.length,f.groesse);
+      const ord=(archivOrdner(a)+'\\'+(ARCH_TYP[f.typ]||'Sonstiges')).replace(/\\/g,'/');
+      let nm=sauber(f.name||f.pfad.split('/').pop()),k=1; const [st,en]=nm.includes('.')?[nm.slice(0,nm.lastIndexOf('.')),nm.slice(nm.lastIndexOf('.'))]:[nm,''];
+      while(namen.has(ord+'/'+nm)) nm=`${st} (${++k})${en}`; namen.add(ord+'/'+nm);
+      eintraege.push({name:ord+'/'+nm,daten:b});
     }
-    setStatus(`✓ ${fertig} ${fertig===1?'Arbeit':'Arbeiten'} archiviert`); $('#dlg').close();
-  }catch(e){err('⚠︎ '+e.message);if($('#aOk')){$('#aOk').disabled=false;$('#aSp').disabled=false}}
+    if(eintraege.length!==gesamt) throw new Error('Nicht alle Dateien geladen – nichts gelöscht.');
+    const zipName=`Archiv ${liste.length===1?sauber(liste[0].kind)+' '+sauber(liste[0].fach)+' ':''}${today()}.zip`;
+    const url=URL.createObjectURL(zipBauen(eintraege)),aEl=document.createElement('a');aEl.href=url;aEl.download=zipName;document.body.appendChild(aEl);aEl.click();aEl.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    const dlg=$('#dlg');
+    dlg.innerHTML=`<div class="dhead"><h3>ZIP ablegen</h3><button id="x" aria-label="Schließen">✕</button></div>
+      <p style="margin:4px 0 8px">„<b>${esc(zipName)}</b>“ liegt im Download-Ordner (${eintraege.length} Dateien).</p>
+      <ol style="margin:0 0 10px;padding-left:20px"><li>Rechtsklick auf die ZIP-Datei → <b>Alle extrahieren …</b></li>
+      <li>Als Ziel <b>${esc(ARCH_ZIEL)}</b> eintragen → <b>Extrahieren</b>. Die Ordner „Klassenarbeiten …“ werden dabei ergänzt.</li>
+      <li>Danach hier bestätigen.</li></ol>
+      <div class="row"><button class="btn sec" id="aSp">Später</button><button class="btn" id="aDa">Ist abgelegt</button></div><div class="err" id="aErr"></div>`;
+    $('#x').onclick=$('#aSp').onclick=()=>dlg.close();
+    $('#aDa').onclick=async()=>{
+      if(!confirm('Sind die Dateien entpackt und im Ordner „Klassenarbeiten …“ zu sehen? Danach werden sie in der App gelöscht.'))return;
+      $('#aDa').disabled=true;
+      for(const a of liste){ for(const f of a.dateien) await delFile(f.pfad).catch(()=>{});
+        const ordner=ARCH_ZIEL+'\\'+archivOrdner(a);
+        await change(`Archiviert: ${a.fach} ${a.kind}`,d=>{const x=d.arbeiten.find(z=>z.id===a.id);if(x){x.dateien=[];x.ordner=ordner;x.status='archiviert';x.archiviertAm=today()}}); }
+      setStatus(`✓ ${liste.length} ${liste.length===1?'Arbeit':'Arbeiten'} archiviert`); dlg.close();
+    };
+  }catch(e){err('⚠︎ '+e.message);if($('#aOk'))$('#aOk').disabled=false}
 }
 function farbeAusDaten(){const f=D?.farben?.[me];if(f&&gueltig(f)&&f!==localStorage.getItem(FARB_KEY)){localStorage.setItem(FARB_KEY,f);applyTheme(localStorage.getItem(THEME_KEY)||'auto')}}
 async function refresh(){
@@ -1563,7 +1584,7 @@ async function renderSettings(errText){
       <div class="setup"><h3>Dieses Gerät</h3><p style="margin:0 0 6px">Angemeldet als <b>${esc(me)}</b>${isAdmin?' (Administrator)':isParent?' (Eltern)':''}</p>
       <button class="btn sec" id="sLink">🔗 Auf einem anderen Gerät anmelden</button><div id="sLinkOut"></div>
       <button class="btn sec" id="sPush">🔔 Mitteilungen auf diesem Gerät …</button>
-      ${isParent?`<button class="btn sec" id="sArchiv">🗄 Archiv auf diesem Gerät: ${localStorage.getItem(ARCH_KEY)?esc(localStorage.getItem(ARCH_KEY)):'aus'}</button>`:''}
+      ${isParent?`<button class="btn sec" id="sArchiv">🗄 Archiv-PC: ${localStorage.getItem(ARCH_KEY)?'ja – beim Öffnen nach fälligen Arbeiten fragen':'nein'}</button>`:''}
       <button class="btn sec" id="sTheme">${{auto:'🌗 Design: Automatisch',light:'☀️ Design: Hell',dark:'🌙 Design: Dunkel'}[localStorage.getItem(THEME_KEY)||'auto']}</button>
       <label style="margin-top:10px">Farbe</label>
       <div class="farbwahl"><div class="frad" id="farbRad" role="slider" aria-label="Farbe wählen: Richtung = Farbton, Abstand zur Mitte = Kräftigkeit"><span class="knob" id="farbKnob"></span></div>
