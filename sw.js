@@ -1,6 +1,6 @@
 /* Service Worker: macht die Seite installierbar und hält die App-Dateien offline bereit.
    Daten (api.github.com) werden nie zwischengespeichert. */
-const CACHE='klassenarbeiten-v80';
+const CACHE='klassenarbeiten-v81';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./qrcode.js','./gruss.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 /* nur eigene alte Stände löschen – alle Apps unter ntsv2014.github.io teilen sich den Speicher */
