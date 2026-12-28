@@ -1612,7 +1612,7 @@ async function renderSettings(errText){
   $('#main').innerHTML=h;
   const connect=async c=>{cfg=c;try{await start();view=null;render();setStatus('Willkommen, '+me+'!');gruss()}catch(e){cfg=null;D=null;me=null;renderSettings(e.message)}};
   $('#sGo')&&($('#sGo').onclick=()=>{const t=clean($('#sToken').value);if(!t){$('#sErr').textContent='Bitte Schlüssel eintragen';return}connect({name:$('#sName').value.trim()||undefined,token:t})});
-  const tryInv=str=>{const c=parseInvite(str);if(!c){$('#sInvErr').textContent=str?'Das ist kein gültiger Einladungslink.':'';return}$('#sInvErr').textContent='Verbinde …';connect(c)};
+  const tryInv=str=>{const c=parseInvite(str);if(!c){$('#sInvErr').textContent=str?'Das ist kein gültiger Einladungslink.':'';return}const kkL=str.includes('kk=')&&kkAus(str);if(kkL)localStorage.setItem(KK,kkL);$('#sInvErr').textContent='Verbinde …';connect(c)};
   $('#sPaste')&&($('#sPaste').onclick=async()=>{try{tryInv(await navigator.clipboard.readText())}catch{$('#sInvErr').textContent='Kein Zugriff auf die Zwischenablage – bitte den Link unten hineinkopieren.'}});
   $('#sInv')&&($('#sInv').oninput=()=>tryInv($('#sInv').value.trim()));
   if(!inApp) return;
