@@ -117,7 +117,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .vkasten{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.vkasten div{text-align:center;border:1px solid var(--line);border-radius:8px;padding:6px 0;background:var(--card);color:var(--mute)}.vkasten b{display:block;font-size:17px}.vkasten span{font-size:11.5px}.vkasten .voll{border-color:var(--acc)}.vkasten .voll b{color:var(--dg)}
 .vprf{margin-bottom:10px}.vprf h4{margin:4px 0 4px;font-size:16px}.vz{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:9px 2px;border-top:1px solid var(--line);font-size:15px;cursor:pointer;overflow-wrap:anywhere}.vz span:first-child{font-weight:600}.vz i{display:inline-block;font-style:normal;font-weight:700;font-size:12px;line-height:18px;width:18px;text-align:center;border-radius:50%;background:var(--soonc);color:#fff;margin-right:6px}.vz.weg{color:var(--mute);text-decoration:line-through}
 .vedit{border:2px solid var(--acc);border-radius:10px;padding:10px;margin:6px 0;display:grid;gap:6px}.vneu{display:grid;grid-template-columns:1fr 1fr 44px;gap:6px;padding-top:10px;border-top:1px solid var(--line)}.vneu button{border:0;border-radius:8px;background:var(--acc);color:#fff;font-size:20px}
-#lern{width:min(95vw,460px)}.valt{font-size:12.5px;font-weight:600;color:#fff;background:var(--soonc);border-radius:6px;padding:2px 8px;margin-bottom:4px}.vbal{height:6px;border-radius:3px;background:var(--btn2);margin:12px 0;overflow:hidden}.vbal i{display:block;height:100%;background:var(--acc);transition:width .2s}.vkarte{min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:18px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);cursor:pointer;overflow-wrap:anywhere}.vkarte hr{width:60%;border:0;border-top:1px solid var(--line);margin:6px 0}.vkarte .hint{margin-top:10px}.vw{font-size:24px;font-weight:700;line-height:1.25}.vl{color:var(--mute);font-size:15px}.vb{font-size:15.5px;line-height:1.4}.vton{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;border:0;background:none;color:var(--dg);font-size:15px;font-weight:600;padding:10px;cursor:pointer}.vbtn .btn{margin-top:4px;height:50px;padding:0 12px}.chead b svg{vertical-align:-4px;margin-right:4px}.vende{text-align:center;font-size:17px;line-height:1.5;padding:22px 6px 10px}.vende b{font-size:24px}
+#lern{width:min(95vw,460px)}.valt{font-size:12.5px;font-weight:600;color:#fff;background:var(--soonc);border-radius:6px;padding:2px 8px;margin-bottom:4px}.vbal{height:6px;border-radius:3px;background:var(--btn2);margin:12px 0;overflow:hidden}.vbal i{display:block;height:100%;background:var(--acc);transition:width .2s}.vkarte{min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:18px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);cursor:pointer;overflow-wrap:anywhere}.vkarte hr{width:60%;border:0;border-top:1px solid var(--line);margin:6px 0}.vkarte .hint{margin-top:10px}.vw{font-size:24px;font-weight:700;line-height:1.25}.vl{color:var(--mute);font-size:15px}.vform{font-size:18px;font-weight:600;line-height:1.35}.vb{font-size:15.5px;line-height:1.4}.vton{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;border:0;background:none;color:var(--dg);font-size:15px;font-weight:600;padding:10px;cursor:pointer}.vbtn .btn{margin-top:4px;height:50px;padding:0 12px}.chead b svg{vertical-align:-4px;margin-right:4px}.vende{text-align:center;font-size:17px;line-height:1.5;padding:22px 6px 10px}.vende b{font-size:24px}
 .dhead{display:flex;align-items:center;gap:8px}.dhead h3{flex:1;margin:0;font-size:18px}
 .dhead button{border:0;background:var(--btn2);border-radius:8px;padding:6px 10px;font-size:15px}
 .dhead button svg{display:block}.dhead #eOk{color:var(--dg)}.dhead #eDel,.dhead #adel{color:var(--warn)}
@@ -1153,6 +1153,47 @@ function wireVok(a,upd,draw){
     const auf={id:uid(),art:'vokabeln',arbeit:id,kind:a.kind,fach:a.fach,umfang:a.thema||'',fotos:f,von:me,am:today(),status:'offen'};
     change('Auftrag an Claude: Vokabeln auslesen ('+a.fach+')',d=>{d.auftraege??=[];if(!d.auftraege.some(x=>x.id===auf.id))d.auftraege.push(auf)});setStatus('Claude liest die Vokabeln …')});
 }
+/* Latein: aus dem Eintrag „ascendere, ascendō, ascendī“ die Grundform für die Vorderseite und die Klasse für die Rückseite bestimmen.
+   Verb → Infinitiv Präsens, Substantiv → Nominativ Singular, Adjektiv → Nominativ Singular maskulin. Klasse nur, wenn sie eindeutig ist;
+   alles andere (Adverbien, Präpositionen, Pronomen, Wendungen) bleibt unverändert. Längenzeichen dürfen fehlen. */
+function latein(v){
+  const w=v.w.normalize('NFC').trim(), kern=w.replace(/\([^)]*\)/g,' ').replace(/\+\s*(Gen|Dat|Akk|Abl)\b\.?.*$/i,' ').replace(/\s+/g,' ').trim();
+  const kurz=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''), aus=(g,k)=>({g,k});
+  const nurW=aus(w,'');
+  if(!kern||/\b(Adv|Präp|Konj|Pron|Subj|Interj)\b/i.test(w)) return nurW;
+  const gm=kern.match(/^(.*?)[\s,]+((?:[mfnc]\.?(?=[\s,\/]|$)[\s,\/]*(?:(?:u\.|und|oder|o\.)\s*)?)+)(Pl\.?|Sg\.?)?$/);
+  const teile=(gm?gm[1]:kern.replace(/\s+Pl\.?$/,'')).split(/[,;]/).map(x=>x.trim()).filter(Boolean), t=teile.map(kurz), n=t.length;
+  if(!n) return nurW;
+  /* Substantiv: Geschlecht angegeben oder deutsche Übersetzung mit Artikel */
+  const dekl=()=>{const a=t[0],g=t[1]||'';
+    return /arum$/.test(g)?'a-Deklination':/orum$/.test(g)?'o-Deklination':/erum$/.test(g)&&/es$/.test(a)?'e-Deklination':/uum$/.test(g)&&/us$/.test(a)?'u-Deklination':/um$/.test(g)?'3. Deklination'
+      :/ae$/.test(g)?'a-Deklination':/ei$/.test(g)&&/es$/.test(a)?'e-Deklination':/i$/.test(g)?'o-Deklination':/us$/.test(g)&&/(us|u)$/.test(a)||/^-us$/.test(g)?'u-Deklination':/is$/.test(g)?'3. Deklination':''};
+  if(gm) return aus(teile[0],dekl());
+  /* Verb: Infinitiv neben der 1. Person, gleich in welcher Reihenfolge */
+  const erste=t.findIndex(x=>/(o|or)$/.test(x)), P=erste<0?'':t[erste];
+  let i=n>1?t.findIndex(x=>/(sse|lle|rre)$/.test(x)&&(P||t.some(y=>/(sum|i)$/.test(y)))):-1;
+  if(n===1&&/^(esse|posse|velle|nolle|malle|ferre)$/.test(t[0])) i=0;
+  if(i>=0) return aus(teile[i],'unregelmäßiges Verb');
+  if(P==='fio'||P&&n>1&&t.some(x=>/ire$/.test(x))&&/eo$/.test(P)) return aus(teile[t.findIndex(x=>/(ire|fieri)$/.test(x))]||w,'unregelmäßiges Verb');
+  const konj=(inf,p)=>{const e=inf.normalize('NFC').toLowerCase(),k=kurz(inf);
+    if(/a(re|ri)$/.test(k)) return 'a-Konjugation';
+    if(/i(re|ri)$/.test(k)) return 'i-Konjugation';
+    if(/ē(re|rī|ri)$/.test(e)||/e(o|or|t)$/.test(p)) return 'e-Konjugation';
+    if(/i(o|or)$/.test(p)) return 'konsonantische Konjugation mit i-Erweiterung';
+    return p?'konsonantische Konjugation':''};
+  if(P){
+    i=t.findIndex((x,j)=>j!==erste&&/re$/.test(x)); if(i<0&&/or$/.test(P)) i=t.findIndex((x,j)=>j!==erste&&/i$/.test(x)&&(/[aei]ri$/.test(x)||t.some(y=>/ sum$/.test(y))||kurz(x).slice(0,-1)===P.replace(/i?or$/,'')));
+    if(i>=0&&!/^d(er|ie|as) /.test(v.u)) return aus(teile[i],konj(teile[i],P));
+  }
+  if(n>1&&n<4&&(i=t.findIndex(x=>/[aei]re$/.test(x)))>=0&&t.some(x=>/et$|it$/.test(x))) return aus(teile[i],konj(teile[i],t.find(x=>/[ei]t$/.test(x)&&!/[uv]it$/.test(x))||''));   /* unpersönlich: oportēre, oportet */
+  if(n===1&&/(ā|ē|ī)r[eī]$/i.test(teile[0])) return aus(teile[0],konj(teile[0],''));
+  if(n>1&&/^(der|die|das) \S/.test(v.u)){const k=dekl(); if(k) return aus(teile[0],k)}
+  /* Adjektiv */
+  if(n===3&&(/(us|er|ur)$/.test(t[0])&&/a$/.test(t[1])&&/um$/.test(t[2])||/i$/.test(t[0])&&/ae$/.test(t[1])&&/a$/.test(t[2]))) return aus(teile[0],'a-/o-Deklination');
+  if(n===3&&/er$/.test(t[0])&&/is$/.test(t[1])&&/e$/.test(t[2])) return aus(teile[0],'3. Deklination');
+  if(n===2&&(/is$/.test(t[0])&&/e$/.test(t[1])||/ior$/.test(t[0])&&/ius$/.test(t[1])||/(s|x|r)$/.test(t[0])&&/.is$/.test(t[1]))) return aus(teile[0],'3. Deklination');
+  return nurW;
+}
 /* Eine Runde: höchstens 20 Karten; nicht Gewusstes kommt in der Runde wieder und zurück in Fach 1.
    „Gewusst“ rückt nur vor, wenn die Karte fällig war. Gespeichert wird nach jeder Runde bzw. beim Schließen und nur, wenn das Kind selbst lernt. */
 function vokLernen(id,kurs){
@@ -1180,6 +1221,10 @@ function vokLernen(id,kurs){
   const sag=w=>{const u=new SpeechSynthesisUtterance(w.replace(/\(.*?\)|\b(sth|sb)\.?/g,m=>m.startsWith('(')?'':m.startsWith('sth')?'something':'somebody'));u.lang=VOK_STIMME[a0.fach];u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)};
   const kann=VOK_STIMME[a0.fach]&&'speechSynthesis' in window;
   const fremd=v=>`<div class="vw">${esc(v.w)}</div>${v.l?`<div class="vl">${esc(v.l)}</div>`:''}${v.b?`<div class="vb">${esc(v.b)}</div>`:''}`, dt=v=>`<div class="vw">${esc(v.u)}</div>`;
+  /* Latein: vorn nur die Grundform, hinten alle Formen und Deklination bzw. Konjugation */
+  const lat=/latein/i.test(a0.fach), formen=v=>{const l=latein(v);return (l.g!==v.w?`<div class="vform">${esc(v.w)}</div>`:'')+(l.k?`<div class="vl">${esc(l.k)}</div>`:'')};
+  const seiten=v=>{if(!lat)return r==='f'?[fremd(v),dt(v)]:[dt(v),fremd(v)];
+    const g=`<div class="vw">${esc(latein(v).g)}</div>`,b=v.b?`<div class="vb">${esc(v.b)}</div>`:'';return r==='f'?[g+b,formen(v)+dt(v)]:[dt(v),g+formen(v)+b]};
   const zeig=()=>{
     if(!q.length){
       const g=[...erst.values()].filter(Boolean).length; sichern();
@@ -1187,7 +1232,7 @@ function vokLernen(id,kurs){
       dlg.innerHTML=`<div class="dhead"><h3>${alle?'Crashkurs geschafft!':'Runde geschafft!'}</h3><button id="lx" aria-label="Schließen">✕</button></div><div class="vende"><b>${g} von ${n}</b> gleich beim ersten Mal gewusst.${kurs?`<br>${alle?`Alle ${akt.length} Vokabeln für den Test sitzen.`:`Für den Test sitzen ${sitzt} von ${akt.length}.`}`:g<n?'<br>Die anderen kommen bald noch einmal dran.':''}${me===a0.kind?'':'<div class="hint" style="margin-top:8px">Nur ausprobiert: Der Lernstand des Kindes bleibt unverändert.</div>'}</div>${kurs&&!alle?'<button class="btn" id="lw">Nächste Runde</button><button class="btn sec" id="lz">Pause</button>':'<button class="btn" id="lz">Fertig</button>'}`;
       $('#lx').onclick=$('#lz').onclick=()=>dlg.close(); $('#lw')&&($('#lw').onclick=()=>{runde();zeig()}); return;
     }
-    const k=q[0], v=k.v, vorn=r==='f'?fremd(v):dt(v), hinten=r==='f'?dt(v):fremd(v), hoer=kann&&(r==='f'||um);
+    const k=q[0], v=k.v, [vorn,hinten]=seiten(v), hoer=kann&&(r==='f'||um);
     dlg.innerHTML=`<div class="dhead"><h3>${kurs?'⚡ ':''}${esc(vokName(a0,r))}</h3><button id="lx" aria-label="Schließen">✕</button></div>
       <div class="vbal"><i style="width:${fertig/n*100}%"></i></div>
       <div class="vkarte ${um?'um':''}" id="lk" role="button" tabindex="0" aria-live="polite">${k.a.id!==id?`<div class="valt">Wiederholung${k.a.thema?': '+esc(k.a.thema):''}</div>`:''}${vorn}${um?`<hr>${hinten}`:'<div class="hint">Tippen zum Umdrehen</div>'}</div>
