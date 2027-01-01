@@ -60,7 +60,7 @@ h2 button{border:0;background:none;color:var(--acc);font-weight:700;font-size:13
 
 .fach.row1{position:relative;display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:8px;padding:13px 14px}
 .fach.row1 .lkz{position:absolute;top:0;right:0;bottom:0;width:33.4%;cursor:pointer}
-.fach.row1 b{white-space:nowrap;font-weight:600}.fach.row1 .nt{color:var(--mute);font-weight:600;font-size:13px}
+.fach.row1 b{white-space:nowrap;font-weight:600}
 .fach.row1 .lk{color:var(--mute);font-size:14px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nhj{margin:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
 .nhk{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:9px 10px;cursor:pointer}.nhk b{font-size:15px;font-weight:600}.nhk span{font-size:13px;color:var(--mute)}
@@ -292,7 +292,6 @@ const plusTage=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);ret
 const schuljahr=ds=>{ds=ds||today();const y=+ds.slice(0,4);return ds>=plusTage(SOMMERFERIEN[y]||y+'-07-10',7)?y:y-1};
 const zusammenfassenAb=sj=>{const s=SOMMERFERIEN[sj+1]||(sj+1)+'-07-15';const d=new Date(s+'T00:00');d.setDate(d.getDate()+13);return ymd(d)};
 function klasseIm(kind,sj){const k=D.kinder[kind]||{};if(!k.klasse)return null;return Math.min(12,+k.klasse+(sj-(k.schuljahr||sj)))}
-function halbjahrBeginn(){const t=today(),sj=schuljahr(t),feb=(sj+1)+'-02-01';return t>=feb?feb:plusTage(SOMMERFERIEN[sj]||sj+'-07-10',7)}
 const klasseJetzt=kind=>klasseIm(kind,schuljahr());
 function klasseVon(a){return a.klasse?+a.klasse:klasseIm(a.kind,schuljahr(a.datum||a.am))}
 const STD_FAECHER=['Deutsch','Englisch','Mathematik','Französisch','Biologie','Physik','Geschichte','Geographie'];
@@ -829,7 +828,7 @@ function klausurenHtml(k){
       :'<div class="empty">Keine Termine in den nächsten 14 Tagen.</div>'}</div>`;
 }
 /* Karte „Noten“: je Halbjahr eine Karte (neuestes zuerst und offen, ältere zugeklappt), darin eine Tabelle Fach × Art.
-   Halbjahr nach Datum, ohne Datum nach dem Tag des Eintragens; 2. Halbjahr ab 1. Februar wie in halbjahrBeginn().
+   Halbjahr nach Datum, ohne Datum nach dem Tag des Eintragens; 2. Halbjahr ab 1. Februar.
    Jede Note muss in einer Spalte landen: Vokabeltests zählen als Test, Präsentation und Freitext (z. B. Referat) als Projekt. */
 const NOTENSPALTEN=['Quartal<br>(mdl.)','Test','Arbeit','Projekt'];
 const notenSpalte=a=>artOf(a)==='Quartalsnote'?0:artOf(a)==='Test'||istVok(a)?1:artOf(a)==='Klausur'?2:3;
@@ -858,8 +857,8 @@ function faecherHtml(k){
   for(const f of fs){
     const key=k+'|'+f, open=offen.has(key);
     const all=arb.filter(a=>a.fach===f).sort((a,b)=>(b.datum||'').localeCompare(a.datum||''));
-    const hjb=halbjahrBeginn(), noten=all.filter(a=>a.note&&(a.datum||a.am)>=hjb).map(a=>a.note), lk=letzteLehrkraft(k,f);
-    h+=`<div class="sec"><div class="fach row1" data-f="${esc(key)}"><b>${esc(f)}${noten.length?` <small class="nt">${noten.map(esc).join(', ')}</small>`:''}</b><span class="lk">${lk?esc(lehrerAnzeige(lk)):'<i>Lehrkraft?</i>'}</span><span class="lkz" data-lw="${esc(f)}" title="Lehrkraft wählen" aria-label="Lehrkraft wählen"></span></div>
+    const lk=letzteLehrkraft(k,f);
+    h+=`<div class="sec"><div class="fach row1" data-f="${esc(key)}"><b>${esc(f)}</b><span class="lk">${lk?esc(lehrerAnzeige(lk)):'<i>Lehrkraft?</i>'}</span><span class="lkz" data-lw="${esc(f)}" title="Lehrkraft wählen" aria-label="Lehrkraft wählen"></span></div>
       ${open?`<div class="fbody">${(()=>{const akt=[],alt={};
           for(const a of all){const sj=schuljahr(a.datum||a.am);if(heute>=zusammenfassenAb(sj)){const kl=klasseVon(a)||sj;(alt[kl]??=[]).push(a)}else akt.push(a)}
           return akt.map(a=>arbeitItem(a,false)).join('')+Object.keys(alt).sort((x,y)=>y-x).map(kl=>{const gk=key+'|'+kl,o=offen.has(gk);
