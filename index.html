@@ -824,7 +824,7 @@ function klausurenHtml(k){
   const list=D.arbeiten.filter(a=>a.kind===k&&istTermin(a)&&a.datum&&a.datum>=abKlausur()&&a.datum<=bis).sort((a,b)=>(a.datum+(a.zeit||'')).localeCompare(b.datum+(b.zeit||'')))
     .concat(D.arbeiten.filter(a=>a.kind===k&&istVok(a)&&!a.datum&&!a.note&&!['geschrieben','archivieren','archiviert'].includes(a.status)));  /* Vokabeln ohne Testdatum: unten, „offen“ */
   return `<h2><span class="sp">Nächste Klausuren</span>${isParent?'<button id="bNew" class="plus" aria-label="Neuer Eintrag" title="Neuer Eintrag">'+PLUSKREIS+'</button>':''}</h2>
-    <div class="sec">${list.length?list.map(a=>{const d=a.datum?daysTo(a.datum):99;return `<div class="term ${d<=3?'soon':''}" data-a="${a.id}"><span class="dt">${a.datum?fmtDate(a.datum).replace(/\.\d{4}$/,'.'):'offen'}</span><b>${esc(a.fach)}${artOf(a)!=='Klausur'?` <small class="art">${esc(artOf(a))}</small>`:''}</b>${d<=3?`<small class="lb">${d<=0?'heute':d===1?'morgen':'in '+d+' Tagen'}</small>`:''}</div>`}).join('')
+    <div class="sec">${list.length?list.map(a=>{const d=a.datum?daysTo(a.datum):99;return `<div class="term ${d<=3?'soon':''}" data-a="${a.id}"><span class="dt">${a.datum?fmtDate(a.datum).replace(/\.\d{4}$/,'.'):'offen'}</span><b>${esc(a.fach)}${artOf(a)!=='Klausur'?` <small class="art">${esc(istVok(a)?'Vokabeltest':artOf(a))}</small>`:''}</b>${d<=3?`<small class="lb">${d<=0?'heute':d===1?'morgen':'in '+d+' Tagen'}</small>`:''}</div>`}).join('')
       :'<div class="empty">Keine Termine in den nächsten 14 Tagen.</div>'}</div>`;
 }
 /* Karte „Noten“: je Halbjahr eine Karte (neuestes zuerst und offen, ältere zugeklappt), darin eine Tabelle Fach × Art.
