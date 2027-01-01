@@ -36,6 +36,7 @@ CARTOONS=[
  ('c06','Zwei Socken',boden('#fae8ff'),socke(84,84,'#f472b6','lach'),socke(228,84,'#34d399','lach'),blase(12,10,144,['Wir passen gar','nicht zusammen.'],84,78),blase(170,10,140,['Egal. Wir sind','ein Team!'],230,78)),
  ('c07','Taschenrechner',boden('#e0e7ff'),beine(84,158,16),f'<rect x="48" y="74" width="72" height="86" rx="9" fill="#94a3b8" {S}/><rect x="56" y="82" width="56" height="34" rx="5" fill="#d9f99d" {S}/>'+''.join(f'<circle cx="{64+20*i}" cy="{129+17*j}" r="5" fill="#fff" {S}/>' for i in range(3) for j in range(2)),face(84,92,.75,'lach'),stift(242,92,74,'#fb923c','oh'),blase(10,4,150,['Auf mich kannst','du zählen.'],84,74),blase(180,24,126,['Der war','berechnend.'],242,86)),
  ('c08','Sonne und Regenwolke',boden('#cffafe'),f'<g {S}>'+''.join(f'<path d="M78 82V70" transform="rotate({a} 78 122)"/>' for a in range(0,360,45))+f'</g><circle cx="78" cy="122" r="31" fill="#fde047" {S}/>',face(78,119,1,'lach'),wolke(242,122,'#94a3b8','trau'),f'<path d="M214 150l-4 12M238 150l-4 12M262 150l-4 12" stroke="#0ea5e9" stroke-width="4" stroke-linecap="round"/>',blase(8,6,152,['Kopf hoch!'],78,64),blase(168,14,144,['Wenn du da bist,','gibt’s Regenbogen.'],242,90)),
+ ('c09','Radierer und Mathebuch',boden('#fef9c3'),radierer(82,112,'lach'),buch(240,86,'#60a5fa','oh','Mathe'),blase(8,14,150,['Ich radier dir','die Probleme weg!'],82,106),blase(170,8,142,['Geht nicht.','Die sind gedruckt.'],240,82)),
 ]
 if __name__=='__main__':
     d=json.load(open('gruss.json'))

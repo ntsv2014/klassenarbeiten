@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-17",
+ "stand": "2027-01-01",
  "witze": [
   {
    "id": "w01",
@@ -180,6 +180,36 @@
    "id": "w36",
    "f": "Was trinkt die Chefin am liebsten?",
    "a": "Leitungswasser."
+  },
+  {
+   "id": "w37",
+   "f": "„Warum schreibst du so winzig?“",
+   "a": "„Dann sieht man die Fehler nicht so.“"
+  },
+  {
+   "id": "w38",
+   "f": "„Nenne ein Wort mit ganz vielen Buchstaben!“",
+   "a": "„Briefkasten.“"
+  },
+  {
+   "id": "w39",
+   "f": "Was ist weiter weg: Australien oder der Mond?",
+   "a": "Australien. Den Mond sieht man wenigstens."
+  },
+  {
+   "id": "w40",
+   "f": "Was hat Zähne, kann aber nicht beißen?",
+   "a": "Ein Kamm."
+  },
+  {
+   "id": "w41",
+   "f": "Was kann man brechen, ohne es anzufassen?",
+   "a": "Ein Versprechen."
+  },
+  {
+   "id": "w42",
+   "f": "Was ist die Hälfte von 8?",
+   "a": "Kommt drauf an: senkrecht 3, waagerecht 0."
   }
  ],
  "worte": [
@@ -264,6 +294,10 @@
   {
    "id": "c08",
    "svg": "<svg viewBox=\"0 0 320 200\" role=\"img\" aria-label=\"Sonne und Regenwolke\"><rect width=\"320\" height=\"200\" rx=\"12\" fill=\"#cffafe\"/><path d=\"M0 172h320v16a12 12 0 0 1-12 12H12a12 12 0 0 1-12-12z\" fill=\"#0000001a\"/><g stroke=\"#1f2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M78 82V70\" transform=\"rotate(0 78 122)\"/><path d=\"M78 82V70\" transform=\"rotate(45 78 122)\"/><path d=\"M78 82V70\" transform=\"rotate(90 78 122)\"/><path d=\"M78 82V70\" transform=\"rotate(135 78 122)\"/><path d=\"M78 82V70\" transform=\"rotate(180 78 122)\"/><path d=\"M78 82V70\" transform=\"rotate(225 78 122)\"/><path d=\"M78 82V70\" transform=\"rotate(270 78 122)\"/><path d=\"M78 82V70\" transform=\"rotate(315 78 122)\"/></g><circle cx=\"78\" cy=\"122\" r=\"31\" fill=\"#fde047\" stroke=\"#1f2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"69\" cy=\"119\" r=\"2.8\" fill=\"#1f2937\"/><circle cx=\"87\" cy=\"119\" r=\"2.8\" fill=\"#1f2937\"/><path d=\"M70 127q8 9 16 0\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M200 142a20 20 0 0 1 4 -39a27 27 0 0 1 50 -8a22 22 0 0 1 28 47z\" fill=\"#94a3b8\" stroke=\"#1f2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"233\" cy=\"120\" r=\"2.8\" fill=\"#1f2937\"/><circle cx=\"251\" cy=\"120\" r=\"2.8\" fill=\"#1f2937\"/><path d=\"M235 134q7 -8 14 0\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M214 150l-4 12M238 150l-4 12M262 150l-4 12\" stroke=\"#0ea5e9\" stroke-width=\"4\" stroke-linecap=\"round\"/><rect x=\"8\" y=\"6\" width=\"152\" height=\"35\" rx=\"14\" fill=\"#fff\" stroke=\"#1f2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M69 41L78 64L87 41\" fill=\"#fff\" stroke=\"#1f2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M71 41h14\" stroke=\"#fff\" stroke-width=\"4\"/><g font-family=\"system-ui,sans-serif\" font-size=\"14\" font-weight=\"600\" text-anchor=\"middle\" fill=\"#1f2937\"><text x=\"84.0\" y=\"30\">Kopf hoch!</text></g><rect x=\"168\" y=\"14\" width=\"144\" height=\"54\" rx=\"14\" fill=\"#fff\" stroke=\"#1f2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M233 68L242 90L251 68\" fill=\"#fff\" stroke=\"#1f2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M235 68h14\" stroke=\"#fff\" stroke-width=\"4\"/><g font-family=\"system-ui,sans-serif\" font-size=\"14\" font-weight=\"600\" text-anchor=\"middle\" fill=\"#1f2937\"><text x=\"240.0\" y=\"38\">Wenn du da bist,</text><text x=\"240.0\" y=\"57\">gibt’s Regenbogen.</text></g></svg>"
+  },
+  {
+   "id": "c09",
+   "svg": "<svg viewBox=\"0 0 320 200\" role=\"img\" aria-label=\"Radierer und Mathebuch\"><rect width=\"320\" height=\"200\" rx=\"12\" fill=\"#fef9c3\"/><path d=\"M0 172h320v16a12 12 0 0 1-12 12H12a12 12 0 0 1-12-12z\" fill=\"#0000001a\"/><path d=\"M66 158v16h-7M98 158v16h7\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"48\" y=\"112\" width=\"68\" height=\"46\" rx=\"9\" fill=\"#f9a8d4\" stroke=\"#1f2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M48 149h68\" stroke=\"#1f2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"74.8\" cy=\"127\" r=\"2.2399999999999998\" fill=\"#1f2937\"/><circle cx=\"89.2\" cy=\"127\" r=\"2.2399999999999998\" fill=\"#1f2937\"/><path d=\"M75.6 133.4q6.4 7.2 12.8 0\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M224 170v16h-7M256 170v16h7\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"208\" y=\"86\" width=\"64\" height=\"84\" rx=\"5\" fill=\"#60a5fa\" stroke=\"#1f2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M218 86v84\" stroke=\"#1f2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><text x=\"246\" y=\"108\" text-anchor=\"middle\" font-family=\"system-ui,sans-serif\" font-size=\"13\" font-weight=\"700\" fill=\"#fff\">Mathe</text><circle cx=\"238.35\" cy=\"132\" r=\"2.38\" fill=\"#1f2937\"/><circle cx=\"253.65\" cy=\"132\" r=\"2.38\" fill=\"#1f2937\"/><path d=\"M243.45 142.2a2.55 3.4 0 1 0 5.1 0a2.55 3.4 0 1 0 -5.1 0\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"8\" y=\"14\" width=\"150\" height=\"54\" rx=\"14\" fill=\"#fff\" stroke=\"#1f2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M73 68L82 106L91 68\" fill=\"#fff\" stroke=\"#1f2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M75 68h14\" stroke=\"#fff\" stroke-width=\"4\"/><g font-family=\"system-ui,sans-serif\" font-size=\"14\" font-weight=\"600\" text-anchor=\"middle\" fill=\"#1f2937\"><text x=\"83.0\" y=\"38\">Ich radier dir</text><text x=\"83.0\" y=\"57\">die Probleme weg!</text></g><rect x=\"170\" y=\"8\" width=\"142\" height=\"54\" rx=\"14\" fill=\"#fff\" stroke=\"#1f2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M231 62L240 82L249 62\" fill=\"#fff\" stroke=\"#1f2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M233 62h14\" stroke=\"#fff\" stroke-width=\"4\"/><g font-family=\"system-ui,sans-serif\" font-size=\"14\" font-weight=\"600\" text-anchor=\"middle\" fill=\"#1f2937\"><text x=\"241.0\" y=\"32\">Geht nicht.</text><text x=\"241.0\" y=\"51\">Die sind gedruckt.</text></g></svg>"
   }
  ]
 }
