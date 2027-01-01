@@ -62,7 +62,11 @@ h2 button{border:0;background:none;color:var(--acc);font-weight:700;font-size:13
 .fach.row1 .lkz{position:absolute;top:0;right:0;bottom:0;width:33.4%;cursor:pointer}
 .fach.row1 b{white-space:nowrap;font-weight:600}.fach.row1 .nt{color:var(--mute);font-weight:600;font-size:13px}
 .fach.row1 .lk{color:var(--mute);font-size:14px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nkl{padding:8px 14px 4px;border-top:1px solid var(--line);font-size:13px;font-weight:600;color:var(--mute)}.nrow{display:flex;align-items:center;gap:10px;padding:8px 14px;border-top:1px solid var(--line);cursor:pointer}.nkl+.nrow,.nkl:first-child{border-top:0}.nrow .t{flex:1;min-width:0}.nrow .t b{font-weight:600;font-size:15px}.nrow .note{min-width:36px;height:34px;font-size:16px}
+.nhj{margin:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
+.nhk{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:9px 10px;cursor:pointer}.nhk b{font-size:15px;font-weight:600}.nhk span{font-size:13px;color:var(--mute)}
+.nhj table{width:100%;border-collapse:collapse}.nhj th,.nhj td{padding:0 2px;border-top:1px solid var(--line);text-align:center}
+.nhj th:first-child{width:1px;padding-left:10px;text-align:left}.nhj th.lang{overflow-wrap:anywhere;hyphens:auto}.nhj thead th{padding-top:4px;padding-bottom:4px;font-size:11.5px;line-height:1.2;font-weight:600;color:var(--mute)}
+.nhj tbody th{font-size:14px;line-height:1.2;font-weight:500}.nhj td{height:29px;font-size:0}.nhj td button{border:0;background:none;color:var(--fg);font-family:inherit;font-size:15px;font-weight:600;min-width:22px;height:29px;padding:0 3px;vertical-align:middle;cursor:pointer}
 html,body{overflow-x:hidden}@media (max-width:700px){html,body{touch-action:pan-y}}
 .zrow{display:flex;align-items:center;gap:6px;padding:8px 12px;border-top:1px solid var(--line)}.zrow .fn{flex:1;font-weight:600}
 .meta .ok{color:var(--ok);font-weight:600}
@@ -824,14 +828,23 @@ function klausurenHtml(k){
     <div class="sec">${list.length?list.map(a=>{const d=a.datum?daysTo(a.datum):99;return `<div class="term ${d<=3?'soon':''}" data-a="${a.id}"><span class="dt">${a.datum?fmtDate(a.datum).replace(/\.\d{4}$/,'.'):'offen'}</span><b>${esc(a.fach)}${artOf(a)!=='Klausur'?` <small class="art">${esc(artOf(a))}</small>`:''}</b>${d<=3?`<small class="lb">${d<=0?'heute':d===1?'morgen':'in '+d+' Tagen'}</small>`:''}</div>`}).join('')
       :'<div class="empty">Keine Termine in den nächsten 14 Tagen.</div>'}</div>`;
 }
-/* Karte „Noten“: alle eingetragenen Noten, neueste Klassenstufe zuerst, darin nach Fach und Datum */
+/* Karte „Noten“: je Halbjahr eine Karte (neuestes zuerst und offen, ältere zugeklappt), darin eine Tabelle Fach × Art.
+   Halbjahr nach Datum, ohne Datum nach dem Tag des Eintragens; 2. Halbjahr ab 1. Februar wie in halbjahrBeginn().
+   Jede Note muss in einer Spalte landen: Vokabeltests zählen als Test, Präsentation und Freitext (z. B. Referat) als Projekt. */
+const NOTENSPALTEN=['Quartal<br>(mdl.)','Test','Arbeit','Projekt'];
+const notenSpalte=a=>artOf(a)==='Quartalsnote'?0:artOf(a)==='Test'||istVok(a)?1:artOf(a)==='Klausur'?2:3;
 function notenHtml(k,arb){
-  const key=k+'|noten', mit=arb.filter(a=>a.note), gr={};
-  for(const a of mit)(gr[schuljahr(a.datum||a.am)]??=[]).push(a);
-  const zeile=a=>`<div class="nrow" data-a="${a.id}"><div class="t"><b>${esc(a.fach)}${artOf(a)!=='Klausur'?` <small class="art">${esc(artOf(a))}</small>`:''}</b><div class="meta"><span>${a.datum?fmtDate(a.datum):'Ohne Datum'}</span>${a.thema?`<span>${esc(a.thema)}</span>`:''}</div></div><div class="note" title="Note">${esc(a.note)}</div></div>`;
+  const key=k+'|noten', tag=a=>a.datum||a.am||today(), gr={};
+  if(offen.has(key)) for(const a of arb.filter(a=>a.note)){const sj=schuljahr(tag(a));(gr[sj+'-'+(tag(a)>=(sj+1)+'-02-01'?2:1)]??=[]).push(a)}
+  const karte=(hj,i)=>{
+    const [sj,nr]=hj.split('-'), l=gr[hj].sort((x,y)=>tag(x).localeCompare(tag(y))), kl=klasseVon(l[0]);
+    const fk=key+'|'+hj+(i?'':'|zu'), auf=i?offen.has(fk):!offen.has(fk);
+    const knopf=a=>`<button data-a="${a.id}" title="${esc([artOf(a),a.datum?fmtDate(a.datum):'',a.thema].filter(Boolean).join(' · '))}">${esc(a.note)}</button>`;
+    return `<div class="nhj"><div class="nhk" data-f="${esc(fk)}"><b>${nr}. Halbjahr</b><span>${kl?kl+'. Klasse · ':''}${sj}/${String(+sj+1).slice(2)}</span></div>
+      ${auf?`<table><thead><tr><th>Fach</th>${NOTENSPALTEN.map(t=>`<th>${t}</th>`).join('')}</tr></thead><tbody>${[...new Set(l.map(a=>a.fach))].sort((x,y)=>x.localeCompare(y)).map(f=>
+        `<tr><th${f.length>12?' class="lang"':''}>${esc(f)}</th>${NOTENSPALTEN.map((_,s)=>`<td>${l.filter(a=>a.fach===f&&notenSpalte(a)===s).map(knopf).join('')}</td>`).join('')}</tr>`).join('')}</tbody></table>`:''}</div>`};
   return `<div class="sec"><div class="fach row1" data-f="${esc(key)}"><b>Noten</b></div>
-    ${offen.has(key)?`<div class="fbody">${Object.keys(gr).sort((x,y)=>y-x).map(sj=>{const kl=klasseVon(gr[sj][0]);
-      return `<div class="nkl">${kl?kl+'. Klasse · ':''}${sj}/${String(+sj+1).slice(2)}</div>`+gr[sj].sort((x,y)=>x.fach.localeCompare(y.fach)||(y.datum||'').localeCompare(x.datum||'')).map(zeile).join('')}).join('')||'<div class="none" style="padding:10px 14px">Noch keine Noten eingetragen.</div>'}</div>`:''}</div>`;
+    ${offen.has(key)?`<div class="fbody">${Object.keys(gr).sort().reverse().map(karte).join('')||'<div class="none" style="padding:10px 14px">Noch keine Noten eingetragen.</div>'}</div>`:''}</div>`;
 }
 function faecherHtml(k){
   const heute=today(), arb=D.arbeiten.filter(a=>a.kind===k);
