@@ -857,8 +857,7 @@ function faecherHtml(k){
   const zs=D.kinder[k]?.zeugnisse||[], zo=offen.has(k+'|zeugnisse');
   h+=`<div class="sec"><div class="fach row1" data-f="${esc(k)}|zeugnisse"><b>Zeugnisse</b></div>
     ${zo?`<div class="fbody">${zs.slice().sort((x,y)=>(y.datum||y.am||'').localeCompare(x.datum||x.am||'')).map(z=>`<div class="zrow"><span class="fn">${esc(z.name)}${!z.titelVonClaude&&!z.titelManuell&&(D.auftraege||[]).some(x=>x.zeugnis===z.id&&x.status!=='erledigt')?' <small class="hint">· Claude liest den Titel …</small>':''}</span>${z.status==='fertig'?`<button class="ib" data-zv="${z.id}" title="Anschauen">${ICO.eye}</button><button class="ib" data-zp="${z.id}" title="Drucken">${ICO.print}</button>`:z.status==='fehler'?'<span class="hint">⚠︎ Fehler</span>':'<span class="hint">⏳ PDF …</span>'}<button class="ib" data-zt="${z.id}" title="Titel ändern">${ICO.pen}</button><button class="ib" data-zd="${z.id}" title="Löschen">${ICO.trash}</button></div>`).join('')||'<div class="none" style="padding:8px 12px">Noch keine Zeugnisse.</div>'}
-      <div style="padding:0 12px 12px"><div class="ups"><button class="up" data-zup="cam">${ICO.cam}<span>Foto</span></button><button class="up" data-zup="file">${ICO.file}<span>Datei</span></button></div>
-      <div class="hint" style="margin-top:6px">Zeugnisse, Bescheinigungen, Urkunden, Zertifikate. Mehrere Fotos auf einmal = Seiten eines Dokuments. Es wird gerade gerückt, randlos zugeschnitten und als PDF gespeichert; den Titel liest Claude aus dem Dokument.</div></div></div>`:''}</div>`;
+      <div style="padding:0 12px 12px"><div class="ups"><button class="up" data-zup="cam">${ICO.cam}<span>Foto</span></button><button class="up" data-zup="file">${ICO.file}<span>Datei</span></button></div></div></div>`:''}</div>`;
   return h;
 }
 /* Fachzeile: Wird es eng, „Frau/Herr“ zu „Fr./Hr.“ kürzen */
