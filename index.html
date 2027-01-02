@@ -225,10 +225,6 @@ main>h2:first-child{margin-top:6px}main>#plan:first-child h2{margin-top:-2px}
 .chk.on{border:2px solid var(--ok);color:var(--ok)}
 .fb{border-left:4px solid var(--ok)}
 .grp{border-top:1px solid var(--line)}.fach.sub{padding:9px 12px 9px 34px}.fach.sub b{font-size:15px}
-.todo{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:15px}
-.todo input[type=checkbox]{width:20px;height:20px;margin:0;flex:none}
-.todo span{flex:1}.todo.done span{text-decoration:line-through;color:var(--mute)}
-.todo button{border:0;background:none;color:var(--mute);font-size:15px}
 .addrow{display:flex;gap:6px;margin-top:4px}.addrow input{flex:1;min-width:0}
 .addrow button{flex:none;border:0;border-radius:8px;padding:0 14px;background:var(--acc);color:#fff;font-size:18px}
 .stil{white-space:pre-wrap;font-size:14.5px;line-height:1.45;background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:6px}
@@ -816,7 +812,6 @@ function zuKind(k){if(!isParent||view==='set'||!k||k===view)return;const f=KINDE
 })();
 function arbeitItem(a,showFach=true){
   const [z,c]=zustand(a), d=daysTo(a.datum), soon=a.status==='geplant'&&d!==null&&d>=0&&d<=7;
-  const nt=(a.todos||[]).filter(t=>!t.done).length;
   const note=a.note?`<div class="note" title="Note">${esc(a.note)}</div>`:'';
   return `<div class="item ${soon?'soon':''}" data-a="${a.id}">${note}<div class="t">
     <b>${showFach?esc(a.fach)+': ':''}${esc(a.thema||artOf(a))}</b>
@@ -1360,10 +1355,7 @@ function openArbeit(id){
           <div class="hint" style="margin-top:6px">Angehakt = Schwerpunkt für neue Übungen. Eigene Punkte bleiben bei jeder neuen Analyse erhalten.</div>
           ${stoff.length&&!lauf?'<button class="btn sec sm" id="spAna" style="margin-top:8px">🔍 Neu analysieren</button>':''}`);
       }
-      /* 2. Vorbereitung */
-      h+=card('todo','☐ Vorbereitung',(a.todos||[]).map(t=>`<div class="todo ${t.done?'done':''}"><input type="checkbox" data-td="${t.id}" ${t.done?'checked':''}><span>${esc(t.text)}</span><button data-tdx="${t.id}">✕</button></div>`).join('')
-        +`<div class="addrow"><input id="tdNew" placeholder="z. B. Vokabeln S. 38 lernen"><button id="tdAdd">+</button></div>`);
-      /* 3. Übungen */
+      /* 2. Übungen */
       let ub='';
       for(const e of einh){
         const fe=files.filter(f=>f.einheit===e.id&&sichtbar(f));
@@ -1415,10 +1407,6 @@ function openArbeit(id){
     $('#vorOk')&&($('#vorOk').onclick=()=>upd('Vorschlag übernommen',x=>{x.items=[...(x.vorschlag.items||[])];x.aufgabentypen=[...(x.vorschlag.aufgabentypen||[])];delete x.vorschlag}));
     $('#vorX')&&($('#vorX').onclick=()=>upd('Vorschlag verworfen',x=>{delete x.vorschlag}));
     dlg.querySelectorAll('[data-aufx]').forEach(b=>b.onclick=()=>{if(confirm('Auftrag zurückziehen?'))change('Auftrag zurückgezogen',d=>{d.auftraege=(d.auftraege||[]).filter(x=>x.id!==b.dataset.aufx)})});
-    dlg.querySelectorAll('[data-td]').forEach(b=>b.onchange=()=>upd('☐ '+a.fach,x=>{const t=x.todos.find(y=>y.id===b.dataset.td);if(t)t.done=b.checked}));
-    dlg.querySelectorAll('[data-tdx]').forEach(b=>b.onclick=()=>upd('− Aufgabe',x=>{x.todos=x.todos.filter(y=>y.id!==b.dataset.tdx)}));
-    const addTd=()=>{const v=$('#tdNew').value.trim();if(!v)return;const t={id:uid(),text:v,done:false};upd('+ '+v,x=>{x.todos??=[];x.todos.push(t)})};
-    $('#tdAdd')&&($('#tdAdd').onclick=addTd);$('#tdNew')&&($('#tdNew').onkeydown=e=>{if(e.key==='Enter')addTd()});
     for(const [fid,el] of players){const p=$('#pl-'+fid);if(p)p.appendChild(el);else{el.ton.pause();players.delete(fid)}}
   };
   dlgOpen=()=>{if(dlg.open)draw()}; vollEnde();
