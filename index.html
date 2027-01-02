@@ -60,7 +60,8 @@ h2 button{border:0;background:none;color:var(--acc);font-weight:700;font-size:13
 
 .fach.row1{position:relative;display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:8px;padding:13px 14px}
 .fach.row1 .lkz{position:absolute;top:0;right:0;bottom:0;width:33.4%;cursor:pointer}
-.fach.row1 b{white-space:nowrap;font-weight:600}
+.fach.row1 b{white-space:nowrap;font-weight:600}.fach.row1 small.lb.neu{vertical-align:2px;margin-left:4px}
+.lph{padding:10px 14px 4px;font-size:13px;font-weight:700;color:var(--mute)}.zrow.lp{cursor:pointer}.zrow.lp .fi{display:flex;color:var(--acc)}
 .fach.row1 .lk{color:var(--mute);font-size:14px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nhj{margin:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
 .nhk{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:9px 10px;cursor:pointer}.nhk b{font-size:15px;font-weight:600}.nhk span{font-size:13px;color:var(--mute)}
@@ -424,6 +425,23 @@ async function ladeLms(){try{const r=await fetch(capi(REPO,'lms_aufgaben.json')+
   const alt=JSON.stringify(LMS);LMS=neu;if(alt!==JSON.stringify(LMS)&&D&&me)rerender()}catch{}}
 /* ---------- Synology-Kalender (kalender.json, verschlüsselt vom Skript auf der Synology) ---------- */
 const KK='ka.kalkey'; let KAL=null, KALERR='';
+/* Lernpläne ohne Datum aus den LMS-Kursen (werkzeuge/lms_plaene.py → lernplaene.json). Neu, bis das Kind sie geöffnet hat (planGelesen: id@stand) */
+let LP=null;
+async function ladePlaene(){try{const r=await fetch(capi(REPO,'lernplaene.json')+'?t='+Date.now(),{headers:hdr()});if(!r.ok)return;const neu=JSON.parse(b64dec((await r.json()).content));
+  const alt=JSON.stringify(LP);LP=neu;if(alt!==JSON.stringify(LP)&&D&&me)rerender()}catch{}}
+const plaene=(k,f)=>(LP?.kinder?.[k]||[]).filter(p=>!p.alt&&(!f||p.fach===f));
+const planKey=p=>p.id+'@'+p.stand, planNeu=(k,p)=>!p.bekannt&&!(D.kinder[k]?.planGelesen||[]).includes(planKey(p));
+function planZeilen(k,f,key){
+  const l=plaene(k,f).sort((a,b)=>planNeu(k,b)-planNeu(k,a)); if(!l.length) return '';
+  const zeile=p=>`<div class="zrow lp" data-lp="${esc(p.id)}" role="button" tabindex="0"><span class="fi">${p.datei?ICO.pdf:ICO.file}</span><span class="fn">${esc(p.titel)}${planNeu(k,p)?' <small class="lb neu">neu</small>':''}</span><span class="hint">${fmtDate(p.am).replace(/\.\d{4}$/,'.')}</span></div>`;
+  const vorn=l.filter((p,i)=>i<2||planNeu(k,p)), rest=l.filter(p=>!vorn.includes(p)), gk=key+'|plaene', o=offen.has(gk);
+  return `<div class="lph">Lernpläne</div>${vorn.map(zeile).join('')}${rest.length?`<div class="grp"><div class="fach sub" data-f="${esc(gk)}"><div class="t"><b>Ältere Lernpläne (${rest.length})</b></div></div>${o?rest.map(zeile).join(''):''}</div>`:''}`;
+}
+function planOeffnen(k,id){
+  const p=plaene(k).find(x=>x.id===id); if(!p) return;
+  if(p.datei) viewFile(p.datei); else window.open(p.url,'_blank');
+  if(me===k&&!vorschau&&planNeu(k,p)) change('Lernplan geöffnet: '+p.fach,d=>{const kk=d.kinder[k];kk.planGelesen=[...new Set([...(kk.planGelesen||[]),planKey(p)])].slice(-200)});
+}
 const kkBytes=x=>{x=String(x).trim().replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(x+'==='.slice((x.length+3)%4)),c=>c.charCodeAt(0))};
 const kkAus=str=>{const m=String(str||'').match(/kk=([A-Za-z0-9_\-+/]{40,})/)||String(str||'').trim().match(/^([A-Za-z0-9_\-+/]{40,})=*$/);return m?m[1]:null};
 async function kalEntschluesseln(x,key){
@@ -440,7 +458,7 @@ async function ladeKal(){const key=localStorage.getItem(KK);if(!key){KAL=null;re
   try{const r=await fetch(capi(REPO,'kalender.json')+'?t='+Date.now(),{headers:hdr()});if(r.status===404){KALERR='Noch keine Kalenderdaten von der Synology.';return}if(!r.ok)return;
     const neu=await kalEntschluesseln(JSON.parse(b64dec((await r.json()).content)),key);KALERR='';
     const alt=JSON.stringify(KAL);KAL=neu;if(alt!==JSON.stringify(KAL)&&D&&me)rerender()}catch(e){KALERR=e.message||String(e)}}
-async function ladePlan(){ladeLms();ladeKal();try{const r=await fetch(capi(REPO,'stundenplan.json')+'?t='+Date.now(),{headers:hdr()});if(!r.ok)return;const j=await r.json();const neu=JSON.parse(b64dec(j.content));
+async function ladePlan(){ladeLms();ladePlaene();ladeKal();try{const r=await fetch(capi(REPO,'stundenplan.json')+'?t='+Date.now(),{headers:hdr()});if(!r.ok)return;const j=await r.json();const neu=JSON.parse(b64dec(j.content));
   const alt=JSON.stringify(SP);SP=neu;if(alt!==JSON.stringify(SP)&&D&&me)rerender()}catch{}}
 function planHtml(k){
   const tage=SP?.kinder?.[k]; if(!tage) return '';
@@ -864,7 +882,7 @@ function faecherHtml(k){
   const naechste=f=>arb.filter(a=>a.fach===f&&istTermin(a)&&a.datum&&a.datum>=abKlausur()).map(a=>a.datum).sort()[0]||'';
   const letzte=f=>arb.filter(a=>a.fach===f).map(a=>a.datum||'').sort().pop()||'';
   /* Alle Fächer aus Untis und alle mit Arbeiten. Reihenfolge: nach der nächsten Arbeit, danach nach der zuletzt geschriebenen, dann alphabetisch */
-  const fs=[...new Set([...arb.map(a=>a.fach),...untisFaecher(k)])].sort((a,b)=>{const na=naechste(a),nb=naechste(b);
+  const fs=[...new Set([...arb.map(a=>a.fach),...untisFaecher(k),...plaene(k).map(p=>p.fach)])].sort((a,b)=>{const na=naechste(a),nb=naechste(b);
     if(na&&nb)return na.localeCompare(nb);if(na||nb)return na?-1:1;return letzte(b).localeCompare(letzte(a))||a.localeCompare(b)});
   let h=`<h2><span class="sp">Fächer</span>${isParent?'':'<button id="bNew" class="plus" aria-label="Neuer Eintrag" title="Neuer Eintrag">'+PLUSKREIS+'</button>'}</h2>`;
   if(!fs.length) h+=`<div class="sec"><div class="empty">Noch keine Fächer.</div></div>`;
@@ -872,8 +890,8 @@ function faecherHtml(k){
     const key=k+'|'+f, open=offen.has(key);
     const all=arb.filter(a=>a.fach===f).sort((a,b)=>(b.datum||'').localeCompare(a.datum||''));
     const lk=letzteLehrkraft(k,f);
-    h+=`<div class="sec"><div class="fach row1" data-f="${esc(key)}"><b>${esc(f)}</b><span class="lk">${lk?esc(lehrerAnzeige(lk)):'<i>Lehrkraft?</i>'}</span><span class="lkz" data-lw="${esc(f)}" title="Lehrkraft wählen" aria-label="Lehrkraft wählen"></span></div>
-      ${open?`<div class="fbody">${(()=>{const akt=[],alt={};
+    h+=`<div class="sec"><div class="fach row1" data-f="${esc(key)}"><b>${esc(f)}${plaene(k,f).some(p=>planNeu(k,p))?' <small class="lb neu">Neuer Plan</small>':''}</b><span class="lk">${lk?esc(lehrerAnzeige(lk)):'<i>Lehrkraft?</i>'}</span><span class="lkz" data-lw="${esc(f)}" title="Lehrkraft wählen" aria-label="Lehrkraft wählen"></span></div>
+      ${open?`<div class="fbody">${planZeilen(k,f,key)}${(()=>{const akt=[],alt={};
           for(const a of all){const sj=schuljahr(a.datum||a.am);if(heute>=zusammenfassenAb(sj)){const kl=klasseVon(a)||sj;(alt[kl]??=[]).push(a)}else akt.push(a)}
           return akt.map(a=>arbeitItem(a,false)).join('')+Object.keys(alt).sort((x,y)=>y-x).map(kl=>{const gk=key+'|'+kl,o=offen.has(gk);
             return `<div class="grp"><div class="fach sub" data-f="${esc(gk)}"><div class="t"><b>${kl<100?kl+'. Klasse':'Schuljahr '+kl}</b>${alt[kl].some(a=>a.note)?`<div class="meta"><span>Noten: ${alt[kl].filter(a=>a.note).map(a=>esc(a.note)).join(', ')}</span></div>`:''}</div></div>${o?alt[kl].map(a=>arbeitItem(a,false)).join(''):''}</div>`}).join('')})()}
@@ -930,6 +948,7 @@ function wireMain(k){
   $('#main').querySelectorAll('[data-zup]').forEach(b=>b.onclick=()=>{if(b.dataset.zup==='cam'){seitenSammeln(k);return}upTarget={zeugnis:k};const fi=b.dataset.zup==='cam'?$('#fCam'):$('#fFile');fi.accept=b.dataset.zup==='cam'?'image/*':'image/*,application/pdf,.pdf';fi.click()});
   $('#bNew')&&($('#bNew').onclick=()=>editArbeit(null,k));
   $('#main').querySelectorAll('[data-a]').forEach(e=>e.onclick=()=>openArbeit(e.dataset.a));
+  $('#main').querySelectorAll('[data-lp]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();planOeffnen(k,e.dataset.lp)});
   $('#main').querySelectorAll('[data-f]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const x=e.dataset.f;offen.has(x)?offen.delete(x):offen.add(x);render()});
   $('#main').querySelectorAll('[data-new]').forEach(e=>e.onclick=()=>editArbeit(null,k,e.dataset.new));
 }
@@ -1745,6 +1764,8 @@ async function renderSettings(errText){
       ${KINDER.map(k=>`<label class="kl"><span>${k}${klasseJetzt(k)?' · '+klasseJetzt(k)+'. Klasse':''}</span><span class="hint">Schuljahr ${schuljahr()}/${String(schuljahr()+1).slice(2)}</span></label><textarea data-foe="${k}" style="min-height:56px" placeholder="z. B. freies Formulieren, Rechtschreibung">${esc(D.kinder[k]?.foerdern||'')}</textarea>`).join('')}</div>`;
     h+=`<div class="setup"><h3>Termine aus IServ</h3><p class="hint" style="margin:0 0 6px">Jeden Morgen werden die Klausuren aus dem IServ-Klausurplan übernommen (neue Termine und Verschiebungen). Weitere Arbeiten über das Plus unter Fächer eintragen.</p>
       ${KINDER.map(k=>`<div class="kl"><span>${k}</span><span>${D.kinder[k]?.iserv?'<span style="color:var(--ok)">✓ verbunden</span>':'<span class="hint">noch nicht verbunden</span>'}</span></div>`).join('')}</div>
+      ${isParent?`<div class="setup"><h3>Lernpläne aus dem LMS</h3><p class="hint" style="margin:0 0 6px">Zweimal täglich (ab 7 und ab 16 Uhr) werden neue Lernpläne aus den Kursen geholt. Der Moodle-App-Schlüssel je Kind steht als Geheimnis bei GitHub und kann nach einigen Wochen ablaufen.</p>
+      ${KINDER.map(x=>`<div class="kl"><span>${x}</span><span>${LP?.fehler?.includes(x)?'<span style="color:var(--warn)">⚠︎ Schlüssel erneuern</span>':LP?.kinder?.[x]?'<span style="color:var(--ok)">✓ verbunden</span>':'<span class="hint">noch nicht verbunden</span>'}</span></div>`).join('')}${LP?.abruf?`<div class="kl"><span>Letzter Abruf</span><span class="hint">${esc(fmtDate(LP.abruf.slice(0,10)))} ${esc(LP.abruf.slice(11,16))}</span></div>`:''}</div>`:''}
       <div class="setup"><h3>Synology-Kalender</h3><p class="hint" style="margin:0 0 6px">Termine aus Familien-, Ferien- und Kinderkalender erscheinen im Kalender-Tab. Sie liegen verschlüsselt bei GitHub; lesen kann sie nur ein Gerät mit dem Kalender-Schlüssel.</p>
       <div class="kl"><span>Schlüssel auf diesem Gerät</span><span>${localStorage.getItem(KK)?(KALERR&&!KAL?'<span style="color:var(--warn)">⚠︎ '+esc(KALERR)+'</span>':'<span style="color:var(--ok)">✓</span>'):'<span class="hint">fehlt</span>'}</span></div>
       ${KAL?.stand?`<div class="kl"><span>Letzte Änderung</span><span class="hint">${esc(fmtDate(KAL.stand.slice(0,10)))} ${esc(KAL.stand.slice(11))}</span></div>`:''}
