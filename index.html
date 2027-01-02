@@ -61,7 +61,8 @@ h2 button{border:0;background:none;color:var(--acc);font-weight:700;font-size:13
 .fach.row1{position:relative;display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:8px;padding:13px 14px}
 .fach.row1 .lkz{position:absolute;top:0;right:0;bottom:0;width:33.4%;cursor:pointer}
 .fach.row1 b{white-space:nowrap;font-weight:600}.fach.row1 small.lb.neu{vertical-align:2px;margin-left:4px}
-.lph{padding:10px 14px 4px;font-size:13px;font-weight:700;color:var(--mute)}.zrow.lp{cursor:pointer}.zrow.lp .fi{display:flex;color:var(--acc)}
+.zrow.lp{cursor:pointer;gap:10px;padding-left:46px}.zrow.lp.akt{padding-left:14px}.fbody>.zrow.lp:first-child{border-top:0}
+.fic{display:flex;flex:none;width:22px;color:var(--mute)}.fic.neu{color:var(--ok)}
 .fach.row1 .lk{color:var(--mute);font-size:14px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nhj{margin:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
 .nhk{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:9px 10px;cursor:pointer}.nhk b{font-size:15px;font-weight:600}.nhk span{font-size:13px;color:var(--mute)}
@@ -81,7 +82,7 @@ html,body{overflow-x:hidden}@media (max-width:700px){html,body{touch-action:pan-
 .fach .t{flex:1;min-width:0}.fach b{font-size:16px}
 .fach .chev{color:var(--mute);font-size:20px}
 .fbody{border-top:1px solid var(--line)}
-.fbody .item{padding-left:34px}
+.fbody .item{padding-left:46px}.fbody>.item{padding-left:14px;border-top:1px solid var(--line);border-bottom:0}.fbody>.item:first-child{border-top:0}.fbody>.item.soon{padding-left:9px}
 .fbody .add{padding:4px 6px 4px 14px;display:flex;align-items:center;justify-content:space-between;color:var(--mute);font-size:13.5px}.fbody .item+.add,.fbody .grp+.add{border-top:1px solid var(--line)}small.art{color:var(--mute);font-weight:500;font-size:13px}
 .empty{color:var(--mute);font-size:14px;padding:10px 14px}
 .chip{display:inline-block;border-radius:6px;padding:0 6px;font-size:11.5px;font-weight:700;line-height:18px;background:var(--btn2);color:var(--mute)}
@@ -225,7 +226,7 @@ main>h2:first-child{margin-top:6px}main>#plan:first-child h2{margin-top:-2px}
 .chk{width:100%;display:flex;align-items:center;gap:10px;border:2px dashed var(--line);background:var(--card);color:var(--fg);border-radius:12px;padding:12px;font-size:15px;font-weight:600;cursor:pointer;margin-bottom:6px}
 .chk.on{border:2px solid var(--ok);color:var(--ok)}
 .fb{border-left:4px solid var(--ok)}
-.grp{border-top:1px solid var(--line)}.fach.sub{padding:9px 12px 9px 34px}.fach.sub b{font-size:15px}.fach.sub.tief{padding-left:50px}
+.grp{border-top:1px solid var(--line)}.fach.sub{padding:9px 12px 9px 14px}.fach.sub b{font-size:15px}.fach.sub.tief{padding-left:46px}
 .addrow{display:flex;gap:6px;margin-top:4px}.addrow input{flex:1;min-width:0}
 .addrow button{flex:none;border:0;border-radius:8px;padding:0 14px;background:var(--acc);color:#fff;font-size:18px}
 .stil{white-space:pre-wrap;font-size:14.5px;line-height:1.45;background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:6px}
@@ -282,6 +283,14 @@ const PFEIL=d=>`<svg viewBox="0 0 8 14" width="8" height="14" fill="none" stroke
 /* Kreis mit Plus – passend zum Heute-Kreis im Stundenplan, etwas leichter gezeichnet */
 const PLUSKREIS='<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.9" stroke-width="2"/><path d="M8 5.3v5.4M5.3 8h5.4" stroke-width="1.3"/></svg>';
 const SV=(d,w=20)=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+/* Fächer: aktuelle Einträge (Blatt) und die zugehörigen Archive (Archivkasten) mit demselben Zeichen – Zeilen = Lernplan, Stift = Klausur */
+const FIC={
+  plan:SV('<path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z"/><path d="M14 3v4h4"/><path d="M9.5 12.500h5M9.500 16.500h5"/>',22),
+  klausur:SV('<path d="M18 9.500V4a1 1 0 0 0-1-1H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h4.500"/><path d="M8.500 7.500h6M8.500 11.500h3.500"/><path d="M19.300 12.700a1.600 1.600 0 0 1 2.200 2.200L16 20.500l-3 .8.800-3z"/>',22),
+  planAlt:SV('<rect x="2.500" y="4" width="19" height="4.500" rx="1"/><path d="M4.500 8.500V19a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V8.500"/><path d="M9 12.500h6M9 16h6"/>',22),
+  klausurAlt:SV('<rect x="2.500" y="4" width="19" height="4.500" rx="1"/><path d="M4.500 8.500V19a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V8.500"/><path d="M14 11.300l1.700 1.700-4.200 4.200-2.300.6.600-2.300z"/>',22),
+  sonst:SV('<rect x="2.500" y="4" width="19" height="4.500" rx="1"/><path d="M4.500 8.500V19a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V8.500"/><path d="M8.500 14.300h.01M12 14.300h.01M15.500 14.300h.01" stroke-width="2.600"/>',22)};
+const fic=(n,neu)=>`<span class="fic${neu?' neu':''}">${FIC[n]}</span>`;
 const ICO={
   cam:SV('<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.7"/>'),
   file:SV('<path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z"/><path d="M14 3v4h4"/><path d="M9.5 13h5M9.5 16.5h5"/>'),
@@ -433,9 +442,9 @@ const plaene=(k,f)=>(LP?.kinder?.[k]||[]).filter(p=>!p.alt&&(!f||p.fach===f));
 const planKey=p=>p.id+'@'+p.stand, planNeu=(k,p)=>!p.bekannt&&!(D.kinder[k]?.planGelesen||[]).includes(planKey(p));
 function planZeilen(k,f,key){
   const l=plaene(k,f).sort((a,b)=>planNeu(k,b)-planNeu(k,a)); if(!l.length) return '';
-  const zeile=p=>`<div class="zrow lp" data-lp="${esc(p.id)}" role="button" tabindex="0"><span class="fi">${p.datei?ICO.pdf:ICO.file}</span><span class="fn" title="${esc(p.name||p.titel)}">${esc(p.titel)}${planNeu(k,p)?' <small class="lb neu">neu</small>':''}</span><span class="hint">${fmtDate(p.am).replace(/\.\d{4}$/,'.')}</span></div>`;
+  const zeile=(p,akt)=>`<div class="zrow lp${akt?' akt':''}" data-lp="${esc(p.id)}" role="button" tabindex="0">${akt?fic('plan',1):''}<span class="fn" title="${esc(p.name||p.titel)}">${esc(p.titel)}${planNeu(k,p)?' <small class="lb neu">neu</small>':''}</span><span class="hint">${fmtDate(p.am).replace(/\.\d{4}$/,'.')}</span></div>`;
   const vorn=l.filter((p,i)=>i<1||planNeu(k,p)), rest=l.filter(p=>!vorn.includes(p)), gk=key+'|plaene', o=offen.has(gk);
-  return `<div class="lph">Lernpläne</div>${vorn.map(zeile).join('')}${rest.length?`<div class="grp"><div class="fach sub" data-f="${esc(gk)}"><div class="t"><b>Ältere Lernpläne (${rest.length})</b></div></div>${o?rest.map(zeile).join(''):''}</div>`:''}`;
+  return `${vorn.map(p=>zeile(p,1)).join('')}${rest.length?`<div class="grp"><div class="fach sub" data-f="${esc(gk)}">${fic('planAlt')}<div class="t"><b>Ältere Lernpläne (${rest.length})</b></div></div>${o?rest.map(p=>zeile(p)).join(''):''}</div>`:''}`;
 }
 function planOeffnen(k,id){
   const p=plaene(k).find(x=>x.id===id); if(!p) return;
@@ -828,10 +837,10 @@ function zuKind(k){if(!isParent||view==='set'||!k||k===view)return;const f=KINDE
     drag=false;(ziel==='plan'?planGo:wischGo)(dx<0?-1:1)};
   addEventListener('touchend',ende,{passive:true});addEventListener('touchcancel',ende,{passive:true});
 })();
-function arbeitItem(a,showFach=true){
+function arbeitItem(a,showFach=true,ic=''){
   const [z,c]=zustand(a), d=daysTo(a.datum), soon=a.status==='geplant'&&d!==null&&d>=0&&d<=7;
   const note=a.note?`<div class="note" title="Note">${esc(a.note)}</div>`:'';
-  return `<div class="item ${soon?'soon':''}" data-a="${a.id}">${note}<div class="t">
+  return `<div class="item ${soon?'soon':''}" data-a="${a.id}">${ic}${note}<div class="t">
     <b>${showFach?esc(a.fach)+': ':''}${esc(a.thema||artOf(a))}</b>
     <div class="meta">${a.thema&&artOf(a)!=='Klausur'?`<span>${esc(artOf(a))}</span>`:''}<span>${fmtDate(a.datum)}</span>${a.lehrer?`<span>${esc(lehrerAnzeige(a.lehrer))}</span>`:''}${a.note?'':`<span class="chip ${c}">${esc(z)}</span>`}</div></div></div>`;
 }
@@ -882,14 +891,14 @@ function notenHtml(k,arb){
 const klausurVorbei=a=>!!a.note||['geschrieben','archivieren','archiviert'].includes(a.status)||(!!a.datum&&a.datum<abKlausur());
 function eintraegeHtml(all,key){
   const heute=today(), istK=a=>artOf(a)==='Klausur';
-  const gruppe=(gk,titel,inhalt,meta='',tief='')=>{const o=offen.has(gk);return `<div class="grp"><div class="fach sub ${tief}" data-f="${esc(gk)}"><div class="t"><b>${titel}</b>${meta}</div></div>${o?inhalt():''}</div>`};
-  const kategorie=(name,l)=>{ if(!l.length) return ''; const gk=key+'|'+name;
+  const gruppe=(gk,titel,inhalt,meta='',tief='',ic='')=>{const o=offen.has(gk);return `<div class="grp"><div class="fach sub ${tief}" data-f="${esc(gk)}">${ic}<div class="t"><b>${titel}</b>${meta}</div></div>${o?inhalt():''}</div>`};
+  const kategorie=(name,l,ic)=>{ if(!l.length) return ''; const gk=key+'|'+name;
     return gruppe(gk,`${name} (${l.length})`,()=>{const akt=[],alt={};
       for(const a of l){const sj=schuljahr(a.datum||a.am);if(heute>=zusammenfassenAb(sj))(alt[klasseVon(a)||sj]??=[]).push(a);else akt.push(a)}
       return akt.map(a=>arbeitItem(a,false)).join('')+Object.keys(alt).sort((x,y)=>y-x).map(kl=>gruppe(gk+'|'+kl,kl<100?kl+'. Klasse':'Schuljahr '+kl,()=>alt[kl].map(a=>arbeitItem(a,false)).join(''),
-        alt[kl].some(a=>a.note)?`<div class="meta"><span>Noten: ${alt[kl].filter(a=>a.note).map(a=>esc(a.note)).join(', ')}</span></div>`:'','tief')).join('')})};
-  return all.filter(a=>istK(a)&&!klausurVorbei(a)).reverse().map(a=>arbeitItem(a,false)).join('')
-    +kategorie('Vorherige Klausuren',all.filter(a=>istK(a)&&klausurVorbei(a)))+kategorie('Sonstiges',all.filter(a=>!istK(a)));
+        alt[kl].some(a=>a.note)?`<div class="meta"><span>Noten: ${alt[kl].filter(a=>a.note).map(a=>esc(a.note)).join(', ')}</span></div>`:'','tief')).join('')},'','',fic(ic))};
+  return all.filter(a=>istK(a)&&!klausurVorbei(a)).reverse().map(a=>arbeitItem(a,false,fic('klausur',1))).join('')
+    +kategorie('Vorherige Klausuren',all.filter(a=>istK(a)&&klausurVorbei(a)),'klausurAlt')+kategorie('Sonstiges',all.filter(a=>!istK(a)),'sonst');
 }
 function faecherHtml(k){
   const heute=today(), arb=D.arbeiten.filter(a=>a.kind===k);
