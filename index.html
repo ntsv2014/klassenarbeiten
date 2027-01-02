@@ -1661,14 +1661,15 @@ async function playFile(f,imVoll){
     /* Ton liegt außerhalb der Seite: läuft weiter, wenn sich der Dialog neu zeichnet */
     const ton=new Audio(url), el=document.createElement('div'), zt=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'–:––';
     el.className='pbox'; el.ton=ton;
-    el.innerHTML=`<button class="pb haupt" data-pp></button><button class="pb" data-zur title="Die letzten 10 Sekunden wiederholen">${ICO.rueck} 10 s zurück</button><button class="ib" data-weg title="Player schließen" aria-label="Player schließen">✕</button><div class="pz"><span data-t>0:00</span><input type="range" min="0" max="1" step="1" value="0" aria-label="Stelle im Hörtext"><span data-d>–:––</span></div>`;
+    el.innerHTML=`<button class="pb haupt" data-pp></button><button class="pb" data-zur title="${f.stellen?.length?'Den letzten Abschnitt wiederholen':'Die letzten 10 Sekunden wiederholen'}">${ICO.rueck} ${f.stellen?.length?'Zurück':'10 s zurück'}</button><button class="ib" data-weg title="Player schließen" aria-label="Player schließen">✕</button><div class="pz"><span data-t>0:00</span><input type="range" min="0" max="1" step="1" value="0" aria-label="Stelle im Hörtext"><span data-d>–:––</span></div>`;
     const q=x=>el.querySelector(x), rg=q('input');
     const zeig=()=>{q('[data-pp]').innerHTML=ton.paused?ICO.play+' Weiter':ICO.pause+' Pause'};
     const zeit=()=>{rg.value=ton.currentTime;q('[data-t]').textContent=zt(ton.currentTime)};
     ton.onplay=ton.onpause=ton.onended=()=>{zeig();if(voll)wachBleiben(!ton.paused)}; ton.ontimeupdate=zeit;
     ton.onloadedmetadata=()=>{rg.max=Math.floor(ton.duration);q('[data-d]').textContent=zt(ton.duration)};
     q('[data-pp]').onclick=()=>{ton.paused?ton.play():ton.pause()};
-    q('[data-zur]').onclick=()=>{ton.currentTime=Math.max(0,ton.currentTime-10);zeit();if(ton.paused)ton.play()};
+    q('[data-zur]').onclick=()=>{/* Diktat: an den Anfang des Abschnitts, kurz danach noch einmal gedrückt an den davor */
+      ton.currentTime=f.stellen?.length?(f.stellen.filter(x=>x<ton.currentTime-2).at(-1)??0):Math.max(0,ton.currentTime-10);zeit();if(ton.paused)ton.play()};
     rg.oninput=()=>{ton.currentTime=+rg.value;zeit()};
     q('[data-weg]').onclick=()=>{ton.pause();el.remove();players.delete(f.id)};
     zeig(); ton.play().catch(()=>{});
