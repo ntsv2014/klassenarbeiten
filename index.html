@@ -225,7 +225,7 @@ main>h2:first-child{margin-top:6px}main>#plan:first-child h2{margin-top:-2px}
 .chk{width:100%;display:flex;align-items:center;gap:10px;border:2px dashed var(--line);background:var(--card);color:var(--fg);border-radius:12px;padding:12px;font-size:15px;font-weight:600;cursor:pointer;margin-bottom:6px}
 .chk.on{border:2px solid var(--ok);color:var(--ok)}
 .fb{border-left:4px solid var(--ok)}
-.grp{border-top:1px solid var(--line)}.fach.sub{padding:9px 12px 9px 34px}.fach.sub b{font-size:15px}
+.grp{border-top:1px solid var(--line)}.fach.sub{padding:9px 12px 9px 34px}.fach.sub b{font-size:15px}.fach.sub.tief{padding-left:50px}
 .addrow{display:flex;gap:6px;margin-top:4px}.addrow input{flex:1;min-width:0}
 .addrow button{flex:none;border:0;border-radius:8px;padding:0 14px;background:var(--acc);color:#fff;font-size:18px}
 .stil{white-space:pre-wrap;font-size:14.5px;line-height:1.45;background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:6px}
@@ -877,6 +877,20 @@ function notenHtml(k,arb){
   return `<div class="sec"><div class="fach row1" data-f="${esc(key)}"><b>Noten</b></div>
     ${offen.has(key)?`<div class="fbody">${Object.keys(gr).sort().reverse().map(karte).join('')||'<div class="none" style="padding:10px 14px">Noch keine Noten eingetragen.</div>'}</div>`:''}</div>`;
 }
+/* Einträge eines Fachs: anstehende Klausuren direkt, darunter zugeklappt „Vorherige Klausuren“ und „Sonstiges“ (alles, was keine Klausur ist).
+   Frühere Schuljahre liegen innerhalb der Kategorie je Klasse in einer eigenen Gruppe. */
+const klausurVorbei=a=>!!a.note||['geschrieben','archivieren','archiviert'].includes(a.status)||(!!a.datum&&a.datum<abKlausur());
+function eintraegeHtml(all,key){
+  const heute=today(), istK=a=>artOf(a)==='Klausur';
+  const gruppe=(gk,titel,inhalt,meta='',tief='')=>{const o=offen.has(gk);return `<div class="grp"><div class="fach sub ${tief}" data-f="${esc(gk)}"><div class="t"><b>${titel}</b>${meta}</div></div>${o?inhalt():''}</div>`};
+  const kategorie=(name,l)=>{ if(!l.length) return ''; const gk=key+'|'+name;
+    return gruppe(gk,`${name} (${l.length})`,()=>{const akt=[],alt={};
+      for(const a of l){const sj=schuljahr(a.datum||a.am);if(heute>=zusammenfassenAb(sj))(alt[klasseVon(a)||sj]??=[]).push(a);else akt.push(a)}
+      return akt.map(a=>arbeitItem(a,false)).join('')+Object.keys(alt).sort((x,y)=>y-x).map(kl=>gruppe(gk+'|'+kl,kl<100?kl+'. Klasse':'Schuljahr '+kl,()=>alt[kl].map(a=>arbeitItem(a,false)).join(''),
+        alt[kl].some(a=>a.note)?`<div class="meta"><span>Noten: ${alt[kl].filter(a=>a.note).map(a=>esc(a.note)).join(', ')}</span></div>`:'','tief')).join('')})};
+  return all.filter(a=>istK(a)&&!klausurVorbei(a)).reverse().map(a=>arbeitItem(a,false)).join('')
+    +kategorie('Vorherige Klausuren',all.filter(a=>istK(a)&&klausurVorbei(a)))+kategorie('Sonstiges',all.filter(a=>!istK(a)));
+}
 function faecherHtml(k){
   const heute=today(), arb=D.arbeiten.filter(a=>a.kind===k);
   const naechste=f=>arb.filter(a=>a.fach===f&&istTermin(a)&&a.datum&&a.datum>=abKlausur()).map(a=>a.datum).sort()[0]||'';
@@ -891,10 +905,7 @@ function faecherHtml(k){
     const all=arb.filter(a=>a.fach===f).sort((a,b)=>(b.datum||'').localeCompare(a.datum||''));
     const lk=letzteLehrkraft(k,f);
     h+=`<div class="sec"><div class="fach row1" data-f="${esc(key)}"><b>${esc(f)}${plaene(k,f).some(p=>planNeu(k,p))?' <small class="lb neu">Neuer Plan</small>':''}</b><span class="lk">${lk?esc(lehrerAnzeige(lk)):'<i>Lehrkraft?</i>'}</span><span class="lkz" data-lw="${esc(f)}" title="Lehrkraft wählen" aria-label="Lehrkraft wählen"></span></div>
-      ${open?`<div class="fbody">${planZeilen(k,f,key)}${(()=>{const akt=[],alt={};
-          for(const a of all){const sj=schuljahr(a.datum||a.am);if(heute>=zusammenfassenAb(sj)){const kl=klasseVon(a)||sj;(alt[kl]??=[]).push(a)}else akt.push(a)}
-          return akt.map(a=>arbeitItem(a,false)).join('')+Object.keys(alt).sort((x,y)=>y-x).map(kl=>{const gk=key+'|'+kl,o=offen.has(gk);
-            return `<div class="grp"><div class="fach sub" data-f="${esc(gk)}"><div class="t"><b>${kl<100?kl+'. Klasse':'Schuljahr '+kl}</b>${alt[kl].some(a=>a.note)?`<div class="meta"><span>Noten: ${alt[kl].filter(a=>a.note).map(a=>esc(a.note)).join(', ')}</span></div>`:''}</div></div>${o?alt[kl].map(a=>arbeitItem(a,false)).join(''):''}</div>`}).join('')})()}
+      ${open?`<div class="fbody">${planZeilen(k,f,key)}${eintraegeHtml(all,key)}
         <div class="add"><span>${all.length?'':'Noch keine Einträge.'}</span><button class="plus" data-new="${esc(f)}" aria-label="Neuer Eintrag in ${esc(f)}" title="Neuer Eintrag in ${esc(f)}">${PLUSKREIS}</button></div></div>`:''}</div>`;
   }
   h+=notenHtml(k,arb);
