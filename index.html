@@ -303,7 +303,8 @@ const ICO={
   mehr:SV('<path d="M12 5v.01M12 12v.01M12 19v.01" stroke-width="3.4"/>',20),
   pen:SV('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',18),
   audio:SV('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3.5" y="14" width="4" height="6" rx="1"/><rect x="16.5" y="14" width="4" height="6" rx="1"/>',18)};
-const AUFGABENTYPEN=['Diktat','Hörverständnis','Leseverständnis','Grammatik','Vokabeln','Text verfassen'];
+const AUFGABENTYPEN=['Diktat','Fehlertext','Kommasetzung','Hörverständnis','Leseverständnis','Grammatik','Vokabeln','Text verfassen'];
+const typenFuer=a=>AUFGABENTYPEN.filter(t=>t!=='Kommasetzung'||a.fach==='Deutsch');
 /* Beginn der Sommerferien in Hamburg (Ende des Schuljahres = Tag davor) */
 const SOMMERFERIEN={2026:'2026-07-09',2027:'2027-07-01',2028:'2028-07-03',2029:'2029-07-02',2030:'2030-07-04'};
 const plusTage=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return ymd(d)};
@@ -1436,7 +1437,7 @@ function auftragDialog(id){
   const maske=nachfrage=>{
     dlg.innerHTML=`<div class="dhead"><h3>${nachfrage?'Was soll drankommen?':'Was willst Du üben?'}</h3><button id="x" aria-label="${nachfrage?'Zurück':'Schließen'}">${nachfrage?'‹':'✕'}</button></div>
       ${nachfrage?`<p class="hint" style="margin:6px 0 0">Probearbeit, ${PROBE_MIN} Minuten. Es gibt noch keine Beispielarbeit${a.lehrer?' von '+esc(lehrerAnzeige(a.lehrer)):''}. Welche Aufgabentypen sollen vorkommen?</p>`:''}
-      <div class="wahl">${AUFGABENTYPEN.map(t=>zeile(t,t,typen.includes(t))).join('')}${nachfrage?'':zeile('__probe',`Probearbeit (${PROBE_MIN} Minuten)`,probe)}</div>
+      <div class="wahl">${typenFuer(a).map(t=>zeile(t,t,typen.includes(t))).join('')}${nachfrage?'':zeile('__probe',`Probearbeit (${PROBE_MIN} Minuten)`,probe)}</div>
       <input id="aufH" placeholder="Wunsch an Claude (optional)" aria-label="Wunsch an Claude (optional)" value="${esc(wunsch)}">
       <button class="btn" id="aufOk"></button>`;
     const knopf=()=>{$('#aufOk').disabled=!typen.length&&(nachfrage||!probe);$('#aufOk').textContent=nachfrage?'Probearbeit erstellen':probe?(bsp.da?'Probearbeit erstellen':'Weiter'):'Übung erstellen'};
@@ -1527,7 +1528,7 @@ function inhalteDialog(id){
   dlg.innerHTML=`<div class="dhead"><h3>Inhalte der Arbeit</h3><button id="x">✕</button></div>
     <label>Inhalte (je Zeile ein Punkt, etwa 5)</label><textarea id="iI" style="min-height:130px">${esc(themenOf(a).join('\n'))}</textarea>
     <label>Aufgabentypen</label>
-    <div class="chips">${AUFGABENTYPEN.map(t=>`<label class="ck"><input type="checkbox" value="${esc(t)}" ${(a.aufgabentypen||[]).includes(t)?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div>
+    <div class="chips">${typenFuer(a).map(t=>`<label class="ck"><input type="checkbox" value="${esc(t)}" ${(a.aufgabentypen||[]).includes(t)?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div>
     <button class="btn" id="iOk">Speichern</button>`;
   dlg.showModal();
   $('#x').onclick=()=>openArbeit(id);
