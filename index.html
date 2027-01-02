@@ -433,8 +433,8 @@ const plaene=(k,f)=>(LP?.kinder?.[k]||[]).filter(p=>!p.alt&&(!f||p.fach===f));
 const planKey=p=>p.id+'@'+p.stand, planNeu=(k,p)=>!p.bekannt&&!(D.kinder[k]?.planGelesen||[]).includes(planKey(p));
 function planZeilen(k,f,key){
   const l=plaene(k,f).sort((a,b)=>planNeu(k,b)-planNeu(k,a)); if(!l.length) return '';
-  const zeile=p=>`<div class="zrow lp" data-lp="${esc(p.id)}" role="button" tabindex="0"><span class="fi">${p.datei?ICO.pdf:ICO.file}</span><span class="fn">${esc(p.titel)}${planNeu(k,p)?' <small class="lb neu">neu</small>':''}</span><span class="hint">${fmtDate(p.am).replace(/\.\d{4}$/,'.')}</span></div>`;
-  const vorn=l.filter((p,i)=>i<2||planNeu(k,p)), rest=l.filter(p=>!vorn.includes(p)), gk=key+'|plaene', o=offen.has(gk);
+  const zeile=p=>`<div class="zrow lp" data-lp="${esc(p.id)}" role="button" tabindex="0"><span class="fi">${p.datei?ICO.pdf:ICO.file}</span><span class="fn" title="${esc(p.name||p.titel)}">${esc(p.titel)}${planNeu(k,p)?' <small class="lb neu">neu</small>':''}</span><span class="hint">${fmtDate(p.am).replace(/\.\d{4}$/,'.')}</span></div>`;
+  const vorn=l.filter((p,i)=>i<1||planNeu(k,p)), rest=l.filter(p=>!vorn.includes(p)), gk=key+'|plaene', o=offen.has(gk);
   return `<div class="lph">Lernpläne</div>${vorn.map(zeile).join('')}${rest.length?`<div class="grp"><div class="fach sub" data-f="${esc(gk)}"><div class="t"><b>Ältere Lernpläne (${rest.length})</b></div></div>${o?rest.map(zeile).join(''):''}</div>`:''}`;
 }
 function planOeffnen(k,id){
