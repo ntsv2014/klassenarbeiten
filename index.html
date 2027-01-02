@@ -1709,6 +1709,12 @@ function wireLink(link,titel){
   $('#lkCopy')&&($('#lkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(link);setStatus('Link kopiert')}catch{prompt('Bitte kopieren:',link)}});
   $('#lkShare')&&($('#lkShare').onclick=async()=>{try{if(navigator.share)await navigator.share({title:titel,url:link});else{await navigator.clipboard.writeText(link);setStatus('Link kopiert')}}catch{}});
 }
+/* Fußzeile unter ⚙︎: Nummer der Web-App = CACHE in sw.js, Stand = Zeitpunkt der Veröffentlichung; in der Android-App zusätzlich deren Version */
+async function versionZeigen(){
+  const el=$('#sVersion'), t=new Date(document.lastModified), nr=Math.max(0,...(await window.caches?.keys().catch(()=>[])||[]).map(k=>+(k.match(/^klassenarbeiten-v(\d+)$/)||[])[1]||0));
+  const a=window.SDApp, app=a?(typeof a.version==='function'?a.version():typeof a.drucken==='function'?'1.0':'0.1 (Test)'):'';
+  el.innerHTML='School Desk'+(app?' · Android-App '+esc(app):'')+' · Web-App '+(nr?'v'+nr:'')+'<br>Stand '+t.toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+' Uhr';
+}
 async function renderSettings(errText){
   const inApp=!!(D&&me);
   if(!inApp){$('#tabs').innerHTML='';$('#sub').hidden=true}
@@ -1761,7 +1767,8 @@ async function renderSettings(errText){
   }
   /* Eltern: „Dieses Gerät“ als erste Karte */
   {const i=h.indexOf('<div class="setup"><h3>Dieses Gerät</h3>');if(inApp&&isParent&&i>0)h=h.slice(i)+h.slice(0,i)}
-  $('#main').innerHTML=h;
+  h+='<p class="hint" id="sVersion" style="text-align:center;margin:14px 0 24px"></p>';
+  $('#main').innerHTML=h; versionZeigen();
   const connect=async c=>{cfg=c;try{await start();view=null;render();setStatus('Willkommen, '+me+'!');gruss()}catch(e){cfg=null;D=null;me=null;renderSettings(e.message)}};
   $('#sGo')&&($('#sGo').onclick=()=>{const t=clean($('#sToken').value);if(!t){$('#sErr').textContent='Bitte Schlüssel eintragen';return}connect({name:$('#sName').value.trim()||undefined,token:t})});
   const tryInv=str=>{const c=parseInvite(str);if(!c){$('#sInvErr').textContent=str?'Das ist kein gültiger Einladungslink.':'';return}const kkL=str.includes('kk=')&&kkAus(str);if(kkL)localStorage.setItem(KK,kkL);$('#sInvErr').textContent='Verbinde …';connect(c)};
@@ -1781,7 +1788,7 @@ async function renderSettings(errText){
   $('#sKKzeig')&&($('#sKKzeig').onclick=()=>{const k=localStorage.getItem(KK);$('#sKKwert').innerHTML=`<p class="hint">In synology_kalender.conf.json bei „schluessel“ eintragen:</p><code style="display:block;word-break:break-all;user-select:all;padding:8px;background:var(--bg);border-radius:8px">${esc(k)}</code><button class="btn sec sm" id="sKKcp" style="margin-top:6px">Kopieren</button>`;$('#sKKcp').onclick=()=>navigator.clipboard.writeText(k).then(()=>setStatus('Kopiert'))});
   $('#sKKdel')&&($('#sKKdel').onclick=()=>{if(!confirm('Kalender-Schlüssel von diesem Gerät entfernen?'))return;localStorage.removeItem(KK);KAL=null;KALERR='';renderSettings()});
   $('#sKKLink')&&($('#sKKLink').onclick=()=>{const link=APP_URL+'#kk='+localStorage.getItem(KK);$('#sKKOut').innerHTML=linkBox(link,'School Desk – Kalender-Schlüssel','Auf dem Kindergerät den QR-Code scannen oder den Link öffnen. In der installierten App auf dem iPad: Link kopieren und oben in „Kalender-Schlüssel einfügen“ einsetzen. Nicht in Gruppen-Chats teilen.');wireLink(link,'School Desk – Kalender-Schlüssel')});
-  $('#sLink').onclick=()=>{const link=inviteLink(me,cfg.token);$('#sLinkOut').innerHTML=linkBox(link,'School Desk – Anmeldung','Enthält deinen persönlichen Schlüssel – nur an dich selbst schicken.');wireLink(link,'Klausuren – Anmeldung')};
+  $('#sLink').onclick=()=>{const kk=localStorage.getItem(KK), link=inviteLink(me,cfg.token)+(kk?'&kk='+kk:'');$('#sLinkOut').innerHTML=linkBox(link,'School Desk – Anmeldung','Enthält deinen persönlichen Schlüssel'+(kk?' und den Kalender-Schlüssel':'')+' – nur an dich selbst schicken.');wireLink(link,'Klausuren – Anmeldung')};
   $('#main').querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>openLehrer(e.dataset.l));
   $('#main').querySelectorAll('[data-ldel]').forEach(b=>b.onclick=()=>{const n=b.dataset.ldel;if(!confirm(lehrerAnzeige(n)+' aus „Schon benutzt“ entfernen? Die Arbeiten bleiben.'))return;change('− Lehrkraft '+n,d=>{d.lehrer=d.lehrer.filter(z=>z.name!==n)})});
   $('#main').querySelectorAll('[data-foe]').forEach(t=>t.onchange=()=>{const k=t.dataset.foe,v=t.value.trim();change('Besonders üben: '+k,d=>{d.kinder[k].foerdern=v});setStatus('Gespeichert')});
