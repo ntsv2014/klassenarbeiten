@@ -158,6 +158,14 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .pbox{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 10px}.pbox .pb{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;height:44px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:10px;font-size:14.5px;font-weight:600;white-space:nowrap;cursor:pointer}.pbox .pb.haupt{background:var(--acc);border-color:var(--acc);color:#fff}
 .pbox .pb svg{flex:none}.pbox [data-zur]{flex:1.35}
 .pbox .pz{order:1;flex:1 1 100%;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}.pbox .pz input{flex:1;min-width:0;padding:0;margin:0;accent-color:var(--acc)}
+/* Diktat im Vollbild: große Tasten, darunter der Dateiaustausch */
+dialog.voll[open]{box-sizing:border-box;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;display:flex;flex-direction:column;gap:14px;padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+.voll .dt{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px}.voll .dpl{flex:1;min-height:210px;display:flex}.voll .player{flex:1;display:flex}.voll .dladen{margin:auto;color:var(--mute);font-size:17px}
+.voll .pbox{flex:1;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:12px;margin:0}.voll .pbox .pb{flex:1 1 0;height:auto;min-height:72px;border-radius:18px;font-size:22px;gap:14px}.voll .pbox .pb.haupt{flex:1.7 1 0;font-size:30px}.voll .pbox .pb svg{width:34px;height:34px}.voll .pbox .pb.haupt svg{width:56px;height:56px}.voll .pbox [data-weg]{display:none}
+.voll .pbox .pz{order:-1;flex:none;font-size:17px;gap:12px}.voll .pbox .pz input{height:32px;min-height:0}
+.voll .dfs{flex:none;border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px}.voll .dfs b{font-size:16px}.voll .dfs .ups{margin:0;gap:10px}.voll .dfs .up{min-height:64px;font-size:18px}.voll .dfs .box{margin:0}.voll .dfs .btn{margin:0;min-height:56px;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px}
+@media (min-width:900px){.voll .dt{flex-direction:row;gap:28px}.voll .dpl{flex:1.8}.voll .dfs{flex:1;border-top:0;border-left:1px solid var(--line);padding:0 0 0 28px;justify-content:center}}
+@media (max-height:480px) and (orientation:landscape) and (max-width:899px){.voll .dt{flex-direction:row}.voll .dpl{min-height:0}.voll .dfs{flex:1;border-top:0;padding-top:0;overflow:auto}.voll .pbox .pb{min-height:48px}}
 .wahl{margin:8px 0 4px}.wahl label{display:flex;align-items:center;gap:12px;margin:0;padding:10px 2px;border-bottom:1px solid var(--line);font-size:16px;color:var(--fg);cursor:pointer}.wahl input{width:20px;height:20px;margin:0;flex:none}
 .chead b{flex:1;font-size:15.5px}
 .zu{display:block;width:100%;margin-top:10px;border:0;border-top:1px solid var(--line);background:none;color:var(--mute);padding:8px 0 0;font-size:13.5px;cursor:pointer}
@@ -1360,7 +1368,7 @@ function openArbeit(id){
       for(const e of einh){
         const fe=files.filter(f=>f.einheit===e.id&&sichtbar(f));
         ub+=card('e:'+e.id,esc(e.name)+(e.schwerpunkt&&e.schwerpunkt!=='Alle'?` <small class="hint">· ${esc(e.schwerpunkt)}</small>`:''),
-          block('Test',fe.filter(f=>f.typ==='uebung'))+block(e.art==='diktat'?'Diktat':'Hörtext',fe.filter(f=>f.typ==='audio'))+abgabeTeil(e,fe)||'<div class="none">Noch leer.</div>');
+          block('Test',fe.filter(f=>f.typ==='uebung'))+block('Hörtext',fe.filter(f=>f.typ==='audio'&&!istDiktat(e,f)))+fe.filter(f=>f.typ==='audio'&&istDiktat(e,f)).map(f=>`<button class="btn" style="margin:6px 0 10px;display:flex;align-items:center;justify-content:center;gap:8px" data-diktat="${f.id}" data-e="${e.id}">${ICO.play} Diktat starten</button>`).join('')+abgabeTeil(e,fe)||'<div class="none">Noch leer.</div>');
       }
       const lose=files.filter(f=>['uebung','audio','loesung'].includes(f.typ)&&!einh.some(e=>e.id===f.einheit)&&sichtbar(f));
       if(lose.length) ub+=card('lose','Weitere',block('Tests',lose.filter(f=>f.typ==='uebung'))+block('Hörtexte',lose.filter(f=>f.typ==='audio'))+block('Lösungen',lose.filter(f=>f.typ==='loesung')));
@@ -1396,6 +1404,7 @@ function openArbeit(id){
     dlg.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>viewFile(fileOf(b.dataset.view)));
     dlg.querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>printFile(fileOf(b.dataset.print)));
     dlg.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>playFile(fileOf(b.dataset.play)));
+    dlg.querySelectorAll('[data-diktat]').forEach(b=>b.onclick=()=>diktatVoll(id,b.dataset.e,b.dataset.diktat));
     $('#eNeu')&&($('#eNeu').onclick=()=>auftragDialog(id));
     $('#inhEd')&&($('#inhEd').onclick=()=>inhalteDialog(id));
     $('#inhVor')&&($('#inhVor').onclick=()=>{
@@ -1412,8 +1421,8 @@ function openArbeit(id){
     $('#tdAdd')&&($('#tdAdd').onclick=addTd);$('#tdNew')&&($('#tdNew').onkeydown=e=>{if(e.key==='Enter')addTd()});
     for(const [fid,el] of players){const p=$('#pl-'+fid);if(p)p.appendChild(el);else{el.ton.pause();players.delete(fid)}}
   };
-  dlgOpen=()=>{if(dlg.open)draw()};
-  dlg.onclose=()=>{if(dlg.open)return;dlgOpen=null;cardsFor=null;vokEdit=null;for(const el of players.values())el.ton.pause();players.clear()};
+  dlgOpen=()=>{if(dlg.open)draw()}; vollEnde();
+  dlg.onclose=()=>{if(dlg.open)return;vollEnde();dlgOpen=null;cardsFor=null;vokEdit=null;for(const el of players.values())el.ton.pause();players.clear()};
   draw(); if(!dlg.open) dlg.showModal();
 }
 /* Auftrag an Claude: neue Übungseinheit. Die Inhalte kommen aus der Karte „Inhalte & Schwerpunkte“.
@@ -1454,6 +1463,36 @@ function auftragDialog(id){
   maske(false); dlg.showModal();
 }
 function zeigEinheit(id,e){openArbeit(id);openCards.add('uebungen');openCards.add('e:'+e);dlgOpen()}
+/* Diktat im Vollbild: Player mit großen Tasten, Blatt hochladen, Korrektur und Lösung ansehen */
+const istDiktat=(e,f)=>e?.art==='diktat'||/^Diktat/i.test(f.name||'');
+let voll=null, wach=null;
+async function wachBleiben(an){try{if(an){if(!wach)wach=await navigator.wakeLock?.request('screen')||null;wach?.addEventListener('release',()=>{wach=null})}else{await wach?.release();wach=null}}catch{wach=null}}
+function vollEnde(){if(!voll)return;voll=null;$('#dlg').classList.remove('voll');$('#dlg').oncancel=null;wachBleiben(false)}
+function diktatVoll(id,einheit,fid){
+  const dlg=$('#dlg'), stopp=()=>{for(const el of players.values())el.ton.pause()};
+  const raus=()=>{stopp();players.clear();zeigEinheit(id,einheit)};
+  const draw=()=>{
+    const a=A(id), e=a?.einheiten?.find(x=>x.id===einheit), fs=(a?.dateien||[]).filter(f=>f.einheit===einheit), ton=fs.find(f=>f.id===fid);
+    if(!e||!ton) return raus();
+    const ab=fs.filter(f=>f.typ==='abgabe'), ko=fs.filter(f=>f.typ==='korrektur').at(-1), lo=fs.filter(f=>f.typ==='loesung'&&(isParent||f.frei||ab.length));
+    const auf=(D.auftraege||[]).filter(x=>x.art==='korrektur'&&x.arbeit===id&&x.einheit===einheit).at(-1);
+    dlg.innerHTML=`<div class="dhead"><h3>${esc(e.name)}</h3><button id="x" aria-label="Schließen">✕</button></div>
+      <div class="dt"><div class="dpl"><div class="player" id="pl-${fid}">${players.has(fid)?'':'<span class="dladen">Diktat wird geladen …</span>'}</div></div>
+      <div class="dfs"><b>${ab.length?'Noch ein Blatt hochladen':'Fertig? Blatt hochladen'}</b>
+        <div class="ups"><button class="up" data-q="cam">${ICO.cam}<span>Foto</span></button><button class="up" data-q="file">${ICO.file}<span>Datei</span></button></div>
+        ${auf?.status==='fehler'?`<div class="box">⚠︎ ${esc(auf.hinweis||'Das Blatt konnte nicht korrigiert werden. Bitte noch einmal hochladen.')}</div>`:auf&&auf.status!=='erledigt'?'<div class="box">⏳ Claude korrigiert das Blatt …</div>':''}
+        ${ko?`<button class="btn" data-zeig="${ko.id}">${ICO.eye} Korrigiertes Blatt</button>`:''}
+        ${lo.map(f=>`<button class="btn sec" data-zeig="${f.id}">${ICO.eye} Lösung</button>`).join('')}</div></div>`;
+    $('#x').onclick=raus;
+    dlg.querySelector('[data-q=cam]').onclick=()=>{stopp();seitenSammeln(a.kind,{titel:'Bearbeitetes Blatt',zurueck:()=>diktatVoll(id,einheit,fid),fertig:x=>uploadAbgabe(id,einheit,x)})};
+    dlg.querySelector('[data-q=file]').onclick=()=>{stopp();upTarget={abgabe:{id,einheit}};const fi=$('#fFile');fi.accept='image/*,application/pdf,.pdf';fi.click()};
+    dlg.querySelectorAll('[data-zeig]').forEach(b=>b.onclick=()=>{stopp();viewFile(fs.find(f=>f.id===b.dataset.zeig))});
+    const el=players.get(fid); if(el) $('#pl-'+fid).appendChild(el);
+  };
+  voll=einheit; dlg.classList.add('voll'); dlg.oncancel=e=>{if(e.target!==dlg)return;e.preventDefault();raus()};
+  dlgOpen=()=>{if(dlg.open)draw()}; draw(); if(!dlg.open) dlg.showModal();
+  if(!players.has(fid)) playFile((A(id)?.dateien||[]).find(f=>f.id===fid),einheit);
+}
 /* Bearbeitetes Übungsblatt hochladen: gibt die Lösungen frei, Claude markiert die Fehler (Auftrag „korrektur“) */
 async function uploadAbgabe(id,einheit,files){
   const a=A(id); if(!a) return; const neu=[]; let i=0;
@@ -1471,7 +1510,7 @@ async function uploadAbgabe(id,einheit,files){
   if(!neu.length) return;
   const auf={id:uid(),art:'korrektur',arbeit:id,kind:a.kind,fach:a.fach,einheit,dateien:neu.map(f=>f.id),von:me,am:today(),status:'offen'};
   await change('Auftrag an Claude: Blatt korrigieren ('+a.fach+')',d=>{const x=d.arbeiten.find(z=>z.id===id);if(!x)return;x.dateien??=[];for(const f of neu)if(!x.dateien.some(y=>y.id===f.id))x.dateien.push(f);d.auftraege??=[];if(!d.auftraege.some(y=>y.id===auf.id))d.auftraege.push(auf)});
-  setStatus('Hochgeladen – Claude korrigiert'); zeigEinheit(id,einheit);
+  setStatus('Hochgeladen – Claude korrigiert'); if(voll===einheit) dlgOpen?.(); else zeigEinheit(id,einheit);
 }
 /* Beispielarbeiten: geschriebene Arbeiten derselben Lehrkraft im Fach (beide Kinder), hochgeladene Vorlagen
    oder der daraus beschriebene Stil der Lehrkraft (bleibt nach dem Archivieren erhalten) */
@@ -1541,7 +1580,7 @@ function lehrerWahl(kind,fach){
 let sammel=null;
 function seitenSammeln(kind,ziel){sammel={kind,seiten:[],ziel};upTarget={sammeln:true};$('#fCam').accept='image/*';$('#fCam').click()}
 function sammelDialog(){
-  const dlg=$('#dlg'); dlgOpen=null;
+  const dlg=$('#dlg'); dlgOpen=null; vollEnde();
   const urls=sammel.seiten.map(f=>URL.createObjectURL(f));
   dlg.innerHTML=`<div class="dhead"><h3>${esc(sammel.ziel?.titel||'Dokument fotografieren')}</h3><button id="x">✕</button></div>
     <div class="seiten">${urls.map((u,i)=>`<div class="seite"><img src="${u}" alt=""><span>Seite ${i+1}</span><button data-sx="${i}" title="Seite entfernen">✕</button></div>`).join('')}</div>
@@ -1613,11 +1652,11 @@ async function printFile(f){
   }catch(e){setStatus('⚠︎ '+e.message)}
 }
 const players=new Map();
-async function playFile(f){
+async function playFile(f,imVoll){
   if(!f) return;
   if(players.has(f.id)){players.get(f.id).ton.play();return}
   try{
-    const url=await blobUrl(f), host=$('#pl-'+f.id); if(!host||players.has(f.id)) return;
+    const url=await blobUrl(f), host=$('#pl-'+f.id); if(!host||players.has(f.id)||(imVoll&&voll!==imVoll)) return;
     for(const el of players.values()) el.ton.pause();
     /* Ton liegt außerhalb der Seite: läuft weiter, wenn sich der Dialog neu zeichnet */
     const ton=new Audio(url), el=document.createElement('div'), zt=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'–:––';
@@ -1626,14 +1665,14 @@ async function playFile(f){
     const q=x=>el.querySelector(x), rg=q('input');
     const zeig=()=>{q('[data-pp]').innerHTML=ton.paused?ICO.play+' Weiter':ICO.pause+' Pause'};
     const zeit=()=>{rg.value=ton.currentTime;q('[data-t]').textContent=zt(ton.currentTime)};
-    ton.onplay=ton.onpause=ton.onended=zeig; ton.ontimeupdate=zeit;
+    ton.onplay=ton.onpause=ton.onended=()=>{zeig();if(voll)wachBleiben(!ton.paused)}; ton.ontimeupdate=zeit;
     ton.onloadedmetadata=()=>{rg.max=Math.floor(ton.duration);q('[data-d]').textContent=zt(ton.duration)};
     q('[data-pp]').onclick=()=>{ton.paused?ton.play():ton.pause()};
     q('[data-zur]').onclick=()=>{ton.currentTime=Math.max(0,ton.currentTime-10);zeit();if(ton.paused)ton.play()};
     rg.oninput=()=>{ton.currentTime=+rg.value;zeit()};
     q('[data-weg]').onclick=()=>{ton.pause();el.remove();players.delete(f.id)};
     zeig(); ton.play().catch(()=>{});
-    host.appendChild(el); players.set(f.id,el);
+    host.replaceChildren(el); players.set(f.id,el);
   }catch(e){setStatus('⚠︎ '+e.message)}
 }
 
